@@ -1,4 +1,4 @@
-# ÇARKAVO Yayın Kontrol Listesi
+# Demodefelek Yayin Kontrol Listesi
 
 - [ ] Supabase project active
 - [ ] Cloudflare deployment online
@@ -7,7 +7,7 @@
 - [ ] Stage page loads
 - [ ] OBS audio works
 - [ ] DemoDeTV logo loads
-- [ ] ÇARKAVO logo loads
+- [ ] Demodefelek logo loads
 - [ ] Cavo messages reviewed
 - [ ] Slang mode setting confirmed
 - [ ] Puzzle database reviewed
