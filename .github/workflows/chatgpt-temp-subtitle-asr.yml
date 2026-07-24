@@ -28,8 +28,13 @@ jobs:
           python -m pip install -q yt-dlp faster-whisper
 
       - name: Download audio
+        shell: bash
         run: |
-          yt-dlp -f 'bestaudio[ext=m4a]/bestaudio' -o episode_audio.%(ext)s 'https://www.youtube.com/watch?v=rzFrL92PZ7A'
+          set -x
+          URL='https://www.youtube.com/watch?v=rzFrL92PZ7A'
+          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=android_vr' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL" || \
+          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=web_safari' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL" || \
+          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=web_embedded' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL"
           ffmpeg -y -i episode_audio.* -ac 1 -ar 16000 episode.wav
 
       - name: Transcribe Turkish
