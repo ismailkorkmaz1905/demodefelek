@@ -4,91 +4,133 @@ on:
   push:
     branches:
       - chatgpt-temp-asr-deps-20260724
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
   transcribe:
     runs-on: ubuntu-latest
     timeout-minutes: 330
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
 
-      - name: Install tools
+      - name: Install ASR tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          python -m pip install -q --upgrade pip
-          python -m pip install -q yt-dlp faster-whisper
+          python -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: \
+            'faster-whisper==1.1.1' 'yt-dlp[default]'
 
       - name: Download audio
         shell: bash
         run: |
-          set -x
+          set -euo pipefail
           URL='https://www.youtube.com/watch?v=rzFrL92PZ7A'
-          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=android_vr' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL" || \
-          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=web_safari' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL" || \
-          yt-dlp --remote-components ejs:github --extractor-args 'youtube:player_client=web_embedded' -f 'bestaudio[ext=m4a]/bestaudio' -o 'episode_audio.%(ext)s' "$URL"
-          ffmpeg -y -i episode_audio.* -ac 1 -ar 16000 episode.wav
+          yt-dlp \
+            --no-playlist \
+            --remote-components ejs:github \
+            --extractor-args 'youtube:player_client=android_vr,web_safari,web_embedded' \
+            --retries 10 \
+            --fragment-retries 10 \
+            --retry-sleep 'fragment:exp=1:20' \
+            -f 'bestaudio[ext=m4a]/bestaudio' \
+            -o 'episode_audio.%(ext)s' \
+            "$URL"
+          ls -lh episode_audio.*
 
-      - name: Transcribe Turkish
+      - name: Transcribe Turkish with Whisper medium
         run: |
           cat > transcribe.py <<'PY'
           from faster_whisper import WhisperModel
+          from pathlib import Path
           import json
 
-          model = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=4)
-          prompt = ('Muhtemel Ask. Karakterler: Defne Derin, Kadir Emindag, Levent Bartiner, '
-                    'Suzan, Suzi, Seyit, Ayaz. Sirket: Bartiner Holding.')
+          audio_files = sorted(Path('.').glob('episode_audio.*'))
+          if not audio_files:
+              raise FileNotFoundError('Downloaded audio file not found')
+          audio_path = str(audio_files[0])
+
+          model = WhisperModel(
+              'medium',
+              device='cpu',
+              compute_type='int8',
+              cpu_threads=4,
+              num_workers=1,
+          )
+
+          prompt = (
+              'Muhtemel Aşk dizisi. Karakterler ve özel adlar: '
+              'Defne Derin, Kadir, Levent Bartiner, Bartiner Holding, '
+              'Suzan, Suzi, Seyit, Ayaz.'
+          )
+
           segments, info = model.transcribe(
-              'episode.wav',
+              audio_path,
               language='tr',
               beam_size=5,
               best_of=5,
+              temperature=0,
               vad_filter=True,
               vad_parameters={'min_silence_duration_ms': 350},
               condition_on_previous_text=True,
               initial_prompt=prompt,
               word_timestamps=True,
           )
+
+          def ts(seconds):
+              ms = round(seconds * 1000)
+              h, rem = divmod(ms, 3_600_000)
+              m, rem = divmod(rem, 60_000)
+              s, ms = divmod(rem, 1000)
+              return f'{h:02}:{m:02}:{s:02},{ms:03}'
+
           rows = []
           with open('whisper_tr.srt', 'w', encoding='utf-8') as srt:
               for i, seg in enumerate(segments, 1):
-                  row = {
+                  text = seg.text.strip()
+                  rows.append({
                       'id': i,
                       'start': seg.start,
                       'end': seg.end,
-                      'text': seg.text.strip(),
+                      'text': text,
                       'avg_logprob': seg.avg_logprob,
                       'no_speech_prob': seg.no_speech_prob,
                       'words': [
-                          {'start': w.start, 'end': w.end, 'word': w.word, 'probability': w.probability}
+                          {
+                              'start': w.start,
+                              'end': w.end,
+                              'word': w.word,
+                              'probability': w.probability,
+                          }
                           for w in (seg.words or [])
                       ],
-                  }
-                  rows.append(row)
-                  def ts(t):
-                      ms = round(t * 1000)
-                      h, rem = divmod(ms, 3600000)
-                      m, rem = divmod(rem, 60000)
-                      sec, ms = divmod(rem, 1000)
-                      return f'{h:02}:{m:02}:{sec:02},{ms:03}'
-                  srt.write(f'{i}\n{ts(seg.start)} --> {ts(seg.end)}\n{seg.text.strip()}\n\n')
+                  })
+                  srt.write(f'{i}\n{ts(seg.start)} --> {ts(seg.end)}\n{text}\n\n')
+
           with open('whisper_tr.json', 'w', encoding='utf-8') as f:
-              json.dump({'language': info.language, 'duration': info.duration, 'segments': rows}, f, ensure_ascii=False)
+              json.dump(
+                  {
+                      'language': info.language,
+                      'language_probability': info.language_probability,
+                      'duration': info.duration,
+                      'model': 'medium',
+                      'segments': rows,
+                  },
+                  f,
+                  ensure_ascii=False,
+              )
+
+          print(f'Completed: {len(rows)} segments, language={info.language}')
           PY
           python transcribe.py
 
       - uses: actions/upload-artifact@v4
         with:
-          name: muhtemel-ask-06-whisper-tr
+          name: muhtemel-ask-06-whisper-medium-tr
           path: |
             whisper_tr.srt
             whisper_tr.json
-          retention-days: 1
+          retention-days: 3
