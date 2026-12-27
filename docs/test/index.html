@@ -221,9 +221,39 @@
         padding: 0 26px;
       }
 
-      .primary-spin-button:not(:disabled) {
-        animation: spinButtonPulse 1.8s ease-in-out infinite;
+      .primary-spin-button[data-next-action] {
+        background: linear-gradient(#ffdf83, #efbc38);
+        color: #072f48;
+        border-color: #ae7612;
+        box-shadow: 0 3px 0 #9d721f;
       }
+      .primary-spin-button:disabled {
+        background: #588291;
+        box-shadow: none;
+      }
+      .keyboard[data-next-action] {
+        outline: 3px solid #d9a329;
+        outline-offset: 3px;
+        border-radius: 8px;
+      }
+      .keyboard[data-next-action] button:enabled {
+        background: #064c68;
+        border-color: #013e58;
+        color: #fff4d8;
+      }
+      .keyboard[data-next-action] button:enabled:is(:hover,:focus-visible) {
+        background: #ffdb78;
+        color: #062d42;
+      }
+      .puzzle-panel:has(.keyboard[data-next-action]) .letter-prompt {
+        color: #063b53;
+        font-weight: 950;
+      }
+      .host-shell:has(.keyboard[data-next-action]) .timer-box {
+        background: #ffecb8;
+        border-color: #bd891b;
+      }
+      .solve-row:focus-within { outline: 2px solid #0a7494; outline-offset: 2px; border-radius: 10px; }
 
       .secondary-action {
         background: rgb(246 238 218 / 44%);
@@ -231,14 +261,6 @@
         font-size: 14px;
         min-height: 42px;
         padding: 8px 12px;
-      }
-
-      @keyframes spinButtonPulse {
-        50% {
-          box-shadow:
-            0 0 0 3px rgb(34 184 207 / 18%),
-            0 0 24px rgb(244 196 48 / 24%);
-        }
       }
 
       .wheel {
@@ -1750,7 +1772,6 @@
         .spin-overlay[open],
         .wheel-panel .spin-overlay .wheel,
         .spin-overlay.has-result b,
-        .primary-spin-button:not(:disabled),
         .timer.danger,
         .timer-box:has(.timer.danger) .timer-progress span,
         .status-chip.is-spinning::before {
@@ -2707,8 +2728,8 @@
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
                 <button onclick="solve()" ${locked ? 'disabled' : ''}>Tahmin Et</button>
               </div>
-              <p class="eyebrow">Kullanılan Harfler</p>
-              <div class="keyboard">
+              <p class="eyebrow letter-prompt">${awaitingLetter ? 'Harf seç' : 'Harfler'}</p>
+              <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter ? 'data-next-action' : ''}>
                 ${[...keyboard, ...extraLetters].map((letter) => {
                   const used = guessed.includes(letter) || wrongLetters.includes(letter)
                   return `<button ${used || locked ? 'disabled' : ''} class="${guessed.includes(letter) ? 'used-correct' : wrongLetters.includes(letter) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
@@ -2765,7 +2786,7 @@
               ${face}
               ${soundControls(true)}
             </dialog>` : face}
-          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
+          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
           <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
       }
@@ -2783,6 +2804,9 @@
         if (awaitingLetter) return 'Bir harf seçin.'
         if (displayedSpinResult?.needsRespin) return 'Tekrar çevir.'
         if (displayedSpinResult?.segment.kind === 'again') return 'Tekrar çevir.'
+        if (guessed.length && ['points', 'double', 'free'].includes(displayedSpinResult?.segment.kind)) {
+          return 'Çarkı çevirin veya cevabı yazın.'
+        }
         return 'Çarkı çevirin.'
       }
 
@@ -3739,7 +3763,7 @@
               <div>
                 <button class="secondary-action" onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
                 <button class="secondary-action" onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
-                <button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>
+                ${puzzleSolved ? '' : `<button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
                 <button class="secondary-action" onclick="goToConfig()" ${configLocked ? 'disabled' : ''}>Kurulum</button>
               </div>
             </header>
@@ -3752,7 +3776,7 @@
                 <p class="eyebrow">Son Olay</p>
                 <p class="event">${escapeHtml(visibleLastEvent())}</p>
                 <p class="eyebrow">Sıradaki Adım</p>
-                <p class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
+                <p role="status" class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
                 <div class="control-stats">
                   <div class="info-chip"><span>Süre</span><strong><span class="timer ${timerClass()}">${timerRemaining}</span> sn</strong></div>
                   <div class="info-chip"><span>Sıra</span><strong>${escapeHtml(contestants[activePlayer])}</strong></div>
@@ -4038,8 +4062,19 @@
         const overlay = document.querySelector('.spin-overlay')
         overlay.showModal()
         playWheelSpin(pendingSpinResult)
-        // A hidden browser source can miss animationend. Never restart a pending spin.
-        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
+        // A busy browser may start painting late. Wait for a moving wheel before
+        // publishing its result, retaining the fallback for hidden or stalled sources.
+        const animation = overlay.querySelector('.wheel-face').getAnimations?.()[0]
+        function checkStop(previous = -1) {
+          if (pendingSpinResult?.spinId !== spinId || pendingSpinResult.stopped) return
+          const elapsed = animation?.currentTime
+          if (!document.hidden && animation?.playState === 'running' && elapsed > previous && elapsed < spinDurationMs) {
+            window.setTimeout(() => checkStop(elapsed), spinDurationMs - elapsed + 100)
+            return
+          }
+          completeSpin(spinId)
+        }
+        window.setTimeout(checkStop, spinDurationMs + 250)
       }
 
       function completeSpin(completedSpinId) {
