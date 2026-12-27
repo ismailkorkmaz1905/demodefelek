@@ -364,8 +364,10 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".wheel.is-spinning")).to_have_count(1)
         self.page.clock.run_for(13000)
         expect(self.loc(".wheel.is-spinning")).to_have_count(0)
-        # Use a deterministic point sector for the timer test.
+        # Start a fresh game for the deterministic timer test.
         self.page.reload()
+        self.setup_view()
+        self.click("Oyunu Aç")
         self.spin(1)
         self.page.clock.run_for(3000)
         before = self.loc(".timer").first.inner_text()
@@ -397,8 +399,8 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".score-value").first).to_have_text("500")
         self.page.reload()
         expect(self.loc(".turn-box strong")).to_have_text("Şule <TV>")
-        expect(self.loc(".score-value").first).to_have_text("0")
-        expect(self.loc(".player")).to_have_count(4)
+        expect(self.loc(".score-value").first).to_have_text("500")
+        expect(self.loc(".player")).to_have_count(1)
         expect(self.loc(".tile")).to_have_count(9)
         self.assertFalse(self.saved(POOL)["includeBuiltInPuzzles"])
 
@@ -585,6 +587,366 @@ class Broadcast(unittest.TestCase):
         self.spin(0)
         self.solve("Ayağını yorganına göre uzat")
         expect(self.loc(".score-value").first).to_have_text("500")
+
+    def test_recorded_effects_are_distinct_short_and_quiet(self):
+        # Render the real oscillators instead of comparing configuration labels.
+        stats = self.page.evaluate("""async () => {
+            const results = []
+            for (const play of [playBankrupt, playPassSound, playDouble, playSpinAgain,
+              playFreeLetter, playStealPoints, playSpinStop, playCorrectLetter, playScoreWin,
+              playWrongLetter, playWrongAnswer, playRoundWin, playTimerTick, playTimerExpired,
+              playMechanicalWheelClick]) {
+                const ctx = new OfflineAudioContext(1, 24000, 48000)
+                getAudioContext = () => ctx
+                audioContext = ctx
+                masterGain = ctx.createGain()
+                masterGain.gain.value = masterVolume()
+                masterGain.connect(ctx.destination)
+                activeCue = null
+                play(play === playMechanicalWheelClick ? 0 : play.name)
+                const pcm = (await ctx.startRendering()).getChannelData(0)
+                let peak = 0, end = 0, changes = 0
+                for (let i=1; i<pcm.length; i++) {
+                    peak = Math.max(peak, Math.abs(pcm[i]))
+                    if (Math.abs(pcm[i]) > .0001) end = i
+                    if (pcm[i] > 0 && pcm[i-1] <= 0) changes++
+                }
+                results.push([play.name, peak, Math.round(end/48), changes])
+            }
+            return results
+        }""")
+        self.assertEqual(len({(ms,changes) for _,_,ms,changes in stats}), len(stats))
+        for name,peak,ms,_ in stats:
+            self.assertTrue(0.012 < peak < 0.105 and 25 <= ms <= 400, (name,peak,ms))
+        # A deep fall for bankruptcy with an audible tail, not another short warning.
+        self.assertGreater(stats[0][2], 300)
+        self.assertGreater(stats[0][2], 2 * stats[1][2])
+        self.assertLess(stats[0][3] * 1000 / stats[0][2], 175)
+        self.assertLess(stats[-1][1], .025)
+        self.assertLess(stats[-3][1], .045)
+
+    def test_game_events_play_only_the_intended_effect(self):
+        self.custom_game("Kek")
+        self.page.evaluate("""() => {
+            window.heard = []
+            const original = playCue
+            playCue = (id, ...args) => {
+                if (id) heard.push(id.split('-')[0])
+                original(id,...args)
+            }
+        }""")
+        self.click("Pas")
+        self.spin(2)
+        self.click("K")
+        self.spin(0)
+        self.click("E")
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.evaluate("heard"), ["pass","wheel","letter","wheel","win"])
+        expect(self.loc(".score-value")).to_have_text(["0","700"])
+
+    def test_tied_four_players_keep_seats_and_bank(self):
+        self.custom_game("İki el", count=4)
+        names = self.loc(".player-name").all_inner_texts()
+        for seat in range(4):
+            expect(self.loc(".active-player .player-name")).to_have_text(names[seat])
+            self.solve("İki el")
+            expect(self.loc(".score-value")).to_have_text(["500"]*(seat+1) + ["0"]*(3-seat))
+            self.loc(".wheel-spin-action").click()
+        self.page.reload()
+        expect(self.loc(".score-value")).to_have_text(["500"]*4)
+        expect(self.loc(".round-score")).to_have_text(["0"]*4)
+        expect(self.loc(".player-name")).to_have_text(names)
+        expect(self.loc(".active-player .player-name")).to_have_text(names[0])
+
+    def test_fresh_visit_then_reload_does_not_resurrect_old_scores(self):
+        self.custom_game("Çam sakızı")
+        self.solve("Çam sakızı")
+        self.page.reload()
+        expect(self.loc(".score-value").first).to_have_text("500")
+        self.page.goto(self.base + "?fresh=1")
+        expect(self.loc(".score-value").first).to_have_text("0")
+        self.page.reload()
+        expect(self.loc(".score-value").first).to_have_text("0")
+
+    def test_only_last_five_seconds_warn_then_one_timeout(self):
+        self.custom_game("İki el")
+        self.page.evaluate("""() => {
+            const real = window.setInterval
+            window.setInterval = (cb,ms) => { window.timerStep = cb; return real(cb,ms) }
+            window.warnings = []
+            const original = playCue
+            playCue = (id,...args) => {
+                if (id?.startsWith('timer-')) warnings.push([id.split('-')[1],timerRemaining])
+                original(id,...args)
+            }
+        }""")
+        self.spin(0)
+        self.page.evaluate("() => {for (let i=0; i<33; i++) timerStep()}")
+        self.assertEqual(self.page.evaluate("warnings"),
+                         [["warning", i] for i in range(5,0,-1)] + [["expired",0]])
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+
+    def rule_fixture(self, body):
+        # Isolate scoring from DOM churn, using the actual functions from the game.
+        # Every call runs in a fresh browser profile, like the click-through tests.
+        return self.page.evaluate("""() => {
+            soundSettings.muted = true
+            route = () => {}
+            let n = 0
+            function check(valid, label) {
+                if (!valid) throw Error(label + ' ' + JSON.stringify(scores))
+                if (!scores.every(s => [s.round, s.total].every(x => Number.isSafeInteger(x) && x >= 0)))
+                    throw Error('Invalid score')
+                n++
+            }
+            function fixture(count, index, points, answer = 'Kırık, iki!') {
+                clearTimer()
+                settings.playerCount = normalizePlayerCount(count)
+                activePlayer = startingPlayer = 0
+                scores = createScoreState()
+                scores.forEach((s,i) => { s.round = points[i] || 0; s.total = (i+1)*1000 })
+                activeRoundPuzzle = {id:'case',answer}
+                currentSegment = wheelSegments[index]
+                displayedSpinResult = {spinId: ++activeSpinId, segment:currentSegment, segmentIndex:index}
+                awaitingLetter = false
+                puzzleSolved = false
+                wheelState = 'settled'
+                roundLogEvents = []
+                guessed = []
+                wrongLetters = []
+            }
+        """ + body + """
+            clearTimer()
+            return n
+        }""")
+
+    def test_all_sectors_consonant_occurrences_and_duplicates(self):
+        checks = self.rule_fixture("""
+            const expected = [100,150,200,250,null,300,null,350,600,400,null,450,0,500,
+                null,600,null,750,100,250,null,1000,400,500]
+            for (let i=0; i<24; i++) {
+                if (expected[i] === null) continue
+                for (const count of [1, 2, 3, 4]) {
+                    fixture(count,i,[100])
+                    applySettledSpinResult(currentSegment)
+                    guess('K')
+                    check(scores[0].round === 100 + 3 * expected[i] && activePlayer === 0, 'sector '+i)
+                    check(displayedTotalScore(scores[0]) === 1100 + 3 * expected[i], 'display')
+                    awaitingLetter = true
+                    guess('K')
+                    check(scores[0].round === 100 + 3 * expected[i] && awaitingLetter, 'repeated')
+                }
+            }
+        """)
+        self.assertEqual(checks, 216)
+
+    def test_paid_free_correct_wrong_vowels_and_turkish_i(self):
+        self.assertEqual(self.rule_fixture("""
+            for (const amount of [0, 100, 199, 200, 201, 700]) {
+                for (const i of [0, 8, 12]) {
+                    for (const letter of ['I','İ','Ü']) {
+                        fixture(4,i,[amount])
+                        applySettledSpinResult(currentSegment)
+                        guess(letter)
+                        const allowed = i === 12 || amount >= 200
+                        check(scores[0].round === amount - (allowed && i !== 12 ? 200 : 0), 'vowel balance')
+                        check(activePlayer === (allowed && letter === 'Ü' ? 1 : 0), 'vowel turn')
+                        check(awaitingLetter === !allowed, 'letter right')
+                        check(guessed.join('') === (allowed && letter !== 'Ü' ? letter : ''), 'dotted letter')
+                    }
+                }
+            }
+        """), 216)
+
+    def test_steal_conservation_tie_break_and_single_application(self):
+        self.assertEqual(self.rule_fixture("""
+            for (const c of [1, 2, 3, 4]) {
+                for (const v of [0, 1, 100, 249, 250, 251, 999]) {
+                    for (let active=0; active<c; active++) {
+                        fixture(c,10,[v,v,v,v])
+                        activePlayer = active
+                        const target = active === 0 ? 1 : 0
+                        const transfer = c > 1 ? Math.min(250,v) : 0
+                        applySettledSpinResult(currentSegment)
+                        applySettledSpinResult(currentSegment)
+                        check(scores[active].round === v+transfer && activePlayer === active, 'recipient')
+                        check(scores[target].round === v-transfer, 'tie order')
+                        check(scores.reduce((n,s)=>n+s.round,0)===v*4, 'conservation')
+                        check(scores.every((s,i)=>s.total===(i+1)*1000), 'banked score')
+                        check(Boolean(displayedSpinResult.needsRespin) === !transfer, 'no points')
+                    }
+                }
+            }
+            fixture(4,10,[3000,199,450,400])
+            applySettledSpinResult(currentSegment)
+            check(scores.map(s=>s.round).join() === '3250,199,200,400', 'highest rival')
+        """), 351)
+
+    def test_wrong_answer_caps_bankruptcy_pass_respin_and_rotation(self):
+        self.assertEqual(self.rule_fixture("""
+            for (const c of [0,1,2,3,4,5]) {
+                for (const v of [0,100,249,250,251,1000]) {
+                    const count = Math.max(1,Math.min(4,c))
+                    fixture(c,0,[v])
+                    check(activePlayerCount()===count, 'player count')
+                    document.querySelector('#solve-input').value='Yanlış'
+                    solve()
+                    check(scores[0].round === Math.max(0,v-250) && scores[0].total===1000, 'penalty')
+                    check(activePlayer===1%count, 'wrong answer turn')
+                    for (const i of [4,6,14,16,20]) {
+                        fixture(c,i,[v])
+                        applySettledSpinResult(currentSegment)
+                        check(scores[0].round === ([4,16].includes(i)?0:v) && scores[0].total===1000,'bankruptcy')
+                        check(activePlayer === (i===14?0:1%count),'turn')
+                    }
+                    for(let j=1;j<=count+1;j++){
+                        prepareNextPuzzle()
+                        check(activePlayer===j%count && startingPlayer===j%count && scores[0].total===1000,'rotation')
+                    }
+                }
+            }
+        """), 594)
+
+    def test_last_letter_full_answer_and_host_win_bank_exactly_once(self):
+        self.assertEqual(self.rule_fixture("""
+            for (const c of [1,2,3,4]) {
+                for (let active=0;active<c;active++){
+                    for (const method of ['letter','solve','host']) {
+                        fixture(c,8,[300,300,300,300],'Şş!')
+                        activePlayer = active
+                        applySettledSpinResult(currentSegment)
+                        document.querySelector('#solve-input').value='şş'
+                        if (method==='letter') guess('Ş')
+                        if (method==='solve') solve()
+                        if (method==='host') revealLetter()
+                        solve(); guess('Ş'); revealLetter(); finalizePuzzleIfSolved(contestants[active])
+                        check(puzzleSolved && !awaitingLetter && activePlayer===active,'lock')
+                        check(roundLogEvents.filter(e=>e.type==='solve_correct').length===1,'double bank')
+                        check(scores.slice(0,c).every(s=>s.round===0),'reset')
+                        const gain = method==='letter' ? 2000 : 800
+                        check(scores.every((s,i)=>s.total===(i+1)*1000+(i===active?gain:0)),'winner')
+                    }
+                }
+            }
+        """), 120)
+
+    def test_stale_timer_callback_and_expired_input_do_not_move_turn_twice(self):
+        self.custom_game("İki kalem")
+        self.page.evaluate("""() => {
+            const real = window.setInterval
+            window.setInterval = (cb,ms) => { window.testTick = cb; return real(cb,ms) }
+        }""")
+        self.spin(1)
+        self.page.evaluate("() => {timerRemaining=1; window.testTick(); window.testTick()}")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".timer").first).to_have_text("30")
+        self.click("K")
+        expect(self.loc(".round-score").first).to_have_text("0")
+        self.spin(0)
+        self.page.evaluate("() => {timerRemaining=1; guess('K'); window.testTick()}")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".round-score").nth(1)).to_have_text("200")
+
+    def test_reload_mid_spin_and_unfinished_turn_keep_same_wheel_and_scores(self):
+        self.custom_game("Kek ve çay")
+        self.page.evaluate("""() => {
+            const rand=Math.random
+            Math.random=()=>{ Math.random=rand; return 2.1/24 }
+        }""")
+        self.click("Çarkı Çevir")
+        self.page.reload()
+        expect(self.loc(".wheel-status-note")).to_have_text("Son çark: 200 puan")
+        expect(self.loc(".wheel-spin-action")).to_be_disabled()
+        self.page.reload()
+        self.click("K")
+        expect(self.loc(".score-value").first).to_have_text("400")
+        self.page.reload()
+        expect(self.loc(".tile.revealed")).to_have_count(2)
+        expect(self.loc(".round-score").first).to_have_text("400")
+        self.solve("Kek ve çay")
+        self.page.reload()
+        expect(self.loc(".score-value").first).to_have_text("900")
+        expect(self.loc(".round-flow-item.is-win")).to_have_count(1)
+        self.loc(".wheel-spin-action").click()
+        self.page.reload()
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".score-value").first).to_have_text("900")
+        self.setup_view()
+        self.click("Oyunu Aç")
+        self.page.reload()
+        expect(self.loc(".score-value").first).to_have_text("0")
+
+    def test_corrupt_session_is_ignored_without_erasing_questions(self):
+        self.custom_game("Kayıt korunsun")
+        self.page.evaluate("sessionStorage.setItem('demodefelek.round.v1', '{')")
+        self.page.reload()
+        expect(self.loc(".score-value").first).to_have_text("0")
+        expect(self.loc(".tile")).to_have_count(13)
+        self.assertEqual(self.saved()[0]['answer'], "Kayıt korunsun")
+
+    def test_reload_on_steal_conserves_bank_and_does_not_repeat_transfer(self):
+        self.custom_game("Kek ve çay")
+        self.spin(2)
+        self.click("K")
+        self.click("Pas")
+        self.page.evaluate("""() => {
+            const rand=Math.random
+            Math.random=()=>{ Math.random=rand; return 10.1/24 }
+        }""")
+        self.click("Çarkı Çevir")
+        for _ in range(3):
+            self.page.reload()
+            expect(self.loc(".round-score")).to_have_text(["150","250"])
+            expect(self.loc(".round-flow-item.is-transfer")).to_have_count(1)
+            expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        self.solve("Kek ve çay")
+        self.page.reload()
+        expect(self.loc(".score-value")).to_have_text(["0","750"])
+
+    def test_duplicate_enter_and_disabled_inputs_during_spin(self):
+        self.custom_game("Tek cevap")
+        self.loc(".wheel-spin-action").dblclick()
+        self.assertEqual(self.page.evaluate("activeSpinId"), 1)
+        self.page.evaluate("""() => {
+            guess('T'); passTurn(); nextPuzzle(); solve(); revealLetter(); spin()
+        }""")
+        expect(self.loc(".spin-overlay")).to_be_visible()
+        self.assertEqual(self.page.evaluate("[activePlayer,guessed.length,activeSpinId]"), [0,0,1])
+        self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
+        expect(self.loc(".spin-overlay")).to_have_count(0)
+        self.solve("Tek cevap")
+        self.page.keyboard.press("Enter")
+        self.assertEqual(self.page.evaluate("scores.reduce((n,s)=>n+s.total,0)"),500)
+        expect(self.loc(".round-flow-item.is-win")).to_have_count(1)
+
+    def test_timer_reload_setup_pause_and_real_wrong_consonant(self):
+        self.custom_game("Kek")
+        self.spin(0)
+        self.page.wait_for_function("timerRemaining < 30")
+        self.setup_view()
+        seconds = self.page.evaluate("timerRemaining")
+        self.page.reload()
+        self.page.get_by_role("link", name="Oyun").click()
+        expect(self.loc(".timer").first).to_have_text(str(seconds))
+        self.click("Z")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        self.page.reload()
+        expect(self.loc(".keyboard .used-wrong")).to_have_text("Z")
+        expect(self.loc(".keyboard .used-wrong")).to_be_disabled()
+
+    def test_invalid_snapshot_cannot_introduce_negative_or_unbounded_scores(self):
+        self.custom_game("Taze soru")
+        key = "demodefelek.round.v1"
+        snapshot = self.saved_round(key)
+        for value in [-50, "NaN", 1e25]:
+            snapshot["scores"][0]["round"] = value
+            self.page.evaluate("([k,s])=>sessionStorage.setItem(k,JSON.stringify(s))", [key,snapshot])
+            self.page.reload()
+            expect(self.loc(".score-value").first).to_have_text("0")
+            expect(self.loc("[role=alert]")).to_contain_text("Tur kaydı okunamadı")
+
+    def saved_round(self, key):
+        return self.page.evaluate("k => JSON.parse(sessionStorage.getItem(k))",key)
 
     def test_all_24_wheel_positions_match_the_pointer(self):
         self.assertTrue(self.page.evaluate("""() => {

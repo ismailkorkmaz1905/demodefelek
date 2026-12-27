@@ -14,7 +14,7 @@
 ## Yayın sırasında
 
 - [ ] Kurulum ve doğru cevapları gizlemek için sahneyi değiştir. Tahmin alanına yazdıkların oyun ekranında görünür.
-- [ ] **Oyun** bağlantısı mevcut tura döner. **Oyunu Aç** yeni oyun başlatır. Tarayıcıyı yenilemek puanları, turu ve tur akışını siler. Tur sonlarında toplamları ayrıca not et.
+- [ ] **Oyun** bağlantısı mevcut tura döner. **Oyunu Aç** yeni oyun başlatır. Aynı sekmede yenileme son oturum kaydını açar. OBS kaynağı veya sekme kapatılırsa bu kayıt kaybolabilir. Tur sonlarında toplamları ayrıca not et.
 - [ ] Hatalı silme, kayıt veya CSV değişiminden hemen sonra ilgili soru bölümünde **Son kaydı geri al** seçeneğini kullan. Yeni soru kaydı veya yenileme önceki geri alma fırsatını kaldırır.
 - [ ] Depolama uyarısında açık sekmedeki taslakları kopyala. Eski kayıtları silme. Yayında kullanılan kaynağı yenileme.
 

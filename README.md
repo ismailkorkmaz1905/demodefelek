@@ -152,7 +152,7 @@ Yeni cevaplarda 2–70 harf ve en fazla 180 karakter kullan. Çözümde boşlukl
 
 CSV dosyasını UTF-8 ve virgülle ayrılmış olarak hazırla. İçinde virgül bulunan alanları çift tırnağa al. Geçerli satır varsa onaydan sonra özel havuz bu satırlarla değiştirilir. Boş veya tüm satırları geçersiz dosya eski havuzu korur. **Son kaydı geri al** yalnızca son soru değişikliğini aynı sayfa oturumunda geri alır. JSON dışa aktarımı arşiv içindir. Uygulama içeri aktarımda CSV kabul eder.
 
-Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Puanlar, aktif tur, tur akışı, konu ve yarışmacı sayısı bellektedir. Yayında yenileme yapma. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
+Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Aynı sekmeyi yenilediğinde geçerli tur, puanlar, sıra, açılan harfler, kalan saniye ve son 100 olay oturum kaydından geri alınır. Dönüş sırasında yenileme, seçilmiş dilimi bir kez uygular. Sekme veya OBS kaynağı kapatılırsa oturum kaybolabilir. Depolama engelliyse uyarı gösterilir. Yayında otomatik yenilemeyi kapalı tut. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
 
 ## Notlar
 
@@ -171,7 +171,7 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Pu
 
 Çark dönüşte büyür, son dilimde kısa süre bekler ve küçük görünümüne döner. Sonuç **Son çark** satırında yeni dönüş veya yeni bulmacaya kadar kalır. Harf seçimi için süre, büyük çark kapandıktan sonra başlar.
 
-Üst çubuktan efekt düzeyini ayarla veya sesi kapat. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır.
+Üst çubuktan efekt düzeyini ayarla veya sesi kapat. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
 
 ## OBS Browser Source
 
