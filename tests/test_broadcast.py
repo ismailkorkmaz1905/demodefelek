@@ -466,25 +466,29 @@ class Broadcast(unittest.TestCase):
         self.spin(0)
         self.page.wait_for_function("timerRemaining < 30")
         self.page.evaluate("() => { window.previousClock = turnTimer; window.previousAudio = audioContext }")
+        self.click("Ayarlar")
         self.click("Tam ekran")
         leave = self.page.get_by_role("button", name="Tam ekrandan çık", exact=True)
-        expect(leave).to_be_visible()
+        expect(self.loc("#host-controls")).to_be_hidden()
         self.assertTrue(self.page.evaluate("""!!document.fullscreenElement && awaitingLetter &&
             previousClock===turnTimer && previousAudio===audioContext && audioContext.state==='running'"""))
         expect(self.loc(".score-value").first).to_have_text("400")
         self.page.keyboard.press("Escape")
-        expect(self.page.get_by_role("button", name="Tam ekran", exact=True)).to_be_visible()
+        self.page.wait_for_function("!document.fullscreenElement")
+        expect(self.loc("nav [data-fullscreen]")).to_have_attribute('aria-label','Tam ekran')
         self.assertTrue(self.page.evaluate("previousClock===turnTimer"))
         self.click("E")
         expect(self.loc(".score-value").first).to_have_text("200")
+        self.click("Ayarlar")
         self.click("Tam ekran")
-        expect(leave).to_be_visible()
+        expect(self.loc("#host-controls")).to_be_hidden()
         self.click("Çarkı Çevir")
         expect(self.loc(".spin-overlay")).to_be_visible()
         expect(self.loc(".spin-overlay [data-fullscreen]")).to_have_count(0)
         self.assertTrue(self.page.evaluate("!!document.fullscreenElement"))
         self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
         expect(self.loc(".spin-overlay")).to_have_count(0)
+        self.click("Ayarlar")
         leave.click()
         self.page.wait_for_function("!document.fullscreenElement")
         self.assertEqual(self.page.evaluate("activeSpinId"),3)
@@ -498,8 +502,13 @@ class Broadcast(unittest.TestCase):
         tablet.goto(self.base)
         enter = tablet.get_by_role("button",name="Tam ekran",exact=True)
         leave = tablet.get_by_role("button",name="Tam ekrandan çık",exact=True)
+        gear = tablet.locator("nav [data-settings]")
+        expect(enter).to_be_hidden()
+        gear.tap()
         expect(enter).to_be_visible()
         enter.tap()
+        expect(tablet.locator("#host-controls")).to_be_hidden()
+        gear.tap()
         expect(leave).to_be_visible()
         for width,height in [(1280,800), (800,1280), (1024,768), (768,1024), (360,780), (390,844)]:
             tablet.set_viewport_size({"width":width,"height":height})
@@ -513,7 +522,11 @@ class Broadcast(unittest.TestCase):
                 self.assertLessEqual(tablet.locator(".score-dock").evaluate(
                     "el => el.getBoundingClientRect().bottom"), height)
         leave.tap()
+        expect(tablet.locator("#host-controls")).to_be_hidden()
+        gear.tap()
         expect(enter).to_be_visible()
+        tablet.locator(".board").tap()
+        expect(enter).to_be_hidden()
         self.assertFalse(tablet.evaluate("!!document.fullscreenElement"))
 
     def test_fullscreen_unavailable_and_denied_do_not_reset(self):
@@ -521,6 +534,7 @@ class Broadcast(unittest.TestCase):
         self.page.evaluate("""() => {
             Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true})
         }""")
+        self.click("Ayarlar")
         self.click("Tam ekran")
         expect(self.loc("#fullscreen-status")).to_contain_text("desteklenmiyor")
         self.page.evaluate("""() => {
@@ -615,6 +629,7 @@ class Broadcast(unittest.TestCase):
     def test_sfx_volume_unlock_mute_during_spin_and_persistence(self):
         self.assertTrue(self.page.evaluate("audioContext === null"))
         slider = self.loc("nav [data-sfx-volume]")
+        self.click("Ayarlar")
         slider.fill("35")
         slider.dispatch_event("change")
         self.page.get_by_role("button", name="Sesi kapat").click()
@@ -622,6 +637,7 @@ class Broadcast(unittest.TestCase):
         expect(slider).to_have_value("35")
         self.click("Çarkı Çevir")
         self.assertTrue(self.page.evaluate("audioContext === null"))
+        self.loc(".spin-overlay [data-settings]").click()
         self.loc(".spin-overlay [data-sfx-toggle]").click()
         self.page.wait_for_function("audioContext?.state === 'running' && masterGain.gain.value > 0.07")
         self.loc(".spin-overlay [data-sfx-toggle]").click()
@@ -629,10 +645,12 @@ class Broadcast(unittest.TestCase):
         self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
         expect(self.loc(".spin-overlay")).to_have_count(0)
         self.assertLess(self.page.evaluate("masterGain.gain.value"), 0.0001)
+        self.click("Ayarlar")
         self.click("Sesi aç")
         self.page.wait_for_function("masterGain.gain.value > 0.07")
         self.page.reload()
         expect(slider).to_have_value("35")
+        self.click("Ayarlar")
         expect(self.page.get_by_role("button", name="Sesi kapat")).to_be_visible()
 
     def test_sfx_spam_and_master_headroom(self):
@@ -641,14 +659,15 @@ class Broadcast(unittest.TestCase):
         self.page.wait_for_timeout(300)
         result = self.page.evaluate("""() => {
             let voices = 0
-            const create = audioContext.createOscillator.bind(audioContext)
-            audioContext.createOscillator = () => { voices++; return create() }
+            const create = audioContext.createBufferSource.bind(audioContext)
+            audioContext.createBufferSource = () => { voices++; return create() }
             for (let i = 0; i < 20; i++) playCorrectLetter('rapid-' + i)
             return [voices, masterGain.gain.value]
         }""")
         self.assertEqual(result[0], 1)
         self.assertGreater(result[1], 0)
         self.assertLess(result[1], 0.13)
+        self.click("Ayarlar")
         self.loc("nav [data-sfx-volume]").fill("100")
         self.page.wait_for_timeout(150)
         self.assertLessEqual(self.page.evaluate("masterGain.gain.value"), 0.25)
@@ -657,11 +676,219 @@ class Broadcast(unittest.TestCase):
         self.page.evaluate("() => { window.AudioContext = window.webkitAudioContext = undefined }")
         self.click("Harf Aç")
         self.spin(0)
-        self.solve("Ayağını yorganına göre uzat")
+        self.solve(self.page.evaluate("currentPuzzle().answer"))
         expect(self.loc(".score-value").first).to_have_text("500")
 
+    def test_effect_preview_uses_all_game_samples_without_changing_turn(self):
+        self.custom_game("Kek ve çay")
+        self.spin(0)
+        self.click("K")
+        self.setup_view()
+        self.loc("#custom-answer").fill("Taslak korunsun")
+        self.page.evaluate("scrollTo(0,0)")
+        self.click("Ayarlar")
+        selector = self.loc("#preview-effect")
+        self.assertEqual(selector.locator("option").count(), 15)
+        self.assertEqual(selector.input_value(),"bankrupt")
+        self.click("Sesi kapat")
+        self.click("Dinle")
+        expect(self.loc("#preview-message")).to_contain_text("kapalı")
+        self.click("Sesi aç")
+        self.page.evaluate("""() => {
+            window.plays = []
+            const create = audioContext.createBufferSource.bind(audioContext)
+            audioContext.createBufferSource = () => {
+                const sound = create()
+                const start = sound.start.bind(sound)
+                sound.start = (...args) => { plays.push(sound.buffer); start(...args) }
+                return sound
+            }
+        }""")
+        for option in selector.locator("option").all():
+            selector.select_option(option.get_attribute("value"))
+            self.click("Dinle")
+        self.assertEqual(self.page.evaluate("new Set(plays).size"), 15)
+        self.assertTrue(self.page.evaluate("plays.every(b=>b.duration<=.44)"))
+        expect(self.loc("#custom-answer")).to_have_value("Taslak korunsun")
+        self.page.get_by_role("link", name="Oyun").click()
+        expect(self.loc(".score-value").first).to_have_text("200")
+        expect(self.loc(".tile.revealed")).to_have_count(2)
+        self.assertEqual(self.page.evaluate("activeSpinId"), 1)
+
+    def test_gear_keyboard_outside_close_and_no_layout_shift(self):
+        popup = self.loc("#host-controls")
+        gear = self.loc("nav [data-settings]")
+        before = self.loc(".board").bounding_box()
+        expect(popup).to_be_hidden()
+        gear.press("Enter")
+        expect(popup).to_be_visible()
+        expect(gear).to_have_attribute("aria-expanded","true")
+        expect(self.loc("[data-fullscreen]")).to_be_focused()
+        self.page.keyboard.press("Escape")
+        expect(popup).to_be_hidden()
+        expect(gear).to_be_focused()
+        gear.press("Space")
+        expect(popup).to_be_visible()
+        self.loc(".board").click()
+        expect(popup).to_be_hidden()
+        self.assertEqual(self.loc(".board").bounding_box(),before)
+        self.assertEqual(self.page.evaluate("[activeSpinId, activePlayer, guessed.length]"), [0,0,0])
+
+    def test_round_restart_confirmation_preserves_bank_history_and_rotation(self):
+        self.custom_game("Kek ve çay")
+        self.solve("Kek ve çay")
+        self.click("Ayarlar")
+        expect(self.loc("#restart-round")).to_be_disabled()
+        self.page.evaluate("restartRound()")
+        self.assertFalse(self.dialogs)
+        self.page.keyboard.press("Escape")
+        self.loc(".wheel-spin-action").click()
+        self.spin(2)
+        self.click("K")
+        self.spin(0)
+        self.click("Z")
+        self.spin(1)
+        self.click("Ç")
+        self.spin(0)
+        expect(self.loc(".round-score")).to_have_text(["150","400"])
+        before = self.page.evaluate("[currentPuzzle().answer, puzzleIndex, startingPlayer, JSON.stringify(puzzleHistory)]")
+        events = self.page.evaluate("roundLogEvents.length")
+        self.click("Ayarlar")
+        self.accept = False
+        self.click("Turu Yeniden Başlat")
+        self.assertIn("geçici",self.dialogs[-1])
+        expect(self.loc(".round-score")).to_have_text(["150","400"])
+        self.assertTrue(self.page.evaluate("awaitingLetter && !!turnTimer && wrongLetters.includes('Z')"))
+        self.accept = True
+        self.click("Turu Yeniden Başlat")
+        expect(self.loc("#host-controls")).to_be_hidden()
+        self.page.reload()
+        expect(self.loc(".round-score")).to_have_text(["0","0"])
+        expect(self.loc(".score-value")).to_have_text(["500","0"])
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".wheel-status-note")).to_have_text("Çark hazır")
+        self.assertEqual(before,self.page.evaluate("[currentPuzzle().answer, puzzleIndex, startingPlayer, JSON.stringify(puzzleHistory)]"))
+        self.assertEqual(self.page.evaluate("roundLogEvents.length"),events+1)
+        self.assertTrue(self.page.evaluate("""!awaitingLetter && !window.turnTimer && timerRemaining===30 &&
+            !wrongLetters.length && !guessed.length && !currentSegment && !rotation && !puzzleSolved"""))
+        self.solve("Kek ve çay")
+        self.page.reload()
+        self.page.evaluate("restartRound(); solve(); revealLetter()")
+        expect(self.loc(".score-value")).to_have_text(["500","500"])
+        self.assertEqual(len(self.dialogs),2)
+
+    def test_confirmed_new_game_clears_scores_but_not_settings_names_or_questions(self):
+        self.custom_game("Işık saç",count=3)
+        self.loc(".player-name").first.click()
+        self.loc("#player-name-input-0").fill("Önder")
+        self.page.keyboard.press("Enter")
+        self.solve("Işık saç")
+        self.loc(".wheel-spin-action").click()
+        self.spin(0)
+        self.click("Ş")
+        self.click("Ayarlar")
+        self.click("Sesi kapat")
+        before = self.page.evaluate("JSON.stringify(localStorage)")
+        self.accept = False
+        self.click("Yeni Oyun")
+        self.assertIn("tüm puanlar",self.dialogs[-1])
+        expect(self.loc(".score-value")).to_have_text(["500","100","0"])
+        self.accept = True
+        self.click("Yeni Oyun")
+        self.page.reload()
+        expect(self.loc(".score-value")).to_have_text(["0","0","0"])
+        expect(self.loc(".turn-box strong")).to_have_text("Önder")
+        self.assertEqual(self.page.evaluate("JSON.stringify(localStorage)"),before)
+        self.assertTrue(self.page.evaluate("""!puzzleHistory.length && roundLogEvents.length===1 &&
+            !guessed.length && !wrongLetters.length && !puzzleSolved && activePlayer===0 &&
+            soundSettings.muted && currentPuzzle().answer==='Işık saç'"""))
+
+    def test_reset_while_spinning_and_zero_score_setup_cancel(self):
+        self.custom_game("Yeni soru")
+        self.click("Çarkı Çevir")
+        self.page.evaluate("() => { restartRound(); newGame(); applyConfig() }")
+        self.assertFalse(self.dialogs)
+        expect(self.loc(".spin-overlay")).to_be_visible()
+        expect(self.loc(".spin-overlay #restart-round")).to_have_count(0)
+        self.loc(".wheel-face").evaluate("e=>e.getAnimations()[0].finish()")
+        expect(self.loc(".spin-overlay")).to_have_count(0)
+        self.click("Harf Aç")
+        self.setup_view()
+        self.accept = False
+        self.click("Oyunu Aç")
+        self.assertIn("tüm puanlar",self.dialogs[-1])
+        self.page.get_by_role("link", name="Oyun").click()
+        self.assertEqual(self.page.evaluate("guessed.length"),1)
+
+    def test_first_question_is_random_and_f5_preserves_it(self):
+        self.page.add_init_script("Math.random = () => .99")
+        self.page.goto(self.base + "?draw=last")
+        self.assertEqual(self.page.evaluate("puzzleIndex"),29)
+        self.page.add_init_script("Math.random = () => 0")
+        self.page.reload()
+        self.assertEqual(self.page.evaluate("puzzleIndex"),29)
+        self.click("Ayarlar")
+        self.click("Yeni Oyun")
+        self.assertNotEqual(self.page.evaluate("puzzleIndex"),29)
+        self.assertTrue(self.page.evaluate("puzzleHistory.length===0"))
+
+    def test_random_draws_exhaust_unique_pool_before_repeating(self):
+        counts=self.page.evaluate("""() => {
+            let seed = 29122026
+            Math.random = () => (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
+            const pool=currentPuzzlePool()
+            const firsts = new Set()
+            for(let i=0;i<100;i++) {
+                const old = currentPuzzle().answer
+                beginGame()
+                if(currentPuzzle().answer===old || puzzleHistory.length) throw Error('new game')
+                firsts.add(puzzleIndex)
+            }
+            let last, draws=0
+            for(let c=0;c<5;c++) {
+                const seen = new Set()
+                for(let i=0;i<pool.length;i++) {
+                    const key = normalizeTurkishText(currentPuzzle().answer)
+                    if (key===last || seen.has(key)) throw Error('repeat '+key)
+                    seen.add(key)
+                    last=key
+                    draws++
+                    puzzleHistory.push(currentPuzzle())
+                    puzzleIndex=selectNextPuzzleIndex()
+                }
+            }
+            return [firsts.size,draws]
+        }""")
+        self.assertGreater(counts[0],20)
+        self.assertEqual(counts[1],150)
+
+    def test_custom_cycle_persists_through_reload_and_pool_resave(self):
+        self.setup_view()
+        for text in ["Şaşırma", "İkinci soru", "Üçüncü"]:
+            self.add(text)
+        self.loc("#include-built-in").uncheck()
+        self.click("Havuz Ayarlarını Kaydet")
+        self.click("Oyunu Aç")
+        seen=[]
+        for _ in range(3):
+            seen.append(self.page.evaluate("currentPuzzle().answer"))
+            self.page.reload()
+            self.assertEqual(self.page.evaluate("currentPuzzle().answer"),seen[-1])
+            self.setup_view()
+            self.click("Havuz Ayarlarını Kaydet")
+            self.page.get_by_role("link",name="Oyun").click()
+            self.assertEqual(self.page.evaluate("puzzleHistory.length"),len(seen)-1)
+            self.click("Yeni Bulmaca")
+        self.assertEqual(len(set(seen)),3)
+        self.assertNotEqual(self.page.evaluate("currentPuzzle().answer"),seen[-1])
+        self.assertEqual(self.page.evaluate("puzzleHistory.length"),0)
+
+    def test_no_hidden_scroll_under_obs_controls(self):
+        self.page.add_style_tag(content="nav [data-fullscreen] { min-height:39px }")
+        self.assertEqual(self.page.evaluate("document.documentElement.scrollHeight"),1080)
+
     def test_recorded_effects_are_distinct_short_and_quiet(self):
-        # Render the real oscillators instead of comparing configuration labels.
+        # Render the actual buffers, including envelope and master gain.
         stats = self.page.evaluate("""async () => {
             const results = []
             for (const play of [playBankrupt, playPassSound, playDouble, playSpinAgain,

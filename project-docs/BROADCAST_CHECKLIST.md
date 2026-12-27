@@ -8,8 +8,8 @@
 - [ ] Cevapları kaydet. Özel soruların görünmesi için havuzu etkinleştir. Sadece kendi sorularınla oynamak için hazır havuzu kapatıp **Havuz Ayarlarını Kaydet** seçeneğini kullan.
 - [ ] Yayın başlamadan önce yenile ve soru sayısını kontrol et. Ardından yarışmacı sayısını (1–4) seçip **Oyunu Aç** düğmesine bas. Oyuncu adına tıklayarak adı düzenle.
 - [ ] 1920×1080, 30 veya 60 FPS kullan. OBS'de görünmezken kaynağı kapatma ve sahne etkinleştiğinde yenileme seçeneklerini kapalı tut.
-- [ ] OBS önizlemesinde puanları, çarkı ve tahtayı kontrol et. Deneme kaydında çarkı, sayaç sesini ve konuşmayı birlikte dinle. Üst çubuktan efekt seviyesini ayarla. Dönüş sırasında sessize alıp geri açmayı dene. Kamera ve mikrofon kaynaklarını ayrı kontrol et.
-- [ ] Deneme turunda çark, harf tahmini, Harf Aç, Pas, Enter ile çözüm ve yeni bulmacayı dene. Gerçek oyun için puanları sıfırla.
+- [ ] OBS önizlemesinde puanları, çarkı ve tahtayı kontrol et. Deneme kaydında çarkı, sayaç sesini ve konuşmayı birlikte dinle. **⚙ Ayarlar** menüsünde efekt seviyesini ayarla. **Sesleri dene** listesinden İFLAS ve yanlış cevap efektlerini sırayla dinle. Dönüş sırasında sessize alıp geri açmayı dene. Kamera ve mikrofon kaynaklarını ayrı kontrol et.
+- [ ] Deneme turunda çark, harf tahmini, Harf Aç, Pas, Enter ile çözüm ve yeni bulmacayı dene. Prova bittiğinde **⚙ Ayarlar → Yeni Oyun** seçeneğini onayla. Yalnızca açık soruyu baştan almak için **Turu Yeniden Başlat** seçeneğini kullan.
 
 ## Yayın sırasında
 

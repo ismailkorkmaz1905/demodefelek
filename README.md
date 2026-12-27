@@ -154,6 +154,12 @@ CSV dosyasını UTF-8 ve virgülle ayrılmış olarak hazırla. İçinde virgül
 
 Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Aynı sekmeyi yenilediğinde geçerli tur, puanlar, sıra, açılan harfler, kalan saniye ve son 100 olay oturum kaydından geri alınır. Dönüş sırasında yenileme, seçilmiş dilimi bir kez uygular. Sekme veya OBS kaynağı kapatılırsa oturum kaybolabilir. Depolama engelliyse uyarı gösterilir. Yayında otomatik yenilemeyi kapalı tut. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
 
+İlk soru rastgele belirlenir. Oynanabilir farklı cevapların tamamı tüketilene kadar hiçbiri tekrarlanmaz. Havuz yenilendiğinde veya yeni oyun açıldığında, seçenek varsa son sorudan farklı bir soruyla başlanır. Tek soru varsa aynı soru tekrar kullanılabilir.
+
+- **Yeni Bulmaca** sonraki soruya geçer. Yalnızca geçici tur puanları silinir. İlk oyuncu değişir.
+- **⚙ Ayarlar → Turu Yeniden Başlat** aynı soruyu aynı başlangıç oyuncusuyla açar. Açılan harfler, yanlışlar, geçici puanlar, süre ve çark sıfırlanır. Geçmiş ve kalıcı puanlar korunur. Biten tura uygulanamaz.
+- **⚙ Ayarlar → Yeni Oyun** tüm puanları ve geçmişi temizler. Oyuncu adları, sorular, ses ve kurulum ayarları korunur. **Kurulum → Oyunu Aç** yeni oyuna seçili kurulum ayarlarını da uygular. Oyun başladıysa onay gerekir.
+
 ## Notlar
 
 - Oyun host kontrollüdür.
@@ -171,9 +177,9 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Ay
 
 Çark dönüşte büyür, son dilimde kısa süre bekler ve küçük görünümüne döner. Sonuç **Son çark** satırında yeni dönüş veya yeni bulmacaya kadar kalır. Harf seçimi için süre, büyük çark kapandıktan sonra başlar.
 
-Üst çubuktan efekt düzeyini ayarla veya sesi kapat. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
+Sağ üstte **⚙ Ayarlar** simgesinden efekt düzeyini ayarla veya sesi kapat. **Sesleri dene** listesinden bir efekt seçip **Dinle** düğmesine bas. Önizleme puanları değiştirmez. Menüyü dışarı dokunarak veya Esc ile kapat. Aktif tur sırasında ayarlar menüsü süreyi durdurmaz. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
 
-Tablette bağlantıyı Chrome'da doğrudan aç. Üstte **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
+Tablette bağlantıyı Chrome'da doğrudan aç. Sağ üstte **⚙ Ayarlar** menüsünü açıp **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
 
 ## OBS Browser Source
 

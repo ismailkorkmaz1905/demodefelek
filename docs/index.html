@@ -10,12 +10,11 @@
   <body>
     <nav>
       <a class="brand" href="#game" data-view="game">Demodefelek</a>
-      <div>
+      <div class="nav-actions">
         <a href="#game" data-view="game">Oyun</a>
         <a href="#setup" data-view="setup">Kurulum</a>
       </div>
     </nav>
-    <div id="fullscreen-status" role="status" aria-live="polite"></div>
     <main id="app"></main>
     <script>
       const app = document.getElementById('app')
@@ -173,27 +172,25 @@
         return Boolean(normalizeTurkishText(puzzle.answer))
       }
 
-      function selectNextPuzzleIndex() {
+      function selectNextPuzzleIndex(avoid = '') {
         const pool = currentPuzzlePool()
         if (!pool.length) return 0
-        const playedAnswers = new Set(puzzleHistory.map((puzzle) => puzzle.answer))
-        const previous = puzzleHistory.at(-1)
-        let candidates = pool
-          .filter((puzzle) => !playedAnswers.has(puzzle.answer))
-          .filter((puzzle) => !puzzleHistory.slice(-3).some((played) => played.answer === puzzle.answer))
-
-        if (candidates.length === 0) {
-          candidates = pool
-            .filter((puzzle) => !playedAnswers.has(puzzle.answer))
-            .filter((puzzle) => !(previous && previous.answer === puzzle.answer))
-        }
-        if (candidates.length === 0) {
+        const keys = pool.map(puzzle => normalizeTurkishText(puzzle.answer))
+        const played = new Set(puzzleHistory.map(item => normalizeTurkishText(item.answer)))
+        const indices = keys.map((_, index) => index)
+        let available = indices.filter(index => !played.has(keys[index]))
+        if (!available.length) {
+          // Starting a new cycle. Never show the same answer twice in a row
+          // unless there is only one distinct playable question.
+          avoid = puzzleHistory.at(-1)?.answer || ''
           puzzleHistory = []
-          candidates = pool.filter((puzzle) => !(previous && previous.answer === puzzle.answer))
+          available = indices
         }
-        if (candidates.length === 0) return 0
-        const next = candidates[Math.floor(Math.random() * candidates.length)]
-        return Math.max(0, pool.findIndex((puzzle) => puzzle.id === next.id))
+        if (avoid && available.length > 1) {
+          const previous = normalizeTurkishText(avoid)
+          available = available.filter(index => keys[index] !== previous)
+        }
+        return available[Math.floor(Math.random() * available.length)]
       }
 
       function board() {
@@ -540,8 +537,7 @@
       function resetManagedPuzzles() {
         if (!confirm('Hazır listedeki düzenlemeler ve eklenen satırlar silinecek. Varsayılan listeye dönmek istiyor musun?')) return
         if (!savePuzzlePool(puzzleListStorageKey, null)) return
-        puzzleIndex = 0
-        puzzleHistory = []
+        if (!roundStarted) puzzleIndex = selectNextPuzzleIndex()
         puzzleEditorNotice = 'Varsayılan cevap listesine dönüldü.'
         renderConfig({ reset: puzzleListStorageKey })
       }
@@ -721,8 +717,7 @@
         const next = { includeBuiltInPuzzles, includeCustomPuzzles }
         if (!writeSaved(customPuzzleSettingsStorageKey, next)) return
         customPuzzleSettings = next
-        puzzleIndex = 0
-        puzzleHistory = []
+        if (!roundStarted) puzzleIndex = selectNextPuzzleIndex()
         customPuzzleNotice = 'Havuz ayarları güncellendi.'
         renderConfig()
       }
@@ -1228,18 +1223,72 @@
       }
 
       function soundControls(compact = false) {
-        return `<div class="sfx-controls">
-          <button data-sfx-toggle type="button" aria-pressed="${soundSettings.muted}" onclick="toggleSound()">
-            ${soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'}
+        const id = compact ? 'wheel-controls' : 'host-controls'
+        return `<div class="host-settings">
+          <button type="button" data-settings aria-controls="${id}" aria-expanded="false" aria-label="Ayarlar" title="Ayarlar" onclick="toggleSettings(this)">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3"/>
+              <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-width="3"/>
+            </svg>
           </button>
-          ${compact ? '' : `
-            <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
-              aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
-            <output data-sfx-level>%${soundSettings.level}</output>
-            <button type="button" data-fullscreen>
-              <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
-            </button>`}
+          <div id="${id}" class="settings-popup" role="group" aria-label="Yayın ayarları" hidden>
+            ${compact ? '' : `
+              <button type="button" data-fullscreen>
+                <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
+              </button>
+              <div id="fullscreen-status" role="status"></div>`}
+            <div class="sound-level">
+              <label>Efekt sesi
+                <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
+                  aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
+              </label>
+              <output data-sfx-level>%${soundSettings.level}</output>
+            </div>
+            <button data-sfx-toggle type="button" aria-pressed="${soundSettings.muted}" onclick="toggleSound()">
+              ${soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'}
+            </button>
+            ${compact ? '' : `
+              <label>Sesleri dene
+                <select id="preview-effect" aria-label="Ses efekti">
+                  ${Object.entries(effects).map(([key, [name]]) => `<option value="${key}">${name}</option>`).join('')}
+                </select>
+              </label>
+              <button type="button" onclick="previewSound()">Dinle</button>
+              <span role="status" id="preview-message"></span>
+              <div id="game-resets" hidden>
+                <button type="button" id="restart-round" onclick="restartRound()">Turu Yeniden Başlat</button>
+                <button type="button" onclick="newGame()">Yeni Oyun</button>
+              </div>`}
+          </div>
         </div>`
+      }
+
+      function closeSettings(returnFocus = false) {
+        const control = document.querySelector('[data-settings][aria-expanded="true"]')
+        if (!control) return
+        document.getElementById(control.getAttribute('aria-controls')).hidden = true
+        control.setAttribute('aria-expanded', 'false')
+        if (returnFocus) control.focus({ preventScroll: true })
+        document.querySelector('#preview-message').textContent = ''
+        document.querySelector('#fullscreen-status').textContent = ''
+      }
+
+      function toggleSettings(control) {
+        const popup = document.getElementById(control.getAttribute('aria-controls'))
+        const opening = popup.hidden
+        closeSettings()
+        if (!opening) return
+        if (popup.id === 'host-controls') {
+          document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning()
+          document.querySelector('#restart-round').disabled = isGameActionLocked() || !currentPuzzle()
+        }
+        popup.hidden = false
+        control.setAttribute('aria-expanded', 'true')
+        popup.querySelector('button,input').focus({ preventScroll: true })
+      }
+
+      function dismissOutside(event) {
+        if (!event.target.closest('.host-settings')) closeSettings()
       }
 
       // Stay in the same document so the wheel, audio and running clock survive.
@@ -1268,6 +1317,7 @@
           if (leave) await document.exitFullscreen()
           else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
           syncFullscreen()
+          closeSettings(true)
         } catch {
           syncFullscreen()
           if (leave && !document.fullscreenElement) return
@@ -1301,8 +1351,9 @@
           button.textContent = soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'
           button.setAttribute('aria-pressed', String(soundSettings.muted))
         })
-        document.querySelector('[data-sfx-volume]').value = soundSettings.level
-        document.querySelector('[data-sfx-level]').textContent = `%${soundSettings.level}`
+        document.querySelectorAll('[data-sfx-volume]').forEach(field => { field.value = soundSettings.level })
+        document.querySelectorAll('[data-sfx-level]').forEach(field => { field.textContent = `%${soundSettings.level}` })
+        document.querySelector('#preview-message').textContent = ''
         if (!soundSettings.muted) getAudioContext()
         applyMasterVolume()
         if (soundSettings.muted) fadeCue()
@@ -1343,70 +1394,144 @@
         }
       }
 
+      // A dry mechanical strike, resonant bell or buzzer plus short studio reflections.
+      // Each impulse is [material, delay in ms, frequency, decay in ms, intensity].
+      // Use fixed variations instead of consuming random numbers from the game draw.
+      const effects = {
+        bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
+        pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
+        double: ['2X', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
+        steal: ['Rakipten 250', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
+        free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
+        again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
+        ratchet: ['Çark tıkı', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
+        stop: ['Çark duruşu', 147, .73, ['bolt',0,224,23,1], ['wood',21,378,13,.41]],
+        hit: ['Doğru harf', 234, .70, ['brass',0,817,50,1]],
+        miss: ['Yanlış harf', 150, .55, ['buzz',0,167,88,1]],
+        score: ['Puan kazanma', 252, .74, ['wood',0,336,12,.68], ['brass',22,693,52,1]],
+        win: ['Doğru cevap ve tur zaferi', 398, .83, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
+        wrong: ['Yanlış cevap', 318, .70, ['buzz',0,128,246,1]],
+        warning: ['Son beş saniye', 85, .30, ['wood',0,705,10,1]],
+        timeout: ['Süre doldu', 280, .63, ['buzz',0,207,67,1], ['buzz',119,207,71,.94]],
+      }
+      const soundBuffers = new Map()
+
+      function studioSample(context, key, variant) {
+        const rate = context.sampleRate
+        const cacheKey = [rate, key, variant].join('/')
+        if (soundBuffers.has(cacheKey)) return soundBuffers.get(cacheKey)
+        const [, length, peak, ...impulses] = effects[key]
+        const buffer = context.createBuffer(1, Math.ceil(rate * length / 1000), rate)
+        const pcm = buffer.getChannelData(0)
+        let seed = 7531 + variant * 103
+        const pitch = [1, .937, 1.052, .976, 1.027][variant]
+        for (const [material, delay, hz, decay, volume] of impulses) {
+          const offset = Math.round(delay * rate / 1000)
+          const width = decay / 1000
+          let air = 0
+          let phase = 0
+          for (let i = offset; i < pcm.length; i++) {
+            const t = (i - offset) / rate
+            const u = t / width
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+            air += (seed / 2147483648 - 1 - air) * Math.min(.65, 10200 / rate)
+            const a = Math.PI * 2 * hz * pitch * t
+            let sample
+            if (material === 'brass') {
+              // A single felt mallet with uneven partials and a softly beating rim.
+              sample = (Math.sin(a) + .25 * Math.sin(1.008 * a + .13)) * Math.exp(-u)
+                + (.34 * Math.sin(2.68 * a) + .12 * Math.sin(4.14 * a)) * Math.exp(-2.8 * u)
+                + .25 * air * Math.exp(-350 * t)
+            } else if (material === 'buzz' || material === 'drop') {
+              // A reed vibrating against a stop. Bankruptcy loses tension and drops in pitch.
+              if (u > 1.5) break
+              const falling = material === 'drop'
+              const speed = falling ? .48 + .52 * Math.exp(-2.2 * u) : 1 + .009 * Math.sin(48 * t)
+              phase += Math.PI * 2 * hz * speed / rate
+              const reed = Math.sin(phase) + .28 * Math.sin(phase * 2 + .09) + .16 * Math.sin(phase * 3)
+              const gate = Math.min(1, 95 * t) * Math.exp(-Math.max(0, u - .82) * 8)
+              sample = gate * Math.tanh((falling ? 1.4 : 2.5) * reed + .10 * air)
+              sample *= falling ? Math.exp(-.75 * u) : .84 + .16 * Math.sin(2 * Math.PI * 50 * t)
+            } else if (material === 'brush') {
+              if (u >= 1) break
+              sample = 2.4 * air * Math.sin(Math.PI * u)
+            } else {
+              if (u > 7) break
+              const metal = material === 'bolt'
+              sample = Math.exp(-u) * (.67 * Math.sin(a) + .31 * Math.sin((metal ? 2.52 : 1.59) * a))
+                + Math.exp(-2.7 * u) * ((metal ? 1.53 : .96) * air + .20 * Math.sin(3.24 * a))
+            }
+            pcm[i] += sample * volume * Math.min(1, t * 800)
+          }
+        }
+        // Non-feedback early reflections, no continuous noise or long reverb tails.
+        let highest = 0
+        const left = Math.round(rate * .019)
+        const right = Math.round(rate * .033)
+        const back = Math.round(rate * .057)
+        for (let i = pcm.length - 1; i >= 0; i--) {
+          if (i >= left) pcm[i] += .097 * pcm[i-left]
+          if (i >= right) pcm[i] -= .070 * pcm[i-right]
+          if (i >= back) pcm[i] += .035 * pcm[i-back]
+          pcm[i] *= Math.min(1, (pcm.length - i - 1) / (.015 * rate))
+          highest = Math.max(highest, Math.abs(pcm[i]))
+        }
+        const scale = peak / Math.max(.001, highest)
+        for (let i=0; i<pcm.length; i++) pcm[i] *= scale
+        soundBuffers.set(cacheKey, buffer)
+        return buffer
+      }
+
       function fadeCue() {
         if (!activeCue) return
-        const { oscillator, envelope } = activeCue
-        const now = oscillator.context.currentTime
+        const { source, envelope } = activeCue
+        const now = source.context.currentTime
         const level = envelope.gain.value
         envelope.gain.cancelScheduledValues(now)
         envelope.gain.setValueAtTime(level, now)
-        envelope.gain.linearRampToValueAtTime(0, now + 0.008)
-        oscillator.stop(now + 0.01)
+        envelope.gain.linearRampToValueAtTime(0, now + .008)
+        source.stop(now + .01)
         activeCue = null
       }
 
-      // Single-voice effects. Each control point is [milliseconds, Hz, gain].
-      // A contour can include a second impact without stacking oscillators.
-      function playCue(eventId, points, wave = 'sine', tick = false) {
+      function playCue(eventId, key, variant = 0) {
         if (eventId && audioPlayedEvents.has(eventId)) return
         const context = getAudioContext()
         if (!context) return
         const now = context.currentTime
-        const from = points[0][1]
-        if (tick && now - lastTickTime < 0.067) return
-        if (!tick && activeCue && now - activeCue.start < 0.055 && activeCue.from === from) return
+        const tick = key === 'ratchet'
+        if (tick && now - lastTickTime < .067) return
+        if (activeCue?.key === key && now - activeCue.start < .070) return
         if (eventId) {
           audioPlayedEvents.add(eventId)
           if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
         }
         if (tick) lastTickTime = now
         try {
-          const start = now + (activeCue ? 0.009 : 0)
-          fadeCue()
-          const oscillator = context.createOscillator()
+          const source = context.createBufferSource()
+          source.buffer = studioSample(context, key, variant)
           const envelope = context.createGain()
-          oscillator.type = wave
-          oscillator.frequency.setValueAtTime(from, start)
-          envelope.gain.setValueAtTime(0, start)
-          for (const [ms, frequency, gain] of points.slice(1)) {
-            const when = start + ms / 1000
-            oscillator.frequency.exponentialRampToValueAtTime(frequency, when)
-            envelope.gain.linearRampToValueAtTime(gain, when)
-          }
-          const duration = points[points.length - 1][0] / 1000
-          oscillator.connect(envelope)
+          const start = context.currentTime + (activeCue ? .009 : 0)
+          fadeCue()
+          source.connect(envelope)
           envelope.connect(masterGain)
-          activeCue = { oscillator, envelope, start, from }
-          oscillator.onended = () => {
-            oscillator.disconnect()
+          activeCue = { source, envelope, start, key }
+          source.onended = () => {
+            source.disconnect()
             envelope.disconnect()
-            if (activeCue?.oscillator === oscillator) activeCue = null
+            if (activeCue?.source === source) activeCue = null
             if (!activeCue) applyMasterVolume()
           }
-          oscillator.start(start)
-          oscillator.stop(start + duration + 0.002)
+          source.start(start)
+          return true
         } catch {
-          // Unavailable audio must never stop a turn or the wheel.
+          // Audio is optional. A failed device must never interrupt the wheel.
+          return false
         }
       }
 
-      function playMechanicalWheelClick(variant) {
-        playCue(null, [[0,365 + 8 * variant,0], [5,325,.18], [16,257,.038], [44,215,0]], 'sine', true)
-      }
-
-      function playSpinStop(eventId) {
-        playCue(eventId, [[0,390,0], [7,315,.72], [31,195,.21], [105,162,0]])
-      }
+      function playMechanicalWheelClick(variant) { playCue(null, 'ratchet', variant) }
+      function playSpinStop(id) { playCue(id, 'stop') }
 
       function scheduleWheelTicks(spinResult) {
         const step = 360 / wheelSegments.length
@@ -1419,7 +1544,7 @@
           const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
           if (time - previous < 100) continue
           previous = time
-          const variant = timers.length % 3
+          const variant = timers.length % 5
           timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
         }
         return timers
@@ -1441,67 +1566,33 @@
         fadeCue()
       }
 
-      function playCorrectLetter(id) {
-        playCue(id, [[0,550,0], [9,690,.65], [34,698,.21], [138,695,0]])
-      }
+      function playCorrectLetter(id) { playCue(id, 'hit') }
+      function playWrongLetter(id) { playCue(id, 'miss') }
+      function playScoreWin(id) { playCue(id, 'score') }
+      function playBankrupt(id) { playCue(id, 'bankrupt') }
+      function playPassSound(id) { playCue(id, 'pass') }
+      function playDouble(id) { playCue(id, 'double') }
+      function playFreeLetter(id) { playCue(id, 'free') }
+      function playSpinAgain(id) { playCue(id, 'again') }
+      function playStealPoints(id) { playCue(id, 'steal') }
+      function playCorrectAnswer(id) { playCue(id, 'win') }
+      function playWrongAnswer(id) { playCue(id, 'wrong') }
+      function playTimerTick(id) { playCue(id, 'warning') }
+      function playTimerExpired(id) { playCue(id, 'timeout') }
+      function playRoundWin(id) { playCue(id, 'win') }
+      function playGameWin(id) { playCue(id, 'win') }
 
-      function playWrongLetter(id) {
-        playCue(id, [[0,290,0], [14,274,.67], [57,222,.24], [143,201,0]])
-      }
-
-      function playScoreWin(id) {
-        // One soft tap with a bright tail, including multiple matching letters.
-        playCue(id, [[0,365,0], [6,310,.72], [25,237,.04], [41,725,.45], [73,753,.16], [174,756,0]])
-      }
-
-      function playBankrupt(id) {
-        // Weighty falling plunger, then a short muted impact in the low register.
-        playCue(id, [[0,340,0], [14,296,.80], [83,172,.44], [166,93,.11],
-          [180,133,.89], [218,94,.51], [284,78,.15], [359,70,0]], 'triangle')
-      }
-
-      function playPassSound(id) {
-        playCue(id, [[0,415,0], [16,435,.50], [47,362,.27], [102,312,0]], 'triangle')
-      }
-
-      function playDouble(id) {
-        playCue(id, [[0,262,0], [12,294,.61], [79,531,.18], [107,748,.54], [150,867,.16], [212,909,0]])
-      }
-
-      function playFreeLetter(id) {
-        playCue(id, [[0,685,0], [12,852,.48], [46,907,.20], [94,842,.07], [150,865,0]])
-      }
-
-      function playSpinAgain(id) {
-        playCue(id, [[0,388,0], [7,341,.64], [47,230,0], [86,409,0], [94,375,.58],
-          [126,255,.10], [161,225,0]], 'triangle')
-      }
-
-      function playStealPoints(id) {
-        playCue(id, [[0,675,0], [18,576,.28], [74,272,.46], [102,192,.02],
-          [111,541,.62], [136,488,.14], [182,459,0]])
-      }
-
-      function playCorrectAnswer(id) {
-        playCue(id, [[0,316,0], [13,388,.68], [84,580,.23], [119,832,.56],
-          [189,807,.19], [340,806,0]])
-      }
-
-      function playWrongAnswer(id) {
-        playCue(id, [[0,352,0], [16,350,.64], [95,247,.34], [139,237,.22], [209,231,0]], 'triangle')
-      }
-
-      function playTimerTick(id) {
-        playCue(id, [[0,580,0], [7,541,.30], [19,509,.07], [48,484,0]])
-      }
-
-      function playTimerExpired(id) {
-        playCue(id, [[0,495,0], [12,498,.57], [64,493,.17], [102,265,.41], [220,258,0]])
-      }
-
-      function playRoundWin(id) { playCorrectAnswer(id) }
-      function playGameWin(id) {
-        playCue(id, [[0,392,0], [12,423,.65], [148,945,.27], [290,904,0]])
+      function previewSound() {
+        const message = document.querySelector('#preview-message')
+        const key = document.querySelector('#preview-effect').value
+        if (!masterVolume()) {
+          message.textContent = 'Ses kapalı. Üst çubuktan sesi açın.'
+          return
+        }
+        const played = playCue(null, key)
+        message.textContent = played === false || !audioContext
+          ? 'Efekt çalınamadı. Tarayıcıdaki ses iznini kontrol edin.'
+          : effects[key][0]
       }
 
       function playSegmentResultSound(segment, spinId) {
@@ -1738,7 +1829,7 @@
       // Keep recovery local to this tab. It is independent of saved questions
       // and is only read on an actual reload, never on a fresh visit.
       function saveRound() {
-        if (!roundStarted) return
+        if (!roundStarted && roundWarning) return
         try {
           const puzzle = currentPuzzle()
           if (!puzzle) {
@@ -1747,7 +1838,7 @@
           }
           const spin = pendingSpinResult || displayedSpinResult
           sessionStorage.setItem(roundStorageKey, JSON.stringify({
-            version: 1, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
+            version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
             guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
             history: puzzleHistory.map((item) => item.answer),
             events: roundLogEvents.slice(-100),
@@ -1807,7 +1898,14 @@
           roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
           return
         }
-        roundStarted = true
+        // Older snapshots only existed after play began. Never treat a game
+        // with scores as an untouched board when applying new settings.
+        roundStarted = data.initial !== true || data.scores.some(s => s.round || s.total)
+        if (!roundStarted) {
+          const index = currentPuzzlePool().findIndex(p => p.answer === data.puzzle.answer)
+          if (index >= 0) puzzleIndex = index
+          return
+        }
         settings = data.settings
         scores = data.scores
         activeRoundPuzzle = data.puzzle
@@ -2062,22 +2160,13 @@
         if (target.id && target.type !== 'file' && target.closest('.config-screen')) target.dataset.edited = ''
       })
 
-      function applyConfig() {
-        if (isSpinning()) return
-        if (scores.some(({ round, total }) => round || total) &&
-          !confirm('Yeni oyun tüm puanları sıfırlar. Devam edilsin mi? Mevcut tura dönmek için üstteki Oyun bağlantısını kullanın.')) return
+      function resetTurnState() {
         stopAllSounds()
-        const rawPlayerCount = document.querySelector('#player-count-select').value
-        const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
-        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
-        settings = {
-          topic: document.querySelector('#topic-select').value,
-          playerCount: normalizedPlayerCount,
-        }
-        scores = createScoreState()
-        roundWarning = ''
-        activeRoundPuzzle = null
-        puzzleIndex = 0
+        clearTimer()
+        closeSettings(true)
+        editingPlayer = null
+        editDraft = ''
+        editError = ''
         guessed = []
         wrongLetters = []
         wheel = 'Hazır'
@@ -2086,20 +2175,70 @@
         pendingSpinResult = null
         displayedSpinResult = null
         lastWheelLabel = ''
+        // Keep spin IDs monotonic so a late animation callback stays harmless.
+        rotation = spinStart = spinEnd = 0
+        puzzleSolved = false
+        awaitingLetter = false
+        timerRemaining = 30
+        activePlayer = startingPlayer
+      }
+
+      function restartRound() {
+        if (currentView !== 'game' || isGameActionLocked() || !currentPuzzle()) return
+        if (!confirm('Turu yeniden başlatmak tüm oyuncuların geçici tur puanlarını, harfleri, yanlışları, çarkı ve süreyi sıfırlar. Aynı soru, başlangıç oyuncusu, kalıcı puanlar ve geçmiş korunur. Devam edilsin mi?')) return
+        activeRoundPuzzle = currentPuzzle()
+        resetActiveRoundScores()
+        resetTurnState()
+        eventMessage = 'Tur yeniden başlatıldı.'
+        addRoundLogEvent({
+          id: `round-restart-${Date.now()}`,
+          type: 'host_action',
+          message: `Tur aynı soruyla yeniden başlatıldı. Sıra ${contestants[activePlayer]}.`,
+        })
+        route()
+      }
+
+      function confirmNewGame(fromSetup) {
+        const note = fromSetup
+          ? 'Seçili kurulum ayarları uygulanacak. Tura dönmek için iptal edip üstteki Oyun bağlantısını kullanın.'
+          : 'Mevcut oyun ayarları korunacak.'
+        return confirm(`Yeni oyun başlatılsın mı? Mevcut tur, tüm puanlar ve oyun geçmişi silinecek. Kayıtlı sorular ve oyuncu adları korunacak. ${note}`)
+      }
+
+      function newGame() {
+        if (currentView !== 'game' || isSpinning() || !confirmNewGame(false)) return
+        beginGame()
+      }
+
+      function applyConfig() {
+        if (currentView !== 'setup' || isSpinning()) return
+        if (roundStarted && !confirmNewGame(true)) return
+        const oldAnswer = roundStarted ? currentPuzzle()?.answer : ''
+        const rawPlayerCount = document.querySelector('#player-count-select').value
+        const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
+        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
+        settings = {
+          topic: document.querySelector('#topic-select').value,
+          playerCount: normalizedPlayerCount,
+        }
+        beginGame(oldAnswer)
+      }
+
+      function beginGame(oldAnswer = currentPuzzle()?.answer) {
+        scores = createScoreState()
+        roundWarning = ''
+        activeRoundPuzzle = null
         roundLogEvents = []
         puzzleHistory = []
-        puzzleSolved = false
+        puzzleIndex = selectNextPuzzleIndex(oldAnswer)
+        startingPlayer = 0
+        resetTurnState()
         eventMessage = 'Oyun hazır.'
         addRoundLogEvent({
           id: `puzzle-start-${Date.now()}`,
           type: 'host_action',
           message: 'Yeni bulmaca başladı.',
         })
-        activePlayer = 0
-        startingPlayer = 0
-        awaitingLetter = false
-        clearTimer()
-        timerRemaining = 30
         showGameView()
       }
 
@@ -2116,6 +2255,7 @@
           route()
           return
         }
+        closeSettings()
         const index = Math.floor(Math.random() * wheelSegments.length)
         const segment = wheelSegments[index]
         const spinId = activeSpinId + 1
@@ -2643,28 +2783,40 @@
           return
         }
         if (isSpinning() && document.querySelector('.spin-overlay')) return
+        if (setup !== (currentView === 'setup')) closeSettings()
         if (setup && currentView === 'game') {
           stopAllSounds()
           clearTimer()
           // Pool edits in setup must not change the answer under an active turn.
-          if (awaitingLetter || guessed.length || wrongLetters.length || puzzleSolved || scores.some((score) => score.round)) {
+          if (roundStarted) {
             activeRoundPuzzle = currentPuzzle()
           }
         }
-        if (!setup && currentView === 'setup' && awaitingLetter) startTimer(timerRemaining)
+        if (!setup && currentView === 'setup') {
+          fadeCue()
+          if (awaitingLetter) startTimer(timerRemaining)
+        }
         currentView = setup ? 'setup' : 'game'
         if (setup) return renderConfig()
         renderGame()
       }
 
+      puzzleIndex = selectNextPuzzleIndex()
       restoreRound()
-      document.querySelector('nav .brand').insertAdjacentHTML('afterend', soundControls())
+      document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
+      document.addEventListener('pointerdown', dismissOutside)
+      document.addEventListener('focusin', dismissOutside)
       document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
       document.addEventListener('fullscreenchange', syncFullscreen)
       // Desktop browsers may reserve Escape. Handle it when delivered to the page.
       document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented ||
-            !document.fullscreenElement || isSpinning()) return
+        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+        if (document.querySelector('[data-settings][aria-expanded="true"]')) {
+          event.preventDefault()
+          closeSettings(true)
+          return
+        }
+        if (!document.fullscreenElement || isSpinning()) return
         event.preventDefault()
         document.querySelector('[data-fullscreen]').click()
       })
