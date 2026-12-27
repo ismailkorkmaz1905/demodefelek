@@ -14,8 +14,9 @@
         --background-2: #0b6f92;
         --stage-top: #0c4e78;
         --stage-bottom: #118a95;
-        --panel: #d8e3e8;
-        --panel-raised: #c9d7dd;
+        --panel: #cbd7d7;
+        --panel-raised: #bdcecf;
+        --paper: #f1ebda;
         --panel-border-color: #8fb8c6;
         --cyan: #22b8cf;
         --cyan-dark: #167c9a;
@@ -56,7 +57,7 @@
 
       body {
         background:
-          radial-gradient(circle at 18% 7%, rgb(244 247 251 / 16%), transparent 28rem),
+          radial-gradient(circle at 18% 7%, rgb(246 238 218 / 16%), transparent 28rem),
           radial-gradient(circle at 86% 10%, rgb(34 184 207 / 18%), transparent 26rem),
           radial-gradient(circle at 50% 110%, rgb(244 196 48 / 10%), transparent 30rem),
           linear-gradient(155deg, var(--stage-top) 0%, var(--background) 46%, var(--stage-bottom) 100%);
@@ -71,7 +72,7 @@
       nav {
         align-items: center;
         background: linear-gradient(90deg, var(--stage-top), var(--background), var(--background-2));
-        border-bottom: 1px solid rgb(244 247 251 / 24%);
+        border-bottom: 1px solid rgb(246 238 218 / 24%);
         box-shadow: 0 10px 28px rgb(31 79 90 / 18%);
         display: flex;
         justify-content: space-between;
@@ -132,7 +133,7 @@
 
       .panel {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 38%), rgb(244 247 251 / 14%)),
+          linear-gradient(180deg, rgb(246 238 218 / 38%), rgb(246 238 218 / 14%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: var(--radius);
@@ -211,7 +212,7 @@
       .primary-spin-button {
         box-shadow:
           var(--cyan-glow),
-          0 0 0 1px rgb(244 247 251 / 30%);
+          0 0 0 1px rgb(246 238 218 / 30%);
         font-size: 19px;
         font-weight: 800;
         min-height: 52px;
@@ -223,7 +224,7 @@
       }
 
       .secondary-action {
-        background: rgb(244 247 251 / 44%);
+        background: rgb(246 238 218 / 44%);
         box-shadow: none;
         font-size: 14px;
         min-height: 42px;
@@ -283,7 +284,7 @@
       }
 
       .wheel.is-spinning .wheel-face {
-        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.12, .72, .18, 1) forwards;
+        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.333333, 1, .666667, 1) both;
       }
 
       .wheel b {
@@ -326,7 +327,7 @@
       }
 
       .wheel-segment {
-        stroke: rgb(244 247 251 / 26%);
+        stroke: rgb(246 238 218 / 26%);
         stroke-linejoin: round;
         stroke-width: .35px;
       }
@@ -354,7 +355,7 @@
 
       .wheel-label.label-on-light {
         fill: var(--text);
-        stroke: rgb(244 247 251 / 54%);
+        stroke: rgb(246 238 218 / 54%);
       }
 
       .wheel-label.label-on-dark {
@@ -381,7 +382,7 @@
       .turn-box,
       .timer-box {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: var(--radius);
         display: flex;
@@ -475,12 +476,6 @@
         from {
           transform: rotate(var(--wheel-start, 0deg));
         }
-        78% {
-          transform: rotate(calc(var(--wheel-end, 0deg) - 14deg));
-        }
-        88% {
-          transform: rotate(calc(var(--wheel-end, 0deg) + 6deg));
-        }
         to {
           transform: rotate(var(--wheel-end, 0deg));
         }
@@ -500,7 +495,7 @@
 
       .player {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 42%), rgb(244 247 251 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 42%), rgb(246 238 218 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--accent);
         border-radius: var(--radius);
@@ -671,7 +666,7 @@
         grid-template-columns: minmax(0, 1fr);
         align-content: center;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 62%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 62%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border: var(--panel-border);
         border-radius: var(--radius);
@@ -704,8 +699,8 @@
       .tile {
         align-items: center;
         background:
-          linear-gradient(180deg, #ffffff, #eaf7fa);
-        border: 2px solid rgb(244 247 251 / 88%);
+          linear-gradient(180deg, #f3efdf, #e9e3d4);
+        border: 2px solid rgb(246 238 218 / 88%);
         box-shadow:
           inset 0 -8px 14px rgb(0 0 0 / 13%),
           0 8px 14px rgb(0 0 0 / 18%);
@@ -732,7 +727,7 @@
 
       .tile.revealed {
         animation: revealPop 360ms ease-out;
-        background: #eaf7fa;
+        background: var(--paper);
         border-color: #c9f7ff;
         box-shadow:
           0 5px 12px rgb(15 110 142 / 22%),
@@ -873,7 +868,7 @@
       }
 
       input {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -884,7 +879,7 @@
       }
 
       select {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -895,7 +890,7 @@
       }
 
       .puzzle-table-wrapper {
-        background: rgb(244 247 251 / 38%);
+        background: rgb(246 238 218 / 38%);
         border: var(--panel-border);
         border-radius: var(--radius);
         max-height: 420px;
@@ -1010,7 +1005,7 @@
       }
 
       .setup-details {
-        background: rgb(244 247 251 / 42%);
+        background: rgb(246 238 218 / 42%);
         border: var(--panel-border);
         border-radius: var(--radius);
         margin: 0 0 10px;
@@ -1043,7 +1038,7 @@
 
       .setup-summary-grid span,
       .category-summary-list span {
-        background: rgb(255 255 255 / 62%);
+        background: rgb(241 235 218 / 65%);
         border: var(--panel-border);
         border-radius: 10px;
         color: var(--muted);
@@ -1142,7 +1137,7 @@
 
       .info-chip {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: 8px;
         display: flex;
@@ -1177,7 +1172,7 @@
 
       .status-chip {
         align-items: center;
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-radius: 999px;
         display: inline-flex;
@@ -1228,7 +1223,7 @@
       .wheel-panel {
         align-self: start;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 32%), rgb(34 184 207 / 8%)),
+          linear-gradient(180deg, rgb(246 238 218 / 32%), rgb(34 184 207 / 8%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: 18px;
@@ -1262,16 +1257,104 @@
       }
 
       .wheel-status-note {
-        color: var(--muted);
-        font-size: 13px;
-        font-weight: 800;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 5px;
+        background: rgb(241 235 218 / 60%);
+        border-radius: 10px;
+        color: var(--text);
+        padding: 8px;
+        font-size: 16px;
+        font-weight: 700;
         margin: 0;
         text-align: center;
       }
 
+      .wheel-status-note strong {
+        font-family: var(--font-heading);
+        font-size: 23px;
+        color: var(--stage-top);
+      }
+
+      .spin-overlay[open] {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(ellipse at center, rgb(30 184 190 / 44%), transparent 67%),
+          linear-gradient(160deg, rgb(4 46 76 / 97%), rgb(4 25 45 / 98%));
+        overflow: hidden;
+        overscroll-behavior: contain;
+        opacity: 1;
+        animation: overlayIn 240ms ease-out;
+        transition: opacity var(--fade-ms) ease-in-out;
+      }
+
+      .spin-overlay::backdrop { background: transparent; }
+      .spin-overlay.is-closing { opacity: 0; }
+      .wheel-panel .wheel-placeholder { visibility: hidden; }
+      .wheel-panel .spin-overlay .wheel {
+        width: 91vmin;
+        width: 91dvmin;
+        margin: 0;
+        border: 1.15vmin solid #288faa;
+        box-shadow:
+          0 0 0 .32vmin #ffe197,
+          0 0 0 1.1vmin #10547a,
+          0 0 0 1.3vmin #33a3b2,
+          0 0 9vmin rgb(34 184 207 / 54%),
+          0 3vmin 8vmin rgb(0 0 0 / 55%);
+        animation: wheelEnter 320ms ease-out;
+      }
+
+      .spin-overlay .wheel-face { inset: 1.1%; }
+      .spin-overlay .wheel::before {
+        width: 7vmin;
+        height: 8.2vmin;
+        left: 50%;
+        transform: translateX(-50%);
+        top: -4.6vmin;
+        border: 0;
+        background: linear-gradient(130deg, #fff5c2, #ffca35 48%, #ea901b 52%, #ffc755);
+      }
+
+      .spin-overlay .wheel b {
+        width: 32vmin;
+        height: 32vmin;
+        max-width: none;
+        border: .5vmin solid #5ccbd5;
+        font: 800 4.2vmin/1 var(--font-heading);
+        padding: 2vmin;
+        color: #f3ebda;
+      }
+
+      .spin-overlay.has-result b {
+        background: radial-gradient(circle at 50% 30%, #245979, #052d50);
+        border-color: #ffda70;
+        color: #ffde79;
+        box-shadow: 0 0 4vmin rgb(255 202 53 / 54%);
+        font-size: 5.6vmin;
+        animation: resultIn 230ms ease-out;
+      }
+
+      .selected-segment { stroke: #ffe9a5; stroke-width: .85px; }
+      @keyframes overlayIn { from { opacity: 0; } }
+      @keyframes wheelEnter { from { transform: scale(.88); } }
+      @keyframes resultIn { from { transform: scale(.9); } }
+
       .event {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 64%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 64%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--cyan);
         color: var(--text);
@@ -1322,7 +1405,7 @@
       }
 
       .round-flow-item {
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-left: 4px solid var(--cyan);
         border-radius: 10px;
@@ -1541,6 +1624,9 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .spin-overlay[open],
+        .wheel-panel .spin-overlay .wheel,
+        .spin-overlay.has-result b,
         .primary-spin-button:not(:disabled),
         .timer.danger,
         .timer-box:has(.timer.danger) .timer-progress span,
@@ -1625,6 +1711,9 @@
       let activeSpinId = 0
       let pendingSpinResult = null
       let displayedSpinResult = null
+      let lastWheelLabel = ''
+      const RESULT_HOLD_MS = 1200
+      const OVERLAY_FADE_MS = 320
       let puzzleHistory = []
       let puzzleSolved = false
       let roundLogEvents = []
@@ -2395,7 +2484,7 @@
       }
 
       function startNameEdit(index) {
-        if (savePendingPlayer !== null) return
+        if (isSpinning() || savePendingPlayer !== null) return
         editingPlayer = index
         editDraft = contestants[index]
         editError = ''
@@ -2518,6 +2607,10 @@
         return 36
       }
 
+      function segmentResultText(segment) {
+        return segment.kind === 'points' ? `${formatPoints(segment.value)} puan` : segment.label
+      }
+
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
@@ -2533,17 +2626,24 @@
           const point = polarPoint(index * angle, 49)
           return `<circle class="wheel-stud" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="1.15"></circle>`
         }).join('')
-        return `
-          <div class="wheel ${wheelState === 'spinning' ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
+        const face = `
+          <div class="wheel ${isSpinning() ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
             <svg class="wheel-face" viewBox="0 0 100 100" aria-hidden="true" onanimationend="completeSpin(${activeSpinId})">
               <g>${segments}</g>
               <g>${labels}</g>
               <g>${studs}</g>
             </svg>
-            <b>${visibleWheelResult()}</b>
-          </div>
+            <b aria-live="polite">${visibleWheelResult()}</b>
+          </div>`
+        return `
+          ${isSpinning() ? `
+            <div class="wheel wheel-placeholder" aria-hidden="true"></div>
+            <dialog class="spin-overlay" aria-label="Çark sonucu" oncancel="event.preventDefault()"
+              style="--fade-ms:${OVERLAY_FADE_MS}ms">
+              ${face}
+            </dialog>` : face}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
-          <p class="wheel-status-note">${wheelState === 'spinning' ? 'Çark dönüyor...' : visibleWheelResult()}</p>
+          <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${lastWheelLabel}</strong>` : 'Çark hazır'}</p>
         `
       }
 
@@ -2925,39 +3025,17 @@
       }
 
       function scheduleWheelTicks(spinResult) {
-        const durationMs = Math.max(MIN_SPIN_DURATION_MS, Math.min(MAX_SPIN_DURATION_MS, spinResult?.spinDurationMs || MIN_SPIN_DURATION_MS))
-        const segmentAngle = 360 / wheelSegments.length
-        const startBoundary = Math.floor(spinStart / segmentAngle)
-        let lastBoundary = startBoundary
-        const playedBoundaries = new Set()
-        const tickTimers = []
-        const sampleCount = Math.max(120, Math.round(durationMs / 16))
-
-        for (let sample = 1; sample <= sampleCount; sample += 1) {
-          const timeRatio = sample / sampleCount
-          let animationProgress = timeRatio
-          if (timeRatio <= 0.78) {
-            animationProgress = (timeRatio / 0.78) * ((spinResult.finalRotationDegrees - 14 - spinStart) / (spinResult.finalRotationDegrees - spinStart))
-          } else if (timeRatio <= 0.88) {
-            animationProgress = ((spinResult.finalRotationDegrees - 14 - spinStart) + ((timeRatio - 0.78) / 0.10) * 20) / (spinResult.finalRotationDegrees - spinStart)
-          }
-          const easedProgress = Math.max(0, Math.min(1, 0.04 * animationProgress + 0.96 * Math.pow(animationProgress, 1.72)))
-          const currentRotation = spinStart + (spinResult.finalRotationDegrees - spinStart) * easedProgress
-          const currentBoundary = Math.floor(currentRotation / segmentAngle)
-          if (currentBoundary !== lastBoundary) {
-            const step = currentBoundary > lastBoundary ? 1 : -1
-            for (let boundary = lastBoundary + step; step > 0 ? boundary <= currentBoundary : boundary >= currentBoundary; boundary += step) {
-              if (playedBoundaries.has(boundary)) continue
-              playedBoundaries.add(boundary)
-              const variant = playedBoundaries.size % 3
-              const timerId = window.setTimeout(() => playMechanicalWheelClick(variant, false), Math.max(20, durationMs * timeRatio - 20))
-              tickTimers.push(timerId)
-            }
-            lastBoundary = currentBoundary
-          }
+        const step = 360 / wheelSegments.length
+        const travel = spinResult.finalRotationDegrees - spinStart
+        const timers = []
+        // Invert the wheel's cubic ease-out so each click matches a passing stud.
+        for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
+          const fraction = (angle - spinStart) / travel
+          const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
+          const variant = timers.length % 3
+          timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
         }
-
-        return tickTimers
+        return timers
       }
 
       function playWheelSpin(spinResult) {
@@ -3562,6 +3640,7 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
         roundLogEvents = []
         puzzleHistory = []
         puzzleSolved = false
@@ -3618,28 +3697,45 @@
         rotation = spinEnd
         wheelState = 'spinning'
         eventMessage = `${contestants[activePlayer]} çarkı çeviriyor...`
-        // A hidden browser source may skip the CSS animationend event.
-        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
-        playWheelSpin(pendingSpinResult)
         route()
+        const overlay = document.querySelector('.spin-overlay')
+        overlay.showModal()
+        playWheelSpin(pendingSpinResult)
+        // A hidden browser source can miss animationend. Never restart a pending spin.
+        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
       }
 
       function completeSpin(completedSpinId) {
-        if (completedSpinId !== activeSpinId || !pendingSpinResult) return
+        if (completedSpinId !== activeSpinId || !pendingSpinResult || pendingSpinResult.stopped) return
+        pendingSpinResult.stopped = true
         stopWheelSpin()
         const visualSegmentIndex = getSegmentIndexAtPointer(pendingSpinResult.finalRotationDegrees, wheelSegments.length)
         if (visualSegmentIndex !== pendingSpinResult.segmentIndex) {
-          console.warn('Wheel alignment mismatch', { visualSegmentIndex, spin: pendingSpinResult })
-          return
+          // If segment definitions change mid-spin, the visible pointer wins.
+          const segment = wheelSegments[visualSegmentIndex]
+          Object.assign(pendingSpinResult, { segment, segmentIndex: visualSegmentIndex, segmentLabel: segment.label, segmentValue: segment.value })
         }
         playWheelStop()
+        playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
+        lastWheelLabel = segmentResultText(pendingSpinResult.segment)
+        const overlay = document.querySelector('.spin-overlay')
+        overlay.querySelector('b').textContent = lastWheelLabel
+        overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
+        overlay.classList.add('has-result')
+        // The board and the turn clock stay locked until the result fades out.
+        window.setTimeout(() => {
+          overlay.classList.add('is-closing')
+          window.setTimeout(() => settleSpin(completedSpinId), OVERLAY_FADE_MS)
+        }, RESULT_HOLD_MS)
+      }
 
+      function settleSpin(completedSpinId) {
+        if (completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
         displayedSpinResult = pendingSpinResult
         pendingSpinResult = null
         wheelState = 'settled'
         currentSegment = displayedSpinResult.segment
         wheel = displayedSpinResult.segmentLabel
-        playSegmentResultSound(currentSegment, displayedSpinResult.spinId)
         eventMessage = `${displayedSpinResult.playerName} çarkı çevirdi: ${displayedSpinResult.segmentLabel}`
         addRoundLogEvent({
           id: `spin-${displayedSpinResult.spinId}`,
@@ -3967,6 +4063,7 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
         puzzleSolved = false
         roundLogEvents = []
         const nextPuzzleItem = currentPuzzle()
@@ -4115,6 +4212,7 @@
           updateHashForView('game')
           return
         }
+        if (isSpinning() && document.querySelector('.spin-overlay')) return
         if (setup && currentView === 'game') {
           clearTimer()
           // Pool edits in setup must not change the answer under an active turn.
