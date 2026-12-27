@@ -1,0 +1,4140 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demodefelek · Test</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&family=Roboto+Mono:wght@700&display=swap');
+
+      :root {
+        --background: #0e7fa1;
+        --background-2: #0b6f92;
+        --stage-top: #0c4e78;
+        --stage-bottom: #118a95;
+        --panel: #d8e3e8;
+        --panel-raised: #c9d7dd;
+        --panel-border-color: #8fb8c6;
+        --cyan: #22b8cf;
+        --cyan-dark: #167c9a;
+        --blue: #0f6e8e;
+        --blue-light: #2c9ab3;
+        --primary: #1686a6;
+        --primary-hover: #12748f;
+        --secondary: #2c9ab3;
+        --accent: #22c55e;
+        --active-badge: #16a3c7;
+        --warning: #f4c430;
+        --danger: #ef4444;
+        --text: #1f4f5a;
+        --text-light: #f4f7fb;
+        --muted: #3d6f79;
+        --radius: 14px;
+        --radius-lg: 22px;
+        --panel-border: 1px solid rgb(143 184 198 / 72%);
+        --panel-shadow: 0 12px 34px rgb(31 79 90 / 18%);
+        --cyan-glow: 0 0 24px rgb(34 184 207 / 22%);
+        --gold-glow: 0 0 18px rgb(244 196 48 / 28%);
+        --font-heading: "Barlow Condensed", "Oswald", sans-serif;
+        --font-body: "Barlow", "Inter", sans-serif;
+        --font-mono: "Roboto Mono", "JetBrains Mono", monospace;
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 24px;
+        --space-6: 32px;
+        --gap: var(--space-4);
+        --panel-padding: var(--space-4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background:
+          radial-gradient(circle at 18% 7%, rgb(244 247 251 / 16%), transparent 28rem),
+          radial-gradient(circle at 86% 10%, rgb(34 184 207 / 18%), transparent 26rem),
+          radial-gradient(circle at 50% 110%, rgb(244 196 48 / 10%), transparent 30rem),
+          linear-gradient(155deg, var(--stage-top) 0%, var(--background) 46%, var(--stage-bottom) 100%);
+        color: var(--text);
+        font-family: var(--font-body);
+        margin: 0;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      nav {
+        align-items: center;
+        background: linear-gradient(90deg, var(--stage-top), var(--background), var(--background-2));
+        border-bottom: 1px solid rgb(244 247 251 / 24%);
+        box-shadow: 0 10px 28px rgb(31 79 90 / 18%);
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 24px;
+      }
+
+      nav a {
+        color: var(--text-light);
+        margin-left: 16px;
+        text-decoration: none;
+      }
+
+      .brand {
+        color: var(--text-light);
+        font-family: var(--font-heading);
+        font-size: 22px;
+        font-weight: 950;
+        letter-spacing: .04em;
+        text-shadow: 0 0 18px rgb(34 184 207 / 38%);
+      }
+
+      main {
+        min-height: calc(100vh - 57px);
+        padding: 14px;
+      }
+
+      .hero {
+        align-items: center;
+        display: grid;
+        gap: 18px;
+        grid-template-columns: 1fr 320px;
+        height: 100%;
+      }
+
+      h1 {
+        font-family: var(--font-heading);
+        font-size: clamp(52px, 8vw, 104px);
+        font-weight: 950;
+        letter-spacing: .02em;
+        line-height: 0.9;
+        margin: 0;
+        text-shadow: 0 2px 18px rgb(12 78 120 / 20%);
+      }
+
+      h2 {
+        font-family: var(--font-heading);
+        font-size: 24px;
+        font-weight: 800;
+        margin: 0 0 12px;
+      }
+
+      .eyebrow {
+        color: var(--cyan-dark);
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .panel {
+        background:
+          linear-gradient(180deg, rgb(244 247 251 / 38%), rgb(244 247 251 / 14%)),
+          var(--panel);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        box-shadow: var(--panel-shadow);
+        color: var(--text);
+        padding: var(--panel-padding);
+      }
+
+      .stage-main {
+        align-items: start;
+        display: grid;
+        gap: var(--gap);
+        grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(250px, 290px);
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .host-shell {
+        align-content: start;
+        display: grid;
+        gap: var(--gap);
+        grid-template-rows: auto auto auto;
+        min-height: calc(100vh - 85px);
+        min-width: 0;
+      }
+
+      .room-head {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 10px 16px;
+      }
+
+      .room-head > div:last-child {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .room-head h1 {
+        font-size: 46px;
+        margin: 0;
+      }
+
+      button,
+      .button {
+        align-items: center;
+        background: var(--panel-raised);
+        border: var(--panel-border);
+        border-radius: 10px;
+        color: var(--text);
+        cursor: pointer;
+        display: inline-flex;
+        font-family: var(--font-heading);
+        font-size: 15px;
+        font-weight: 800;
+        margin: 4px;
+        min-height: 44px;
+        padding: 10px 14px;
+        text-decoration: none;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: .72;
+      }
+
+      .primary {
+        background: linear-gradient(180deg, var(--secondary), var(--primary));
+        box-shadow: var(--cyan-glow);
+        color: var(--text-light);
+      }
+
+      .primary-spin-button {
+        box-shadow:
+          var(--cyan-glow),
+          0 0 0 1px rgb(244 247 251 / 30%);
+        font-size: 19px;
+        font-weight: 800;
+        min-height: 52px;
+        padding: 0 26px;
+      }
+
+      .primary-spin-button:not(:disabled) {
+        animation: spinButtonPulse 1.8s ease-in-out infinite;
+      }
+
+      .secondary-action {
+        background: rgb(244 247 251 / 44%);
+        box-shadow: none;
+        font-size: 14px;
+        min-height: 42px;
+        padding: 8px 12px;
+      }
+
+      @keyframes spinButtonPulse {
+        50% {
+          box-shadow:
+            0 0 0 3px rgb(34 184 207 / 18%),
+            0 0 24px rgb(244 196 48 / 24%);
+        }
+      }
+
+      .wheel {
+        aspect-ratio: 1;
+        background:
+          radial-gradient(circle at 50% 50%, rgb(34 184 207 / 12%), transparent 52%),
+          var(--blue);
+        border: 12px solid var(--secondary);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 2px rgb(34 184 207 / 30%),
+          0 0 0 5px rgb(244 196 48 / 20%),
+          0 26px 70px rgb(0 0 0 / 52%),
+          inset 0 0 36px rgb(79 195 247 / 12%);
+        display: grid;
+        margin: auto;
+        max-width: none;
+        overflow: visible;
+        place-items: center;
+        position: relative;
+        width: min(100%, clamp(280px, 18vw, 320px));
+      }
+
+      .wheel::after {
+        border: 1px solid rgb(244 196 48 / 45%);
+        border-radius: 50%;
+        box-shadow:
+          inset 0 0 18px rgb(244 196 48 / 13%),
+          0 0 16px rgb(34 184 207 / 14%);
+        content: '';
+        inset: 7px;
+        pointer-events: none;
+        position: absolute;
+        z-index: 5;
+      }
+
+      .wheel-face {
+        border-radius: 50%;
+        filter: saturate(1.08) contrast(1.04);
+        inset: 10px;
+        overflow: visible;
+        position: absolute;
+        transform: rotate(var(--wheel-rotation, 0deg));
+        z-index: 1;
+      }
+
+      .wheel.is-spinning .wheel-face {
+        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.12, .72, .18, 1) forwards;
+      }
+
+      .wheel b {
+        background:
+          radial-gradient(circle at 35% 28%, rgb(255 255 255 / 24%), transparent 2.2rem),
+          linear-gradient(145deg, var(--stage-top), var(--blue));
+        border: 4px solid rgb(34 184 207 / 76%);
+        border-radius: 50%;
+        color: var(--warning);
+        display: grid;
+        box-shadow:
+          inset 0 0 22px rgb(79 195 247 / 18%),
+          0 0 28px rgb(34 184 207 / 28%);
+        font-size: clamp(14px, 1.05vw, 18px);
+        height: clamp(104px, 7vw, 114px);
+        letter-spacing: 0;
+        line-height: .95;
+        max-width: 114px;
+        overflow-wrap: anywhere;
+        padding: 10px;
+        place-items: center;
+        text-align: center;
+        text-shadow: 0 0 12px rgb(244 196 48 / 26%);
+        width: clamp(104px, 7vw, 114px);
+        z-index: 4;
+      }
+
+      .wheel::before {
+        background: linear-gradient(180deg, #fff6b7, var(--warning));
+        border: 2px solid #fff4b5;
+        box-shadow: 0 0 22px rgb(244 196 48 / 75%);
+        clip-path: polygon(50% 100%, 0 0, 100% 0);
+        content: '';
+        height: 38px;
+        left: calc(50% - 19px);
+        position: absolute;
+        top: -25px;
+        width: 38px;
+        z-index: 7;
+      }
+
+      .wheel-segment {
+        stroke: rgb(244 247 251 / 26%);
+        stroke-linejoin: round;
+        stroke-width: .35px;
+      }
+
+      .wheel-label {
+        dominant-baseline: middle;
+        font-family: var(--font-heading);
+        font-size: 4.55px;
+        font-weight: 950;
+        letter-spacing: 0;
+        paint-order: stroke fill;
+        stroke-linejoin: round;
+        stroke-width: .34px;
+        text-align: center;
+        text-anchor: middle;
+      }
+
+      .wheel-label.long-label {
+        font-size: 3.45px;
+      }
+
+      .wheel-label.numeric-label {
+        font-size: 5.45px;
+      }
+
+      .wheel-label.label-on-light {
+        fill: var(--text);
+        stroke: rgb(244 247 251 / 54%);
+      }
+
+      .wheel-label.label-on-dark {
+        fill: #f4f7fb;
+        stroke: rgb(31 79 90 / 78%);
+      }
+
+      .wheel-label tspan {
+        dominant-baseline: central;
+      }
+
+      .wheel-stud {
+        fill: #f4f7fb;
+        stroke: #f4c430;
+        stroke-width: .28px;
+      }
+
+      .header-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .turn-box,
+      .timer-box {
+        align-items: center;
+        background: rgb(244 247 251 / 54%);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        min-height: 42px;
+        padding: 8px 11px;
+      }
+
+      .timer-box {
+        display: grid;
+        grid-template-columns: auto auto auto;
+        min-width: 132px;
+      }
+
+      .turn-box {
+        min-width: 190px;
+      }
+
+      .timer-box {
+        min-width: 112px;
+      }
+
+      .timer-unit,
+      .turn-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .timer {
+        color: var(--cyan);
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 950;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .timer-progress {
+        background: rgb(143 184 198 / 45%);
+        border-radius: 999px;
+        grid-column: 1 / -1;
+        height: 6px;
+        overflow: hidden;
+        width: 100%;
+      }
+
+      .timer-progress span {
+        background: var(--cyan);
+        border-radius: inherit;
+        display: block;
+        height: 100%;
+        transition: width 180ms ease, background 180ms ease;
+        width: calc(var(--timer-progress, 1) * 100%);
+      }
+
+      .timer.warning + .timer-unit + .timer-progress span,
+      .timer-box:has(.timer.warning) .timer-progress span {
+        background: var(--warning);
+      }
+
+      .timer.danger + .timer-unit + .timer-progress span,
+      .timer-box:has(.timer.danger) .timer-progress span {
+        animation: timerBarPulse 700ms ease-in-out infinite;
+        background: var(--danger);
+      }
+
+      @keyframes timerBarPulse {
+        50% {
+          opacity: .58;
+        }
+      }
+
+      .timer.warning {
+        color: var(--warning);
+      }
+
+      .timer.danger {
+        color: var(--danger);
+        animation: timerPulse 700ms ease-in-out infinite;
+      }
+
+      @keyframes timerPulse {
+        50% {
+          text-shadow: 0 0 18px rgb(239 68 68 / 65%);
+        }
+      }
+
+      @keyframes wheelSpin {
+        from {
+          transform: rotate(var(--wheel-start, 0deg));
+        }
+        78% {
+          transform: rotate(calc(var(--wheel-end, 0deg) - 14deg));
+        }
+        88% {
+          transform: rotate(calc(var(--wheel-end, 0deg) + 6deg));
+        }
+        to {
+          transform: rotate(var(--wheel-end, 0deg));
+        }
+      }
+
+      .contestants {
+        display: grid;
+        gap: var(--space-3);
+        grid-template-columns: repeat(var(--player-count, 4), minmax(180px, 260px));
+        justify-content: center;
+        min-width: 0;
+      }
+
+      .stage .contestants {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .player {
+        background:
+          linear-gradient(180deg, rgb(244 247 251 / 42%), rgb(244 247 251 / 10%)),
+          var(--panel-raised);
+        border-left: 5px solid var(--accent);
+        border-radius: var(--radius);
+        display: grid;
+        gap: var(--space-2);
+        min-height: 104px;
+        padding: var(--space-3);
+        position: relative;
+        min-width: 0;
+      }
+
+      .player.active-player {
+        box-shadow:
+          0 0 0 2px var(--active-badge),
+          0 0 24px rgb(34 184 207 / 24%),
+          inset 0 0 18px rgb(34 184 207 / 10%);
+        padding-top: 34px;
+      }
+
+      .player.active-player::before {
+        background: linear-gradient(90deg, var(--active-badge), var(--blue-light));
+        border-radius: 999px;
+        color: var(--text-light);
+        content: 'SIRA SENDE';
+        font-size: 11px;
+        font-weight: 950;
+        padding: 4px 8px;
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        z-index: 2;
+      }
+
+      .player strong,
+      .player span {
+        line-height: 1.15;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .player-meta {
+        display: grid;
+        gap: var(--space-2);
+        grid-template-columns: 1fr;
+        min-width: 0;
+      }
+
+      .player.active-player .player-meta {
+        padding-right: 0;
+      }
+
+      .player-name {
+        background: transparent;
+        border: 0;
+        color: var(--text);
+        cursor: pointer;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 900;
+        justify-content: flex-start;
+        margin: 0;
+        min-height: 0;
+        padding: 0;
+        text-align: left;
+      }
+
+      .player-name:hover {
+        color: var(--primary);
+      }
+
+      .name-editor {
+        display: grid;
+        gap: 7px;
+        grid-column: 1 / -1;
+      }
+
+      .name-editor input {
+        min-height: 36px;
+        padding: 7px 9px;
+      }
+
+      .name-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .name-actions button {
+        font-size: 12px;
+        min-height: 30px;
+        padding: 5px 8px;
+      }
+
+      .name-error {
+        color: var(--danger);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .connection-state {
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 900;
+        text-align: left;
+      }
+
+      .score-value {
+        color: var(--cyan-dark);
+        font-family: var(--font-mono);
+        font-size: clamp(13px, 1.7vw, 32px);
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
+
+      .score-row {
+        align-items: end;
+        display: grid;
+        gap: 8px;
+        grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+      }
+
+      .player .score-row span {
+        display: grid;
+        gap: 2px;
+        min-width: 0;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
+
+      .player .score-row span:last-child {
+        text-align: right;
+      }
+
+      .score-label {
+        color: var(--muted);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .round-score {
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: clamp(13px, 1.45vw, 24px);
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
+
+      .player .round-score,
+      .player .score-value {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+      }
+
+      .board {
+        --tile-size: min(var(--answer-size), 3.2vw);
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        background:
+          linear-gradient(180deg, rgb(244 247 251 / 62%), rgb(34 184 207 / 10%)),
+          var(--panel-raised);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        display: grid;
+        gap: 8px;
+        margin: var(--space-3) 0;
+        min-height: 240px;
+        padding: var(--space-4);
+        box-shadow:
+          inset 0 0 28px rgb(34 184 207 / 8%),
+          var(--cyan-glow);
+      }
+
+      .word-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        justify-content: center;
+      }
+
+      .word {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+        gap: 6px;
+        margin: 2px 0;
+      }
+
+      .tile {
+        align-items: center;
+        background:
+          linear-gradient(180deg, #ffffff, #eaf7fa);
+        border: 2px solid rgb(244 247 251 / 88%);
+        box-shadow:
+          inset 0 -8px 14px rgb(0 0 0 / 13%),
+          0 8px 14px rgb(0 0 0 / 18%);
+        border-radius: 6px;
+        color: var(--text);
+        display: inline-flex;
+        font-family: var(--font-heading);
+        font-size: calc(var(--tile-size, 56px) * .62);
+        font-weight: 900;
+        height: var(--tile-size, 56px);
+        justify-content: center;
+        width: var(--tile-size, 56px);
+      }
+
+      .tile.hidden {
+        background:
+          linear-gradient(180deg, rgb(255 255 255 / 16%), rgb(22 124 154 / 30%));
+        border-color: rgb(143 184 198 / 78%);
+        box-shadow:
+          inset 0 2px 3px rgb(255 255 255 / 20%),
+          inset 0 -4px 8px rgb(9 66 82 / 20%);
+        color: transparent;
+      }
+
+      .tile.revealed {
+        animation: revealPop 360ms ease-out;
+        background: #eaf7fa;
+        border-color: #c9f7ff;
+        box-shadow:
+          0 5px 12px rgb(15 110 142 / 22%),
+          inset 0 1px 0 rgb(255 255 255 / 90%);
+      }
+
+      .punctuation {
+        align-items: center;
+        color: var(--text-light);
+        display: inline-flex;
+        font-family: var(--font-heading);
+        font-size: calc(var(--tile-size, 56px) * .5);
+        font-weight: 900;
+        min-height: var(--tile-size, 56px);
+        padding: 0 2px;
+      }
+
+      @keyframes revealPop {
+        from {
+          transform: rotateX(80deg) scale(.92);
+        }
+        to {
+          transform: rotateX(0deg) scale(1);
+        }
+      }
+
+      .space {
+        width: 24px;
+      }
+
+      .category-strip {
+        align-items: center;
+        background: linear-gradient(90deg, var(--primary), var(--blue-light));
+        border-radius: var(--radius);
+        color: var(--text-light);
+        display: flex;
+        font-size: 22px;
+        font-weight: 950;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        padding: 10px 14px;
+      }
+
+      .keyboard {
+        display: grid;
+        gap: var(--space-2);
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        min-width: 0;
+      }
+
+      .keyboard button {
+        font-family: var(--font-heading);
+        font-size: 17px;
+        justify-content: center;
+        margin: 0;
+        min-height: 38px;
+        min-width: 0;
+        padding: 5px 7px;
+      }
+
+      .keyboard button.used-correct {
+        background: var(--accent);
+        border-color: rgb(34 197 94 / 72%);
+        color: var(--text-light);
+        opacity: .72;
+        pointer-events: none;
+      }
+
+      .keyboard button.used-wrong {
+        background: var(--danger);
+        border-color: rgb(239 68 68 / 72%);
+        color: #fff;
+        opacity: .72;
+        pointer-events: none;
+        text-decoration: line-through;
+      }
+
+      .solve-row {
+        display: grid;
+        gap: var(--space-3);
+        grid-template-columns: minmax(0, 1fr) auto;
+        margin: var(--space-3) 0 var(--space-4);
+      }
+
+      .solve-row input,
+      .solve-row button {
+        height: 48px;
+        margin: 0;
+      }
+
+      .solve-row button {
+        min-width: 132px;
+      }
+
+      .config-screen {
+        display: grid;
+        gap: 18px;
+        margin: 6vh auto 0;
+        max-width: 1160px;
+        grid-template-columns: minmax(0, 1fr);
+        overflow-wrap: anywhere;
+      }
+
+      .config-screen .panel,
+      .config-grid label,
+      .solve-row input,
+      .config-screen input,
+      .config-screen select,
+      .player-name,
+      .name-editor,
+      .name-editor input {
+        min-width: 0;
+      }
+
+      .config-screen input[type="file"] {
+        max-width: 100%;
+      }
+
+      .player-name,
+      .event,
+      .turn-box,
+      .puzzle-panel {
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      .config-grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      label {
+        color: var(--muted);
+        display: grid;
+        font-weight: 800;
+        gap: 8px;
+      }
+
+      input {
+        background: var(--text-light);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font: inherit;
+        min-height: 44px;
+        padding: 10px 12px;
+        width: 100%;
+      }
+
+      select {
+        background: var(--text-light);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font: inherit;
+        min-height: 48px;
+        padding: 10px 12px;
+        width: 100%;
+      }
+
+      .puzzle-table-wrapper {
+        background: rgb(244 247 251 / 38%);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        max-height: 420px;
+        overflow: auto;
+      }
+
+      .puzzle-table {
+        border-collapse: collapse;
+        min-width: 980px;
+        table-layout: fixed;
+        width: 100%;
+      }
+
+      .puzzle-table th,
+      .puzzle-table td {
+        border-bottom: 1px solid rgb(143 184 198 / 55%);
+        padding: 6px 8px;
+        vertical-align: middle;
+      }
+
+      .puzzle-table th {
+        background: var(--panel);
+        color: var(--text);
+        font-family: var(--font-heading);
+        font-size: 12px;
+        font-weight: 900;
+        position: sticky;
+        text-align: left;
+        top: 0;
+        z-index: 1;
+      }
+
+      .puzzle-table input,
+      .puzzle-table select,
+      .puzzle-table textarea {
+        border-radius: 8px;
+        font-size: 13px;
+        min-height: 30px;
+        padding: 4px 6px;
+        width: 100%;
+      }
+
+      .puzzle-table input[type="checkbox"] {
+        display: block;
+        height: 16px;
+        margin: 0 auto;
+        min-height: 16px;
+        padding: 0;
+        width: 16px;
+      }
+
+      .puzzle-table .answer-input {
+        font-family: inherit;
+        max-height: 80px;
+        min-height: 32px;
+        resize: vertical;
+        field-sizing: content;
+      }
+
+      .puzzle-table .puzzle-order-input {
+        color: var(--muted);
+        font-weight: 900;
+        text-align: center;
+      }
+
+      .puzzle-table .delete-button {
+        font-size: 12px;
+        min-height: 30px;
+        padding: 4px 8px;
+        width: 100%;
+      }
+
+      .puzzle-col-order {
+        width: 64px;
+      }
+
+      .puzzle-col-check {
+        width: 78px;
+      }
+
+      .puzzle-col-category {
+        width: 140px;
+      }
+
+      .puzzle-col-answer {
+        width: 330px;
+      }
+
+      .puzzle-col-difficulty {
+        width: 110px;
+      }
+
+      .puzzle-col-source {
+        width: 160px;
+      }
+
+      .puzzle-col-delete {
+        width: 64px;
+      }
+
+      .puzzle-editor-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 10px;
+      }
+
+      .puzzle-editor-actions button {
+        font-size: 13px;
+        min-height: 34px;
+        padding: 6px 10px;
+      }
+
+      .setup-details {
+        background: rgb(244 247 251 / 42%);
+        border: var(--panel-border);
+        border-radius: var(--radius);
+        margin: 0 0 10px;
+        padding: 10px 12px;
+      }
+
+      .setup-details:last-child {
+        margin-bottom: 0;
+      }
+
+      .setup-details summary {
+        color: var(--text);
+        cursor: pointer;
+        font-family: var(--font-heading);
+        font-size: 18px;
+        font-weight: 900;
+      }
+
+      .setup-details p,
+      .setup-details h3 {
+        margin: 10px 0 0;
+      }
+
+      .setup-summary-grid {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-top: 12px;
+      }
+
+      .setup-summary-grid span,
+      .category-summary-list span {
+        background: rgb(255 255 255 / 62%);
+        border: var(--panel-border);
+        border-radius: 10px;
+        color: var(--muted);
+        display: grid;
+        font-size: 12px;
+        font-weight: 850;
+        gap: 3px;
+        padding: 8px 10px;
+      }
+
+      .setup-summary-grid strong,
+      .category-summary-list strong {
+        color: var(--text);
+        font-family: var(--font-heading);
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .category-summary-list {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 10px;
+      }
+
+      .category-summary-list span {
+        align-items: center;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .category-summary-list b {
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .setup-rule-list {
+        display: grid;
+        gap: 7px;
+        margin: 10px 0 0;
+        padding-left: 18px;
+      }
+
+      .setup-rule-list li {
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.35;
+      }
+
+      .stage {
+        min-height: 100vh;
+      }
+
+      .stage-layout {
+        align-items: center;
+        display: grid;
+        gap: 32px;
+        grid-template-columns: 420px 1fr;
+      }
+
+      .event {
+        background: var(--warning);
+        border-radius: var(--radius);
+        color: var(--text);
+        display: inline-block;
+        font-size: 24px;
+        font-weight: 900;
+        margin-top: 16px;
+        padding: 12px 18px;
+      }
+
+      .control-panel {
+        align-content: start;
+        align-self: start;
+        display: grid;
+        gap: 12px;
+        height: fit-content;
+        min-width: 230px;
+      }
+
+      .control-panel p {
+        margin: 0;
+      }
+
+      .status-line {
+        color: var(--text);
+        font-weight: 800;
+      }
+
+      .control-stats {
+        display: grid;
+        gap: 8px;
+      }
+
+      .info-chip {
+        align-items: center;
+        background: rgb(244 247 251 / 54%);
+        border: var(--panel-border);
+        border-radius: 8px;
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        min-height: 40px;
+        padding: 8px 10px;
+      }
+
+      .info-chip span {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .info-chip strong {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        max-width: 142px;
+        min-width: 0;
+        overflow: hidden;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .info-chip .timer {
+        color: var(--cyan);
+        font-size: 18px;
+      }
+
+      .status-chip {
+        align-items: center;
+        background: rgb(244 247 251 / 58%);
+        border: var(--panel-border);
+        border-radius: 999px;
+        display: inline-flex;
+        font-weight: 800;
+        gap: var(--space-2);
+        line-height: 1.25;
+        padding: 8px 11px;
+      }
+
+      .status-chip::before {
+        background: var(--cyan);
+        border-radius: 50%;
+        content: '';
+        height: 9px;
+        width: 9px;
+      }
+
+      .status-chip.is-spinning::before {
+        animation: timerBarPulse 900ms ease-in-out infinite;
+        background: var(--warning);
+      }
+
+      .status-chip.is-waiting::before {
+        background: var(--accent);
+      }
+
+      .score-dock {
+        padding: 12px;
+      }
+
+      .score-dock h2 {
+        font-size: 15px;
+        margin: 0 0 8px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .wheel-panel,
+      .puzzle-panel {
+        min-height: 0;
+        min-width: 0;
+      }
+
+      .puzzle-panel {
+        align-self: start;
+      }
+
+      .wheel-panel {
+        align-self: start;
+        background:
+          linear-gradient(180deg, rgb(244 247 251 / 32%), rgb(34 184 207 / 8%)),
+          var(--panel);
+        border: var(--panel-border);
+        border-radius: 18px;
+        box-shadow:
+          var(--panel-shadow),
+          var(--cyan-glow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: fit-content;
+        justify-content: flex-start;
+      }
+
+      .wheel-panel h2 {
+        font-size: 22px;
+        margin: 0;
+      }
+
+      .wheel-panel {
+        padding: var(--panel-padding);
+      }
+
+      .wheel-panel .wheel {
+        margin-block: var(--space-2);
+      }
+
+      .wheel-spin-action {
+        justify-content: center;
+        margin: var(--space-2) auto 0;
+        width: min(100%, 320px);
+      }
+
+      .wheel-status-note {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+        margin: 0;
+        text-align: center;
+      }
+
+      .event {
+        background:
+          linear-gradient(180deg, rgb(244 247 251 / 64%), rgb(34 184 207 / 10%)),
+          var(--panel-raised);
+        border-left: 5px solid var(--cyan);
+        color: var(--text);
+        display: block;
+        font-size: 15px;
+        line-height: 1.35;
+        margin: 0;
+        padding: 10px 12px;
+        box-shadow: var(--cyan-glow);
+      }
+
+      .round-flow {
+        display: grid;
+        gap: 8px;
+      }
+
+      .round-flow-head {
+        align-items: center;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .round-flow-head .eyebrow {
+        margin: 0;
+      }
+
+      .round-flow-head button {
+        font-size: 11px;
+        min-height: 28px;
+        padding: 4px 8px;
+      }
+
+      .round-flow-list {
+        display: grid;
+        gap: 7px;
+        max-height: 188px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .round-flow-list::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .round-flow-list::-webkit-scrollbar-thumb {
+        background: rgb(22 134 166 / 52%);
+        border-radius: 999px;
+      }
+
+      .round-flow-item {
+        background: rgb(244 247 251 / 58%);
+        border: var(--panel-border);
+        border-left: 4px solid var(--cyan);
+        border-radius: 10px;
+        display: grid;
+        gap: 3px;
+        line-height: 1.3;
+        padding: 8px 9px;
+      }
+
+      .round-flow-item time {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .round-flow-item span {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+      }
+
+      .round-flow-item::before {
+        content: '';
+        background: var(--cyan);
+        border-radius: 50%;
+        height: 8px;
+        left: 9px;
+        position: absolute;
+        top: 12px;
+        width: 8px;
+      }
+
+      .round-flow-item {
+        position: relative;
+      }
+
+      .round-flow-item time,
+      .round-flow-item span {
+        padding-left: 14px;
+      }
+
+      .round-flow-item.is-good {
+        border-left-color: var(--success);
+      }
+
+      .round-flow-item.is-good::before {
+        background: var(--success);
+      }
+
+      .round-flow-item.is-bad,
+      .round-flow-item.is-bankrupt {
+        border-left-color: var(--danger);
+      }
+
+      .round-flow-item.is-bad::before,
+      .round-flow-item.is-bankrupt::before {
+        background: var(--danger);
+      }
+
+      .round-flow-item.is-pass {
+        border-left-color: var(--muted);
+      }
+
+      .round-flow-item.is-pass::before {
+        background: var(--muted);
+      }
+
+      .round-flow-item.is-transfer {
+        border-left-color: #f97316;
+      }
+
+      .round-flow-item.is-transfer::before {
+        background: #f97316;
+      }
+
+      .round-flow-item.is-win {
+        border-left-color: var(--warning);
+      }
+
+      .round-flow-item.is-win::before {
+        background: var(--warning);
+      }
+
+      @media (max-width: 1450px) {
+        .keyboard {
+          grid-template-columns: repeat(8, minmax(0, 1fr));
+        }
+      }
+
+      @media (min-width: 901px) and (max-height: 900px) {
+        :root {
+          --gap: 8px;
+          --panel-padding: 10px;
+        }
+
+        nav { padding-block: 4px; }
+        main { padding-block: 6px; }
+        .room-head { padding-block: 4px; }
+        .room-head h1 { font-size: 32px; }
+        .room-head .eyebrow, .puzzle-panel .eyebrow { margin-block: 5px; }
+        .board { min-height: 140px; padding: 8px; --tile-size: min(var(--answer-size), 2.2vw); }
+        .word { gap: 4px; }
+        .keyboard { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+        .keyboard button { min-height: 30px; padding-block: 2px; }
+        .category-strip { padding-block: 4px; margin-bottom: 4px; }
+        .control-panel { gap: 5px; }
+        .round-flow-list { max-height: clamp(60px, calc(100vh - 690px), 128px); }
+        .control-panel h2, .puzzle-panel h2 { margin-bottom: 2px; }
+        .control-stats { gap: 4px; }
+        .info-chip { min-height: 32px; padding-block: 4px; }
+        .long-answer {
+          --tile-size: 20px;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 3px 9px;
+        }
+        .long-answer .word-row { display: contents; }
+        .long-answer .word { gap: 2px; }
+        .solve-row { margin-block: 8px; }
+        .player { min-height: 75px; padding-block: 6px; }
+        .player.active-player { padding-top: 6px; }
+        .player-meta { gap: 4px; }
+        .score-dock { padding-block: 6px; }
+        .wheel-panel { gap: 6px; }
+        .wheel-panel .wheel { width: min(100%, 30vh); }
+      }
+
+      @media (max-width: 1000px) {
+        .contestants {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 900px) {
+        .board {
+          --tile-size: clamp(19px, 6vw, 38px);
+          padding: 8px;
+        }
+
+        .word { gap: 4px; }
+        .room-head > div, .header-status, .turn-box { max-width: 100%; }
+        .stage-main { grid-template-columns: minmax(0, 1fr); }
+
+        .hero,
+        .stage-layout,
+        .stage .contestants {
+          grid-template-columns: 1fr;
+        }
+
+        .keyboard {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+
+        .solve-row {
+          grid-template-columns: 1fr;
+        }
+
+        .solve-row button {
+          width: 100%;
+        }
+
+        body {
+          overflow: auto;
+        }
+
+        .setup-summary-grid,
+        .category-summary-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .config-grid { grid-template-columns: minmax(0, 1fr); }
+        .config-screen { margin-top: 0; }
+        .config-screen button { white-space: normal; }
+        .room-head h1, .config-screen h1 { font-size: 38px; }
+        nav { padding-inline: 10px; }
+        nav .brand { margin-left: 0; }
+        .puzzle-table, .puzzle-table tbody {
+          display: block;
+          min-width: 0;
+        }
+        .puzzle-table thead { display: none; }
+        .puzzle-table tr {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          align-items: center;
+          border-bottom: 2px solid var(--panel-border-color);
+          padding: 6px;
+        }
+        .puzzle-table td {
+          padding: 4px;
+          border: none;
+        }
+        .puzzle-table td::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 12px;
+          margin-bottom: 4px;
+        }
+        .puzzle-table td:has(textarea) { grid-column: 1 / -1; }
+        .puzzle-table td:has([data-puzzle-speaker]) { grid-column: span 2; }
+        .puzzle-table .answer-input { min-height: 54px; font-size: 16px; }
+        .puzzle-table .delete-button { margin: 0; }
+
+        .contestants {
+          grid-template-columns: 1fr;
+        }
+
+        .setup-summary-grid,
+        .category-summary-list {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .primary-spin-button:not(:disabled),
+        .timer.danger,
+        .timer-box:has(.timer.danger) .timer-progress span,
+        .status-chip.is-spinning::before {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a class="brand" href="#game" data-view="game">Demodefelek · Test</a>
+      <div>
+        <a href="#game" data-view="game">Oyun</a>
+        <a href="#setup" data-view="setup">Kurulum</a>
+      </div>
+    </nav>
+    <main id="app"></main>
+    <script>
+      const app = document.getElementById('app')
+      const contestantStorageKey = 'demodefelek.test.contestantNames.v2'
+      const customPuzzleStorageKey = 'demodefelek.test.customPuzzles.v1'
+      const customPuzzleSettingsStorageKey = 'demodefelek.test.customPuzzleSettings.v1'
+      const puzzleListStorageKey = 'demodefelek.test.puzzleList.v1'
+      // Stored questions are normalized while the initial state is being loaded.
+      const TURKISH_LETTER_REGEX = /[A-ZÇĞIİÖŞÜ]/g
+      const savedValues = new Map()
+      const unreadableKeys = new Set()
+      let undoPuzzleChange = null
+      const MIN_PLAYERS = 1
+      const MAX_PLAYERS = 4
+      const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR']
+      let contestants = loadContestantNames()
+      let currentView = location.hash === '#setup' ? 'setup' : 'game'
+      const proverbAnswers = [
+        'Ayağını yorganına göre uzat', 'Damlaya damlaya göl olur', 'Sakla samanı gelir zamanı', 'Ak akçe kara gün içindir', 'Bir elin nesi var iki elin sesi var',
+        'Taşıma su ile değirmen dönmez', 'Ne ekersen onu biçersin', 'Dost kara günde belli olur', 'Gülü seven dikenine katlanır', 'Komşu komşunun külüne muhtaçtır',
+        'İşleyen demir ışıldar', 'Ağaç yaşken eğilir', 'Üzüm üzüme baka baka kararır', 'Yalancının mumu yatsıya kadar yanar', 'Söz gümüşse sükut altındır',
+      ]
+      const idiomAnswers = [
+        'Ağzında bakla ıslanmamak', 'Etekleri zil çalmak', 'Burnundan solumak', 'İpe un sermek', 'Pireyi deve yapmak',
+        'Kılı kırk yarmak', 'Gözden düşmek', 'Gözden geçirmek', 'Burnu havada olmak', 'Dilinde tüy bitmek',
+        'Eli ayağına dolaşmak', 'Kafasına dank etmek', 'Küplere binmek', 'Ağzı kulaklarına varmak', 'Nabza göre şerbet vermek',
+      ]
+      const approvedCandidateAnswers = [
+        'Biz bitti demeden bitmez', 'Martıların yerini işgal ettik', 'Doğruların kaderidir yalnızlık', 'Sen seneye var mısın mesela', 'Kargalar sürüyle, kartal yalnız uçar',
+        'En kötü gününde en şık olacaksın', 'Sen hüzünlüsün diye dünya durup sana yol vermeyecek', 'Her tercih bir vazgeçiştir', 'İnsan en çok kendinde olmayan şeyden bahseder',
+      ]
+      function puzzleSlug(value) {
+        return normalizeTurkish(value).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').replaceAll('ğ', 'g').replaceAll('ü', 'u').replaceAll('ş', 's').replaceAll('ö', 'o').replaceAll('ç', 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      }
+      const puzzles = [
+        ...proverbAnswers.map((answer) => ({ id: `atasozu-${puzzleSlug(answer)}`, topic: 'culture', category: 'Atasözü', speaker: 'Türk Atasözü', contentType: 'proverb', clue: 'Saf Türk atasözü', context: 'Yaygın Türk atasözü.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'easy', popularityScore: 80 })),
+        ...idiomAnswers.map((answer) => ({ id: `deyim-${puzzleSlug(answer)}`, topic: 'culture', category: 'Deyim', speaker: 'Türk Deyimi', contentType: 'idiom', clue: 'Saf Türk deyimi', context: 'Yaygın Türk deyimi.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'medium', popularityScore: 80 })),
+        ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Onaylı modern söz adayı', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
+      ]
+      let puzzleEditorNotice = ''
+      let managedPuzzles = loadManagedPuzzles()
+      let customPuzzles = loadCustomPuzzles()
+      let customPuzzleSettings = loadCustomPuzzleSettings()
+      let customPuzzleNotice = ''
+      let customPuzzleImportSummary = ''
+      let customPuzzleImportErrors = []
+      let setupNotice = ''
+      let settings = { topic: 'mixed', playerCount: normalizePlayerCount(4) }
+      let scores = createScoreState()
+      let puzzleIndex = 0
+      let activeRoundPuzzle = null
+      let guessed = []
+      let wrongLetters = []
+      let wheel = 'Hazır'
+      let currentSegment = null
+      let eventMessage = 'Oda hazır.'
+      let activePlayer = 0
+      let startingPlayer = 0
+      let awaitingLetter = false
+      let timerRemaining = 30
+      let rotation = 0
+      let spinStart = 0
+      let spinEnd = 0
+      let wheelState = 'idle'
+      let activeSpinId = 0
+      let pendingSpinResult = null
+      let displayedSpinResult = null
+      let puzzleHistory = []
+      let puzzleSolved = false
+      let roundLogEvents = []
+      let editingPlayer = null
+      let editDraft = ''
+      let editError = ''
+      let savePendingPlayer = null
+      let soundEnabled = true
+      let audioContext = null
+      let wheelSpinAudio = null
+      const audioPlayedEvents = new Set()
+      const AUDIO_LEVELS = {
+        master: 0.65,
+        spinTick: 0.22,
+        spinStop: 0.55,
+        correctLetter: 0.55,
+        wrongLetter: 0.50,
+        scoreWin: 0.35,
+        specialResult: 0.60,
+        timer: 0.35,
+        roundWin: 0.65,
+        gameWin: 0.70,
+      }
+      const WHEEL_AUDIO_LEVELS = {
+        click: 0.18,
+        finalClick: 0.28,
+      }
+      const POINTER_ANGLE_DEG = -90
+      const SEGMENT_START_OFFSET_DEG = -90
+      const EXTRA_FULL_TURNS = 5
+      const MIN_SPIN_DURATION_MS = 5000
+      const MAX_SPIN_DURATION_MS = 10000
+      const wheelSegments = [
+        { label: '100', kind: 'points', value: 100, color: '#F4C430' },
+        { label: '150', kind: 'points', value: 150, color: '#22B8CF' },
+        { label: '200', kind: 'points', value: 200, color: '#4FC3F7' },
+        { label: '250', kind: 'points', value: 250, color: '#0E5A86' },
+        { label: 'İFLAS', kind: 'bankrupt', value: 0, color: '#EF4444' },
+        { label: '300', kind: 'points', value: 300, color: '#7C3AED' },
+        { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
+        { label: '350', kind: 'points', value: 350, color: '#22C55E' },
+        { label: '2X', kind: 'double', value: 300, color: '#F59E0B' },
+        { label: '400', kind: 'points', value: 400, color: '#1593B1' },
+        { label: 'RAKİPTEN 250', kind: 'steal', value: 250, color: '#F97316' },
+        { label: '450', kind: 'points', value: 450, color: '#F4C430' },
+        { label: 'SERBEST HARF', kind: 'free', value: 0, color: '#22B8CF' },
+        { label: '500', kind: 'points', value: 500, color: '#0E5A86' },
+        { label: 'TEKRAR ÇEVİR', kind: 'again', value: 0, color: '#7C3AED' },
+        { label: '600', kind: 'points', value: 600, color: '#4FC3F7' },
+        { label: 'İFLAS', kind: 'bankrupt', value: 0, color: '#EF4444' },
+        { label: '750', kind: 'points', value: 750, color: '#22C55E' },
+        { label: '100', kind: 'points', value: 100, color: '#F4C430' },
+        { label: '250', kind: 'points', value: 250, color: '#22B8CF' },
+        { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
+        { label: '1000', kind: 'points', value: 1000, color: '#F59E0B' },
+        { label: '400', kind: 'points', value: 400, color: '#1593B1' },
+        { label: '500', kind: 'points', value: 500, color: '#F97316' },
+      ]
+
+      function currentPuzzle() {
+        if (activeRoundPuzzle) return activeRoundPuzzle
+        const pool = currentPuzzlePool()
+        if (!pool.length) return null
+        return pool[puzzleIndex % pool.length]
+      }
+
+      function currentPuzzlePool() {
+        const activePuzzles = uniqueSelectablePuzzles()
+        const scoped = settings.topic === 'mixed' ? activePuzzles : activePuzzles.filter((puzzle) => puzzle.topic === settings.topic)
+        return scoped.length > 0 ? scoped : activePuzzles
+      }
+
+      function uniqueSelectablePuzzles() {
+        const byAnswer = new Map()
+        if (customPuzzleSettings.includeBuiltInPuzzles) {
+          managedPuzzles.filter(isPuzzleSelectable).forEach((puzzle) => {
+            const key = normalizeTurkishText(puzzle.answer)
+            if (!byAnswer.has(key)) byAnswer.set(key, puzzle)
+          })
+        }
+        if (customPuzzleSettings.includeCustomPuzzles) {
+          customPuzzles.filter((puzzle) => puzzle.isCustom && puzzle.enabled).forEach((puzzle) => {
+            const key = normalizeTurkishText(puzzle.answer)
+            if (!byAnswer.has(key)) byAnswer.set(key, puzzle)
+          })
+        }
+        return [...byAnswer.values()]
+      }
+
+      function isPuzzleSelectable(puzzle) {
+        if (!puzzle.enabled || !puzzle.reviewed || !puzzle.verified) return false
+        return Boolean(normalizeTurkishText(puzzle.answer))
+      }
+
+      function selectNextPuzzleIndex() {
+        const pool = currentPuzzlePool()
+        if (!pool.length) return 0
+        const playedAnswers = new Set(puzzleHistory.map((puzzle) => puzzle.answer))
+        const previous = puzzleHistory.at(-1)
+        let candidates = pool
+          .filter((puzzle) => !playedAnswers.has(puzzle.answer))
+          .filter((puzzle) => !puzzleHistory.slice(-3).some((played) => played.answer === puzzle.answer))
+
+        if (candidates.length === 0) {
+          candidates = pool
+            .filter((puzzle) => !playedAnswers.has(puzzle.answer))
+            .filter((puzzle) => !(previous && previous.answer === puzzle.answer))
+        }
+        if (candidates.length === 0) {
+          puzzleHistory = []
+          candidates = pool.filter((puzzle) => !(previous && previous.answer === puzzle.answer))
+        }
+        if (candidates.length === 0) return 0
+        const next = candidates[Math.floor(Math.random() * candidates.length)]
+        return Math.max(0, pool.findIndex((puzzle) => puzzle.id === next.id))
+      }
+
+      function board() {
+        const rows = splitBalancedPuzzleLines(currentPuzzle().answer).map((line) => line.split(' '))
+
+        return rows.map((row) => `
+          <div class="word-row">
+            ${row.map((word) => `
+              <span class="word">
+                ${[...word].map((char) => {
+                  const normalizedChar = normalizeTurkish(char)
+                  if (!isGuessableLetter(normalizedChar)) {
+                    return `<span class="punctuation">${escapeHtml(char)}</span>`
+                  }
+                  const visible = guessed.includes(normalizedChar)
+                  return `<span class="tile ${visible ? 'revealed' : 'hidden'}">${visible ? normalizedChar : ''}</span>`
+                }).join('')}
+              </span>
+            `).join('')}
+          </div>
+        `).join('')
+      }
+
+      function normalizeTurkish(value) {
+        return String(value || '').normalize('NFC')
+          .replace(/[âÂ]/g, 'A').replace(/[îÎ]/g, 'İ').replace(/[ûÛ]/g, 'U')
+          .toLocaleUpperCase('tr-TR')
+      }
+
+      function normalizeTurkishText(value) {
+        return normalizeTurkish(value).match(TURKISH_LETTER_REGEX)?.join('') || ''
+      }
+
+      function isGuessableLetter(char) {
+        return /^[A-ZÇĞIİÖŞÜ]$/.test(normalizeTurkish(char))
+      }
+
+      function isPuzzleFullyRevealed(answer, revealedLetters) {
+        const revealed = new Set(revealedLetters.map(normalizeTurkish))
+        return [...normalizeTurkish(answer)].every((char) => !isGuessableLetter(char) || revealed.has(char))
+      }
+
+      function guessableLetters(answer) {
+        return [...new Set([...normalizeTurkish(answer)].filter(isGuessableLetter))]
+      }
+
+      function splitBalancedPuzzleLines(answer) {
+        const words = answer.trim().split(/\s+/)
+        const lineCount = Math.min(4, Math.max(2, Math.ceil(answer.length / 42)))
+        const targetLength = Math.ceil(answer.length / lineCount)
+        const lines = []
+        let currentLine = ''
+        words.forEach((word) => {
+          const nextLine = currentLine ? `${currentLine} ${word}` : word
+          if (currentLine && nextLine.length > targetLength && lines.length < lineCount - 1) {
+            lines.push(currentLine)
+            currentLine = word
+          } else {
+            currentLine = nextLine
+          }
+        })
+        if (currentLine) lines.push(currentLine)
+        if (lines.length > 1 && lines[lines.length - 1].length < 8) {
+          lines[lines.length - 2] = `${lines[lines.length - 2]} ${lines.pop()}`
+        }
+        return lines
+      }
+
+      function players() {
+        ensurePlayerState()
+        return contestants.slice(0, activePlayerCount()).map((name, index) => `
+          <article class="player ${index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA'][index]}">
+            <div class="player-meta">
+              ${playerNameControl(index, name)}
+              <span class="connection-state">Çevrimiçi</span>
+              <div class="score-row">
+                <span><small class="score-label">Tur</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
+                <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
+              </div>
+            </div>
+          </article>
+        `).join('')
+      }
+
+      function playerNameControl(index, name) {
+        if (editingPlayer !== index) {
+          return `<button class="player-name" onclick="startNameEdit(${index})">${escapeHtml(name)}</button>`
+        }
+        return `
+          <div class="name-editor">
+            <input id="player-name-input-${index}" maxlength="24" value="${escapeHtml(editDraft)}" onkeydown="handleNameEditKey(event, ${index})" />
+            <div class="name-actions">
+              <button class="primary" onclick="savePlayerName(${index})" ${savePendingPlayer === index ? 'disabled' : ''}>${savePendingPlayer === index ? 'Kaydediliyor' : 'Kaydet'}</button>
+              <button onclick="cancelNameEdit()" ${savePendingPlayer === index ? 'disabled' : ''}>İptal</button>
+            </div>
+            ${editError ? `<span class="name-error">${escapeHtml(editError)}</span>` : ''}
+          </div>
+        `
+      }
+
+      function cleanAnswer(value) {
+        return String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ')
+      }
+
+      function answerError(answer) {
+        const length = normalizeTurkishText(answer).length
+        if (length < 2) return 'Cevap en az 2 Türkçe harf içermeli.'
+        if (length > 70) return 'Cevap 70 Türkçe harften uzun olamaz.'
+        if (cleanAnswer(answer).length > 180) return 'Cevap 180 karakterden uzun olamaz.'
+        return ''
+      }
+
+      function readSaved(key, fallback, valid) {
+        try {
+          const raw = localStorage.getItem(key)
+          savedValues.set(key, raw)
+          if (raw === null) return fallback
+          const value = JSON.parse(raw)
+          if (valid(value)) return value
+        } catch {
+          // Keep unreadable entries intact, even if the host tries to save defaults.
+        }
+        unreadableKeys.add(key)
+        return fallback
+      }
+
+      function writeSaved(key, value) {
+        if (unreadableKeys.has(key)) {
+          alert('Bu tarayıcı kaydı okunamadı. Eski verinin üzerine yazılmadı.')
+          return false
+        }
+        try {
+          if (localStorage.getItem(key) !== savedValues.get(key)) {
+            alert('Kayıt başka bir sekmede değişti. Değişikliklerinizi kopyalayıp sayfayı yenileyin.')
+            return false
+          }
+          const raw = value === null ? null : JSON.stringify(value)
+          if (raw === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, raw)
+          savedValues.set(key, raw)
+          return true
+        } catch {
+          alert('Kaydedilemedi. Tarayıcı depolama iznini ve boş alanı kontrol edin.')
+          return false
+        }
+      }
+
+      function loadContestantNames() {
+        const saved = readSaved(contestantStorageKey, [], Array.isArray)
+        return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
+      }
+
+      function normalizeSavedName(name) {
+        if (typeof name !== 'string') return ''
+        return name.trim().slice(0, 24)
+      }
+
+      function normalizePlayerCount(value) {
+        const count = Number.parseInt(value, 10)
+        if (!Number.isFinite(count)) return MAX_PLAYERS
+        return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, count))
+      }
+
+      function activePlayerCount() {
+        settings.playerCount = normalizePlayerCount(settings.playerCount)
+        return settings.playerCount
+      }
+
+      function createScoreState() {
+        return defaultContestants.map(() => ({ round: 0, total: 0 }))
+      }
+
+      function ensurePlayerState() {
+        const playerCount = activePlayerCount()
+        while (scores.length < MAX_PLAYERS) {
+          scores.push({ round: 0, total: 0 })
+        }
+        if (activePlayer >= playerCount || activePlayer < 0) activePlayer = 0
+        if (startingPlayer >= playerCount || startingPlayer < 0) startingPlayer = 0
+      }
+
+      function getNextPlayerIndex(currentIndex, playerCount = activePlayerCount()) {
+        return (currentIndex + 1) % playerCount
+      }
+
+      function getNextRoundStartingPlayerIndex(currentStartingIndex, playerCount = activePlayerCount()) {
+        if (playerCount <= 1) return 0
+        return (currentStartingIndex + 1) % playerCount
+      }
+
+      function resetActiveRoundScores() {
+        scores.slice(0, activePlayerCount()).forEach((score) => {
+          score.round = 0
+        })
+      }
+
+      function cloneDefaultPuzzles() {
+        return puzzles.map((puzzle) => ({ ...puzzle }))
+      }
+
+      function sanitizeManagedPuzzle(puzzle, index) {
+        if (!puzzle || typeof puzzle !== 'object') return null
+        const answer = cleanAnswer(puzzle.answer)
+        return {
+          ...puzzle,
+          id: String(puzzle.id || `managed-custom-${Date.now()}-${index}`),
+          category: String(puzzle.category || 'Özel').trim() || 'Özel',
+          answer,
+          speaker: String(puzzle.speaker || 'Özel').trim() || 'Özel',
+          verified: puzzle.verified !== false,
+          reviewed: puzzle.reviewed !== false,
+          enabled: puzzle.enabled !== false,
+          difficulty: String(puzzle.difficulty || 'medium').trim() || 'medium',
+          tags: Array.isArray(puzzle.tags) ? puzzle.tags : ['custom'],
+          topic: puzzle.topic || 'mixed',
+          contentType: puzzle.contentType || 'custom',
+          clue: String(puzzle.clue || puzzle.sourceTitle || 'Özel').trim() || 'Özel',
+          isManagedCustom: puzzle.isManagedCustom === true || String(puzzle.id || '').startsWith('managed-custom-'),
+        }
+      }
+
+      function loadManagedPuzzles() {
+        const saved = readSaved(puzzleListStorageKey, null, (data) =>
+          (data?.version === undefined || data.version === 1) && Array.isArray(data?.puzzles) && data.puzzles.length > 0 &&
+          data.puzzles.every((puzzle) => typeof puzzle?.answer === 'string'))
+        return saved ? saved.puzzles.map(sanitizeManagedPuzzle) : cloneDefaultPuzzles()
+      }
+
+      function savePuzzlePool(key, next) {
+        const previous = savedValues.get(key)
+        if (!writeSaved(key, next)) return false
+        undoPuzzleChange = { key, previous }
+        if (key === puzzleListStorageKey) managedPuzzles = next?.puzzles ?? cloneDefaultPuzzles()
+        else customPuzzles = next
+        return true
+      }
+
+      function undoLastPuzzleChange() {
+        if (!undoPuzzleChange || !confirm('Son soru kaydı geri alınacak. Bu listedeki kaydedilmemiş düzenlemeler kaybolacak. Devam edilsin mi?')) return
+        const { key, previous } = undoPuzzleChange
+        if (!writeSaved(key, JSON.parse(previous))) return
+        undoPuzzleChange = null
+        if (key === puzzleListStorageKey) managedPuzzles = loadManagedPuzzles()
+        else customPuzzles = loadCustomPuzzles()
+        puzzleEditorNotice = customPuzzleNotice = customPuzzleImportSummary = ''
+        customPuzzleImportErrors = []
+        renderConfig({ reset: key })
+      }
+
+      function saveManagedPuzzles(puzzles) {
+        return savePuzzlePool(puzzleListStorageKey, { version: 1, updatedAt: Date.now(), puzzles })
+      }
+
+      function readPuzzleEditorRows() {
+        return [...document.querySelectorAll('[data-puzzle-row]')].map((row) => {
+          const id = row.getAttribute('data-puzzle-row')
+          const current = managedPuzzles.find((puzzle) => puzzle.id === id) || {}
+          return sanitizeManagedPuzzle({
+            ...current,
+            id,
+            enabled: row.querySelector('[data-puzzle-enabled]')?.checked === true,
+            category: row.querySelector('[data-puzzle-category]')?.value || '',
+            answer: row.querySelector('[data-puzzle-answer]')?.value || '',
+            speaker: row.querySelector('[data-puzzle-speaker]')?.value || '',
+            difficulty: row.querySelector('[data-puzzle-difficulty]')?.value || 'medium',
+            verified: row.querySelector('[data-puzzle-verified]')?.checked === true,
+            reviewed: row.querySelector('[data-puzzle-reviewed]')?.checked === true,
+          })
+        }).filter(Boolean)
+      }
+
+      function validateManagedPuzzles(nextPuzzles) {
+        const seen = new Set()
+        let enabledCount = 0
+        for (const puzzle of nextPuzzles) {
+          const normalized = normalizeTurkishText(puzzle.answer)
+          const error = answerError(puzzle.answer)
+          if (error) return `${seen.size + 1}. satır — ${error}`
+          if (seen.has(normalized)) return `Aynı cevap birden fazla kez var: ${puzzle.answer}`
+          seen.add(normalized)
+          if (puzzle.enabled && puzzle.reviewed && puzzle.verified) enabledCount += 1
+        }
+        if (enabledCount < 1) return 'En az 1 aktif ve onaylı puzzle kalmalı.'
+        return ''
+      }
+
+      function saveManagedPuzzleList() {
+        const nextPuzzles = readPuzzleEditorRows()
+        const error = validateManagedPuzzles(nextPuzzles)
+        if (error) {
+          puzzleEditorNotice = error
+          renderConfig()
+          return
+        }
+        if (!saveManagedPuzzles(nextPuzzles)) return
+        puzzleIndex = Math.min(puzzleIndex, Math.max(0, currentPuzzlePool().length - 1))
+        puzzleEditorNotice = 'Cevaplar kaydedildi.'
+        renderConfig({ reset: puzzleListStorageKey })
+      }
+
+      function addManagedPuzzleRow() {
+        const rows = [
+          ...readPuzzleEditorRows(),
+          {
+            id: `managed-custom-${Date.now()}`,
+            topic: 'mixed',
+            category: 'Özel',
+            answer: '',
+            speaker: 'Özel',
+            verified: true,
+            reviewed: true,
+            enabled: true,
+            difficulty: 'medium',
+            tags: ['custom'],
+            contentType: 'custom',
+            clue: 'Özel',
+            isManagedCustom: true,
+          },
+        ]
+        puzzleEditorNotice = 'Yeni cevap satırı eklendi. Düzenleyip Cevapları Kaydet butonuna basın.'
+        renderConfig({ rows })
+        document.querySelector('tr:last-child [data-puzzle-answer]').focus()
+      }
+
+      function removeManagedPuzzle(id) {
+        if (!confirm('Bu cevabı listeden kaldırmak istiyor musun?')) return
+        const target = managedPuzzles.find((puzzle) => puzzle.id === id)
+        const remove = (items) => target && !target.isManagedCustom
+          ? items.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: false } : puzzle)
+          : items.filter((puzzle) => puzzle.id !== id)
+        if (target) {
+          const next = remove(managedPuzzles)
+          if (!next.some(isPuzzleSelectable)) {
+            puzzleEditorNotice = 'En az 1 aktif ve onaylı puzzle kalmalı.'
+            renderConfig()
+            return
+          }
+          if (!saveManagedPuzzles(next)) return
+        }
+        puzzleEditorNotice = target ? 'Cevap aktif havuzdan çıkarıldı.' : 'Yeni satır kaldırıldı.'
+        renderConfig({ rows: remove(readPuzzleEditorRows()) })
+      }
+
+      function resetManagedPuzzles() {
+        if (!confirm('Hazır listedeki düzenlemeler ve eklenen satırlar silinecek. Varsayılan listeye dönmek istiyor musun?')) return
+        if (!savePuzzlePool(puzzleListStorageKey, null)) return
+        puzzleIndex = 0
+        puzzleHistory = []
+        puzzleEditorNotice = 'Varsayılan cevap listesine dönüldü.'
+        renderConfig({ reset: puzzleListStorageKey })
+      }
+
+      function loadCustomPuzzleSettings() {
+        const saved = readSaved(customPuzzleSettingsStorageKey, {}, (data) => data && typeof data === 'object' && !Array.isArray(data))
+        return {
+          includeBuiltInPuzzles: saved.includeBuiltInPuzzles !== false,
+          includeCustomPuzzles: saved.includeCustomPuzzles !== false,
+        }
+      }
+
+      function loadCustomPuzzles() {
+        return readSaved(customPuzzleStorageKey, [], (data) =>
+          Array.isArray(data) && data.every((puzzle) => typeof puzzle?.answer === 'string' && normalizeTurkishText(puzzle.answer).length >= 2)
+        ).map(sanitizeCustomPuzzle)
+      }
+
+      function sanitizeCustomPuzzle(puzzle) {
+        if (!puzzle || typeof puzzle !== 'object') return null
+        const answer = cleanAnswer(puzzle.answer)
+        if (normalizeTurkishText(answer).length < 2) return null
+        return {
+          id: String(puzzle.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`),
+          topic: 'custom',
+          category: String(puzzle.category || 'Özel Soru').trim() || 'Özel Soru',
+          answer,
+          speaker: String(puzzle.speaker || 'Host').trim() || 'Host',
+          sourceTitle: String(puzzle.sourceTitle || '').trim(),
+          sourceUrl: '',
+          sourceTime: '',
+          verified: true,
+          reviewed: true,
+          enabled: puzzle.enabled !== false,
+          difficulty: String(puzzle.difficulty || 'medium').trim() || 'medium',
+          tags: Array.isArray(puzzle.tags) ? puzzle.tags : ['custom'],
+          contentType: 'custom',
+          clue: String(puzzle.clue || puzzle.sourceTitle || 'Özel soru').trim() || 'Özel soru',
+          context: '',
+          popularityScore: 80,
+          isCustom: true,
+        }
+      }
+
+      function customPuzzleExists(answer, ignoredId = '') {
+        const key = normalizeTurkishText(answer)
+        return customPuzzles.some((puzzle) => puzzle.id !== ignoredId && normalizeTurkishText(puzzle.answer) === key)
+      }
+
+      function createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled }) {
+        return sanitizeCustomPuzzle({
+          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          answer,
+          category: category || 'Özel Soru',
+          sourceTitle: sourceTitle || '',
+          clue: sourceTitle || 'Özel soru',
+          speaker: speaker || 'Host',
+          difficulty: difficulty || 'medium',
+          enabled: enabled !== false,
+          tags: ['custom'],
+          isCustom: true,
+        })
+      }
+
+      function addManualCustomPuzzle() {
+        const answer = document.querySelector('#custom-answer')?.value || ''
+        const category = document.querySelector('#custom-category')?.value || ''
+        const sourceTitle = document.querySelector('#custom-title')?.value || ''
+        const speaker = document.querySelector('#custom-speaker')?.value || ''
+        const difficulty = document.querySelector('#custom-difficulty')?.value || 'medium'
+        const enabled = document.querySelector('#custom-enabled')?.checked !== false
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
+          renderConfig()
+          return
+        }
+        if (customPuzzleExists(answer)) {
+          customPuzzleNotice = 'Bu cevap zaten havuzda var.'
+          renderConfig()
+          return
+        }
+
+        const puzzle = createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled })
+        if (!savePuzzlePool(customPuzzleStorageKey, [...customPuzzles, puzzle])) return
+        customPuzzleNotice = 'Soru eklendi.'
+        customPuzzleImportSummary = ''
+        customPuzzleImportErrors = []
+        renderConfig({ clearManual: true })
+      }
+
+      function parseCsv(text) {
+        const rows = []
+        let row = []
+        let field = ''
+        let quoted = false
+
+        for (let index = 0; index < text.length; index += 1) {
+          const char = text[index]
+          const next = text[index + 1]
+          if (quoted) {
+            if (char === '"' && next === '"') {
+              field += '"'
+              index += 1
+            } else if (char === '"') {
+              quoted = false
+            } else {
+              field += char
+            }
+          } else if (char === '"') {
+            quoted = true
+          } else if (char === ',') {
+            row.push(field)
+            field = ''
+          } else if (char === '\n') {
+            row.push(field)
+            rows.push(row)
+            row = []
+            field = ''
+          } else if (char !== '\r') {
+            field += char
+          }
+        }
+        if (quoted) return []
+        row.push(field)
+        if (row.some((value) => value.trim())) rows.push(row)
+        return rows
+      }
+
+      function headerIndex(headers, names) {
+        return headers.findIndex((header) => names.includes(normalizeTurkish(header).toLocaleLowerCase('tr-TR')))
+      }
+
+      function importCustomCsvFile() {
+        const input = document.querySelector('#custom-csv-file')
+        const file = input?.files?.[0]
+        if (!file) {
+          customPuzzleImportSummary = 'CSV dosyası seçilmedi.'
+          renderConfig()
+          return
+        }
+        if (!file.name.toLocaleLowerCase('tr-TR').endsWith('.csv')) {
+          customPuzzleImportSummary = 'Bu aşamada yalnızca CSV desteklenir. Excel dosyasını CSV olarak kaydedip yükleyin.'
+          renderConfig()
+          return
+        }
+        const reader = new FileReader()
+        reader.onerror = () => alert('CSV dosyası okunamadı. Mevcut sorular korundu.')
+        reader.onload = () => {
+          if (input.isConnected) importCustomCsvText(String(reader.result || '').replace(/^\uFEFF/, ''))
+        }
+        reader.readAsText(file, 'UTF-8')
+      }
+
+      function deleteCustomPuzzle(id) {
+        if (!confirm('Bu özel soruyu silmek istediğine emin misin?')) return
+        if (!savePuzzlePool(customPuzzleStorageKey, customPuzzles.filter((puzzle) => puzzle.id !== id))) return
+        customPuzzleNotice = 'Soru silindi.'
+        renderConfig()
+      }
+
+      function clearCustomPuzzles() {
+        if (!confirm('Tüm özel sorular silinecek. Bu işlem hazır soru havuzunu etkilemez. Devam etmek istiyor musun?')) return
+        if (!savePuzzlePool(customPuzzleStorageKey, [])) return
+        customPuzzleNotice = 'Özel sorular temizlendi.'
+        renderConfig()
+      }
+
+      function updatePuzzlePoolSettings() {
+        const includeBuiltInPuzzles = document.querySelector('#include-built-in')?.checked === true
+        const includeCustomPuzzles = document.querySelector('#include-custom')?.checked === true
+        if (!includeBuiltInPuzzles && !includeCustomPuzzles) {
+          customPuzzleNotice = 'En az bir havuz açık kalmalı.'
+          renderConfig()
+          return
+        }
+        const next = { includeBuiltInPuzzles, includeCustomPuzzles }
+        if (!writeSaved(customPuzzleSettingsStorageKey, next)) return
+        customPuzzleSettings = next
+        puzzleIndex = 0
+        puzzleHistory = []
+        customPuzzleNotice = 'Havuz ayarları güncellendi.'
+        renderConfig()
+      }
+
+      function exportCustomPuzzles() {
+        const blob = new Blob([JSON.stringify(customPuzzles, null, 2)], { type: 'application/json' })
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(blob)
+        link.download = 'demodefelek-custom-puzzles.json'
+        link.click()
+        URL.revokeObjectURL(link.href)
+      }
+
+      function parseCustomCsvImport(text) {
+        const rows = parseCsv(text)
+        const errors = []
+        if (rows.length < 2) {
+          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde eklenecek satır bulunamadı.'], failed: true }
+        }
+
+        const headers = rows[0].map((header) => header.trim())
+        const answerIndex = headerIndex(headers, ['answer', 'cevap'])
+        const categoryIndex = headerIndex(headers, ['category', 'kategori'])
+        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik'])
+        const clueIndex = headerIndex(headers, ['ipucu'])
+        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
+        const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
+
+        if (answerIndex === -1) {
+          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde answer veya cevap kolonu bulunamadı.'], failed: true }
+        }
+
+        const imported = []
+        let duplicateCount = 0
+        let invalidCount = 0
+        let longCount = 0
+
+        rows.slice(1).forEach((row, rowIndex) => {
+          const answer = cleanAnswer(row[answerIndex])
+          const normalizedAnswer = normalizeTurkishText(answer)
+          if (normalizedAnswer.length < 2) {
+            invalidCount += 1
+            errors.push(`${rowIndex + 2}. satır geçersiz.`)
+            return
+          }
+          if (imported.some((puzzle) => normalizeTurkishText(puzzle.answer) === normalizedAnswer)) {
+            duplicateCount += 1
+            return
+          }
+          if (normalizedAnswer.length > 70 || cleanAnswer(answer).length > 180) {
+            longCount += 1
+            errors.push(`${rowIndex + 2}. satır 70 harf veya 180 karakter sınırını aşıyor.`)
+            return
+          }
+          imported.push(createCustomPuzzle({
+            answer,
+            category: row[categoryIndex] || 'Özel Soru',
+            sourceTitle: row[titleIndex] || row[clueIndex] || '',
+            speaker: row[speakerIndex] || 'Host',
+            difficulty: row[difficultyIndex] || 'medium',
+            enabled: true,
+          }))
+        })
+
+        return { imported, readCount: rows.length - 1, duplicateCount, invalidCount, longCount, errors, failed: false }
+      }
+
+      function importCustomCsvText(text) {
+        const result = parseCustomCsvImport(text)
+        customPuzzleImportErrors = result.errors
+        if (result.failed || !result.imported.length) {
+          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Mevcut özel soru havuzu korundu.'
+          renderConfig()
+          return
+        }
+
+        const confirmed = confirm(`Bu işlem mevcut özel soru havuzunu tamamen değiştirecek. Elle eklediğiniz sorular dahil tüm mevcut özel sorular silinecek ve yalnızca yüklediğiniz dosyadaki sorular kullanılacak. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
+        if (!confirmed) {
+          customPuzzleImportSummary = 'Import iptal edildi. Mevcut özel soru havuzu korunuyor.'
+          renderConfig()
+          return
+        }
+
+        if (!savePuzzlePool(customPuzzleStorageKey, result.imported)) return
+        customPuzzleNotice = ''
+        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Eski özel soru havuzu değiştirildi.`
+        renderConfig({ reset: customPuzzleStorageKey })
+      }
+
+      function saveCustomPuzzle(id) {
+        const answer = document.getElementById(`edit-answer-${id}`)?.value || ''
+        const category = document.getElementById(`edit-category-${id}`)?.value || ''
+        const sourceTitle = document.getElementById(`edit-title-${id}`)?.value || ''
+        const speaker = document.getElementById(`edit-speaker-${id}`)?.value || ''
+        const difficulty = document.getElementById(`edit-difficulty-${id}`)?.value || 'medium'
+        const enabled = document.getElementById(`edit-enabled-${id}`)?.checked === true
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
+          renderConfig()
+          return
+        }
+        if (customPuzzleExists(answer, id)) {
+          customPuzzleNotice = 'Bu cevap zaten havuzda var.'
+          renderConfig()
+          return
+        }
+
+        const next = customPuzzles.map((puzzle) => puzzle.id === id ? {
+          ...puzzle,
+          answer: cleanAnswer(answer),
+          category: String(category || 'Özel Soru').trim() || 'Özel Soru',
+          sourceTitle: String(sourceTitle || '').trim(),
+          clue: String(sourceTitle || 'Özel soru').trim() || 'Özel soru',
+          speaker: String(speaker || 'Host').trim() || 'Host',
+          difficulty: String(difficulty || 'medium').trim() || 'medium',
+          enabled,
+        } : puzzle)
+        if (!savePuzzlePool(customPuzzleStorageKey, next)) return
+        document.getElementById(`edit-answer-${id}`).closest('article')
+          .querySelectorAll('[data-edited]').forEach((field) => delete field.dataset.edited)
+        customPuzzleNotice = 'Kaydedildi.'
+        renderConfig()
+      }
+
+      function startNameEdit(index) {
+        if (savePendingPlayer !== null) return
+        editingPlayer = index
+        editDraft = contestants[index]
+        editError = ''
+        route()
+        window.setTimeout(() => {
+          const input = document.querySelector(`#player-name-input-${index}`)
+          if (input) {
+            input.focus()
+            input.select()
+          }
+        }, 0)
+      }
+
+      function cancelNameEdit() {
+        if (savePendingPlayer !== null) return
+        editingPlayer = null
+        editDraft = ''
+        editError = ''
+        route()
+      }
+
+      function handleNameEditKey(event, index) {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          savePlayerName(index)
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          cancelNameEdit()
+        }
+      }
+
+      function savePlayerName(index) {
+        if (savePendingPlayer !== null) return
+        const input = document.querySelector(`#player-name-input-${index}`)
+        editDraft = input?.value || ''
+        const nextName = editDraft.trim()
+        const normalizedName = nextName.normalize('NFC').toLocaleUpperCase('tr-TR')
+
+        if (!nextName) {
+          editError = 'Boş isim kaydedilemez.'
+          route()
+          return
+        }
+        if (nextName.length > 24) {
+          editError = 'İsim en fazla 24 karakter olabilir.'
+          route()
+          return
+        }
+        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().normalize('NFC').toLocaleUpperCase('tr-TR') === normalizedName)) {
+          editError = 'Bu isim zaten kullanılıyor.'
+          route()
+          return
+        }
+
+        savePendingPlayer = index
+        editError = ''
+        route()
+        window.setTimeout(() => {
+          const next = contestants.map((name, playerIndex) => (playerIndex === index ? nextName : name))
+          if (!writeSaved(contestantStorageKey, next)) {
+            savePendingPlayer = null
+            route()
+            return
+          }
+          contestants = next
+          editingPlayer = null
+          editDraft = ''
+          savePendingPlayer = null
+          route()
+        }, 180)
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;')
+      }
+
+      function puzzlePanel(host = false) {
+        const locked = isGameActionLocked()
+        const keyboard = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'
+        const extraLetters = guessableLetters(currentPuzzle().answer).filter((letter) => !keyboard.includes(letter))
+        return `
+          <section class="panel puzzle-panel">
+            <div class="category-strip">
+              <span>${escapeHtml(currentPuzzle().category)}</span>
+              <span>${[...normalizeTurkish(currentPuzzle().answer)].filter(isGuessableLetter).length} harf</span>
+            </div>
+            <p class="eyebrow">${escapeHtml(currentPuzzle().speaker)}</p>
+            <h2>${escapeHtml(currentPuzzle().clue)}</h2>
+            <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
+            ${host ? `
+              <div class="solve-row">
+                <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
+                <button onclick="solve()" ${locked ? 'disabled' : ''}>Tahmin Et</button>
+              </div>
+              <p class="eyebrow">Kullanılan Harfler</p>
+              <div class="keyboard">
+                ${[...keyboard, ...extraLetters].map((letter) => {
+                  const used = guessed.includes(letter) || wrongLetters.includes(letter)
+                  return `<button ${used || locked ? 'disabled' : ''} class="${guessed.includes(letter) ? 'used-correct' : wrongLetters.includes(letter) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
+                }).join('')}
+              </div>
+            ` : ''}
+          </section>
+        `
+      }
+
+      function tileSizeForAnswer(answer) {
+        const count = normalizeTurkishText(answer).length
+        if (answer.length > 110) return 23
+        if (answer.length > 85) return 32
+        if (count <= 28) return 60
+        if (count <= 45) return 48
+        if (count <= 60) return 40
+        return 36
+      }
+
+      function wheelPanel() {
+        const angle = 360 / wheelSegments.length
+        const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
+        const spinDisabled = isSpinning() || awaitingLetter
+        const spinButtonLabel = puzzleSolved ? 'Yeni Bulmaca' : 'Çarkı Çevir'
+        const segments = wheelSegments
+          .map((segment, index) => wheelSegment(segment, index, angle))
+          .join('')
+        const labels = wheelSegments
+          .map((segment, index) => wheelLabel(segment, index, angle))
+          .join('')
+        const studs = Array.from({ length: wheelSegments.length }, (_, index) => {
+          const point = polarPoint(index * angle, 49)
+          return `<circle class="wheel-stud" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="1.15"></circle>`
+        }).join('')
+        return `
+          <div class="wheel ${wheelState === 'spinning' ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
+            <svg class="wheel-face" viewBox="0 0 100 100" aria-hidden="true" onanimationend="completeSpin(${activeSpinId})">
+              <g>${segments}</g>
+              <g>${labels}</g>
+              <g>${studs}</g>
+            </svg>
+            <b>${visibleWheelResult()}</b>
+          </div>
+          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
+          <p class="wheel-status-note">${wheelState === 'spinning' ? 'Çark dönüyor...' : visibleWheelResult()}</p>
+        `
+      }
+
+      function visibleLastEvent() {
+        if (wheelState === 'spinning' && pendingSpinResult) {
+          return `${pendingSpinResult.playerName} çarkı çeviriyor...`
+        }
+        return eventMessage
+      }
+
+      function visibleExpectedAction() {
+        if (wheelState === 'spinning') return 'Çark dönüyor.'
+        if (puzzleSolved) return 'Tur tamamlandı. Yeni bulmaca başlatın.'
+        if (awaitingLetter) return 'Host harf seçmeli.'
+        if (displayedSpinResult?.needsRespin) return 'Tekrar çevir.'
+        if (displayedSpinResult?.segment.kind === 'again') return 'Tekrar çevir.'
+        return 'Çark çevrilmeye hazır.'
+      }
+
+      function statusChipClass() {
+        if (wheelState === 'spinning') return 'is-spinning'
+        if (awaitingLetter) return 'is-waiting'
+        return 'is-ready'
+      }
+
+      function visibleWheelResult() {
+        if (wheelState === 'spinning') return 'Dönüyor...'
+        return displayedSpinResult?.segmentLabel || wheel
+      }
+
+      function isSpinning() {
+        return wheelState === 'spinning'
+      }
+
+      function isRoundComplete() {
+        return puzzleSolved
+      }
+
+      function isGameActionLocked() {
+        return isSpinning() || isRoundComplete()
+      }
+
+      function roundFlowPanel() {
+        const events = pendingSpinResult
+          ? [
+              ...roundLogEvents,
+              {
+                id: `spin-pending-${pendingSpinResult.spinId}`,
+                type: 'spin',
+                playerName: pendingSpinResult.playerName,
+                message: `${pendingSpinResult.playerName} çarkı çeviriyor...`,
+                createdAt: Date.now(),
+              },
+            ]
+          : roundLogEvents
+        const sortedEvents = sortRoundLogEventsDesc(events)
+        return `
+          <section class="round-flow">
+            <div class="round-flow-head">
+              <p class="eyebrow">Tur Akışı</p>
+              <button onclick="clearRoundFlow()">Temizle</button>
+            </div>
+            <div class="round-flow-list">
+              ${sortedEvents.length ? sortedEvents.map(roundFlowItem).join('') : '<article class="round-flow-item"><time>--:--</time><span>Henüz tur olayı yok.</span></article>'}
+            </div>
+          </section>
+        `
+      }
+
+      function sortRoundLogEventsDesc(events) {
+        return [...events].sort((a, b) => {
+          const timeDifference = b.createdAt - a.createdAt
+          if (timeDifference !== 0) return timeDifference
+          return String(b.id).localeCompare(String(a.id))
+        })
+      }
+
+      function roundFlowItem(event) {
+        return `
+          <article class="round-flow-item ${roundFlowClass(event.type)}">
+            <time>${formatEventTime(event.createdAt)}</time>
+            <span>${escapeHtml(event.message)}</span>
+          </article>
+        `
+      }
+
+      function roundFlowClass(type) {
+        if (['letter_correct', 'vowel_correct'].includes(type)) return 'is-good'
+        if (['letter_wrong', 'letter_duplicate', 'vowel_wrong', 'solve_wrong', 'timeout'].includes(type)) return 'is-bad'
+        if (type === 'bankrupt') return 'is-bankrupt'
+        if (type === 'pass') return 'is-pass'
+        if (type === 'steal_points') return 'is-transfer'
+        if (type === 'solve_correct') return 'is-win'
+        return ''
+      }
+
+      function formatEventTime(createdAt) {
+        return new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' }).format(new Date(createdAt))
+      }
+
+      function formatPoints(points) {
+        return Number(points).toLocaleString('tr-TR')
+      }
+
+      function displayedTotalScore(score) {
+        return score.total + score.round
+      }
+
+      function addRoundLogEvent(event) {
+        if (roundLogEvents.some((item) => item.id === event.id)) return
+        roundLogEvents.push({
+          playerId: event.playerId,
+          playerName: event.playerName,
+          targetPlayerId: event.targetPlayerId,
+          targetPlayerName: event.targetPlayerName,
+          letter: event.letter,
+          occurrences: event.occurrences,
+          wheelValue: event.wheelValue,
+          pointsBefore: event.pointsBefore,
+          pointsChange: event.pointsChange,
+          pointsAfter: event.pointsAfter,
+          roundScore: event.roundScore,
+          totalScore: event.totalScore,
+          answer: event.answer,
+          ...event,
+          createdAt: event.createdAt || Date.now(),
+        })
+      }
+
+      function clearRoundFlow() {
+        if (!window.confirm('Tur Akışı temizlensin mi?')) return
+        roundLogEvents = []
+        route()
+      }
+
+      function wheelSegment(segment, index, sliceAngle) {
+        const startAngle = index * sliceAngle
+        const endAngle = startAngle + sliceAngle
+        const start = polarPoint(startAngle, 49)
+        const end = polarPoint(endAngle, 49)
+        const largeArc = endAngle - startAngle > 180 ? 1 : 0
+        return `<path class="wheel-segment" d="M 50 50 L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A 49 49 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z" fill="${segment.color}"></path>`
+      }
+
+      function wheelLabel(segment, index, sliceAngle) {
+        const startAngle = index * sliceAngle
+        const endAngle = startAngle + sliceAngle
+        const labelAngle = (startAngle + endAngle) / 2
+        const lines = splitWheelLabel(segment.label)
+        const innerRadius = 22
+        const outerRadius = 47
+        const radius = innerRadius + (outerRadius - innerRadius) * (lines.length > 1 ? 0.72 : 0.64)
+        const point = polarPoint(labelAngle, radius)
+        const rotation = labelAngle > 180 ? labelAngle + 90 : labelAngle - 90
+        const sizeClass = /^\d+$/.test(segment.label) ? 'numeric-label' : segment.label.length > 8 ? 'long-label' : 'short-label'
+        const toneClass = colorLuminance(segment.color) > 0.52 ? 'label-on-light' : 'label-on-dark'
+        const lineHeight = segment.label.length > 8 ? 3.65 : 4.3
+        const startOffset = -((lines.length - 1) * lineHeight) / 2
+        return `
+          <g transform="translate(${point.x.toFixed(2)} ${point.y.toFixed(2)}) rotate(${rotation.toFixed(2)})">
+            <text class="wheel-label ${sizeClass} ${toneClass}">
+              ${lines.map((line, lineIndex) => `<tspan x="0" y="${(startOffset + lineIndex * lineHeight).toFixed(2)}">${line}</tspan>`).join('')}
+            </text>
+          </g>
+        `
+      }
+
+      function splitWheelLabel(label) {
+        if (label === 'SERBEST HARF') return ['SERBEST', 'HARF']
+        if (label === 'TEKRAR ÇEVİR') return ['TEKRAR', 'ÇEVİR']
+        if (label === 'RAKİPTEN 250') return ['RAKİPTEN', '250']
+        return [label]
+      }
+
+      function polarPoint(angle, radius) {
+        const radians = (angle * Math.PI) / 180
+        return {
+          x: 50 + Math.sin(radians) * radius,
+          y: 50 - Math.cos(radians) * radius,
+        }
+      }
+
+      function colorLuminance(hex) {
+        const normalized = hex.replace('#', '')
+        const red = parseInt(normalized.slice(0, 2), 16) / 255
+        const green = parseInt(normalized.slice(2, 4), 16) / 255
+        const blue = parseInt(normalized.slice(4, 6), 16) / 255
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+      }
+
+      function normalizeDegrees(degrees) {
+        return ((degrees % 360) + 360) % 360
+      }
+
+      function getSegmentCenterAngle(segmentIndex, segmentCount, segmentStartOffset = SEGMENT_START_OFFSET_DEG) {
+        const segmentAngle = 360 / segmentCount
+        return segmentStartOffset + segmentIndex * segmentAngle + segmentAngle / 2
+      }
+
+      function calculateFinalRotationDegrees(previousCompletedRotation, segmentIndex, segmentCount) {
+        const targetCenter = getSegmentCenterAngle(segmentIndex, segmentCount)
+        const alignmentRotation = POINTER_ANGLE_DEG - targetCenter
+        const delta = normalizeDegrees(alignmentRotation - normalizeDegrees(previousCompletedRotation))
+        return previousCompletedRotation + EXTRA_FULL_TURNS * 360 + delta
+      }
+
+      function getSegmentIndexAtPointer(wheelRotationDegrees, segmentCount) {
+        const segmentAngle = 360 / segmentCount
+        const wheelLocalPointerAngle = normalizeDegrees(POINTER_ANGLE_DEG - wheelRotationDegrees - SEGMENT_START_OFFSET_DEG)
+        return Math.floor(wheelLocalPointerAngle / segmentAngle) % segmentCount
+      }
+
+      function createSpinDurationMs() {
+        return MIN_SPIN_DURATION_MS + Math.floor(Math.random() * (MAX_SPIN_DURATION_MS - MIN_SPIN_DURATION_MS + 1))
+      }
+
+      function getAudioContext() {
+        if (!soundEnabled) return null
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)()
+          if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
+          return audioContext
+        } catch {
+          return null
+        }
+      }
+
+      function audioVolume(level) {
+        return AUDIO_LEVELS.master * level
+      }
+
+      function playAudioOnce(eventId, play) {
+        if (eventId) {
+          if (audioPlayedEvents.has(eventId)) return
+          audioPlayedEvents.add(eventId)
+          if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
+        }
+        play()
+      }
+
+      function playCasinoTone({ frequency, endFrequency, startTime = 0, duration = 0.12, type = 'triangle', volume = 0.2, filter = 4200 }) {
+        const context = getAudioContext()
+        if (!context) return
+        try {
+          const now = context.currentTime + startTime
+          const oscillator = context.createOscillator()
+          const filterNode = context.createBiquadFilter()
+          const gain = context.createGain()
+          oscillator.type = type
+          oscillator.frequency.setValueAtTime(frequency, now)
+          if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), now + duration)
+          filterNode.type = 'lowpass'
+          filterNode.frequency.setValueAtTime(filter, now)
+          filterNode.Q.setValueAtTime(0.5, now)
+          gain.gain.setValueAtTime(0.0001, now)
+          gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.018, duration * 0.25))
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+          oscillator.connect(filterNode)
+          filterNode.connect(gain)
+          gain.connect(context.destination)
+          oscillator.start(now)
+          oscillator.stop(now + duration + 0.04)
+        } catch {}
+      }
+
+      function playCasinoChord(notes, level, eventId) {
+        playAudioOnce(eventId, () => {
+          notes.forEach((note) => {
+            playCasinoTone({
+              frequency: note.frequency,
+              endFrequency: note.endFrequency,
+              startTime: note.startTime || 0,
+              duration: note.duration,
+              type: note.type || 'triangle',
+              volume: audioVolume(level) * (note.volumeScale || 1),
+              filter: note.filter || 4600,
+            })
+          })
+        })
+      }
+
+      function createClickNoiseBuffer(context, duration) {
+        const sampleCount = Math.max(1, Math.floor(context.sampleRate * duration))
+        const buffer = context.createBuffer(1, sampleCount, context.sampleRate)
+        const data = buffer.getChannelData(0)
+        for (let index = 0; index < sampleCount; index += 1) {
+          const decay = 1 - index / sampleCount
+          data[index] = (Math.random() * 2 - 1) * decay * decay
+        }
+        return buffer
+      }
+
+      function randomRange(min, max) {
+        return min + Math.random() * (max - min)
+      }
+
+      function connectWheelClickFilterChain(context, source, destination, now) {
+        const highPass = context.createBiquadFilter()
+        const lowMidCut = context.createBiquadFilter()
+        const presencePeak = context.createBiquadFilter()
+        const lowPass = context.createBiquadFilter()
+
+        highPass.type = 'highpass'
+        highPass.frequency.setValueAtTime(160, now)
+        highPass.Q.setValueAtTime(0.7, now)
+        lowMidCut.type = 'peaking'
+        lowMidCut.frequency.setValueAtTime(320, now)
+        lowMidCut.gain.setValueAtTime(-1.5, now)
+        lowMidCut.Q.setValueAtTime(1.0, now)
+        presencePeak.type = 'peaking'
+        presencePeak.frequency.setValueAtTime(1100, now)
+        presencePeak.gain.setValueAtTime(2, now)
+        presencePeak.Q.setValueAtTime(0.8, now)
+        lowPass.type = 'lowpass'
+        lowPass.frequency.setValueAtTime(3500, now)
+
+        source.connect(highPass)
+        highPass.connect(lowMidCut)
+        lowMidCut.connect(presencePeak)
+        presencePeak.connect(lowPass)
+        lowPass.connect(destination)
+      }
+
+      function playMechanicalWheelClick(variant = 0, finalClick = false) {
+        const context = getAudioContext()
+        if (!context) return
+        try {
+          const now = context.currentTime
+          const noise = context.createBufferSource()
+          const noiseHighPass = context.createBiquadFilter()
+          const noiseLowPass = context.createBiquadFilter()
+          const noiseGain = context.createGain()
+          const body = context.createOscillator()
+          const bodyGain = context.createGain()
+          const outputGain = context.createGain()
+          const noiseDuration = 0.018
+          const bodyDuration = finalClick ? 0.075 : 0.038
+          const attack = finalClick ? 0.002 : 0.001
+          const decay = finalClick ? 0.070 : 0.035
+          const bodyStartFrequency = finalClick ? 320 : 430
+          const bodyEndFrequency = finalClick ? 250 : 280
+          const level = audioVolume(finalClick ? WHEEL_AUDIO_LEVELS.finalClick : WHEEL_AUDIO_LEVELS.click)
+          const playbackRate = finalClick ? randomRange(0.94, 0.99) : randomRange(0.98, 1.07)
+
+          noise.buffer = createClickNoiseBuffer(context, noiseDuration)
+          noise.playbackRate.setValueAtTime(playbackRate, now)
+          noiseHighPass.type = 'highpass'
+          noiseHighPass.frequency.setValueAtTime(400, now)
+          noiseLowPass.type = 'lowpass'
+          noiseLowPass.frequency.setValueAtTime(4000, now)
+          noiseGain.gain.setValueAtTime(0.0001, now)
+          noiseGain.gain.linearRampToValueAtTime(level * 0.55, now + attack)
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
+
+          body.type = 'triangle'
+          body.frequency.setValueAtTime(bodyStartFrequency, now)
+          body.frequency.exponentialRampToValueAtTime(bodyEndFrequency, now + bodyDuration)
+          bodyGain.gain.setValueAtTime(0.0001, now)
+          bodyGain.gain.linearRampToValueAtTime(level * 0.8, now + attack)
+          bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
+          outputGain.gain.setValueAtTime(1, now)
+
+          noise.connect(noiseHighPass)
+          noiseHighPass.connect(noiseLowPass)
+          noiseLowPass.connect(noiseGain)
+          noiseGain.connect(outputGain)
+          body.connect(bodyGain)
+          bodyGain.connect(outputGain)
+          connectWheelClickFilterChain(context, outputGain, context.destination, now)
+          noise.start(now)
+          noise.stop(now + noiseDuration + 0.01)
+          body.start(now)
+          body.stop(now + bodyDuration + 0.02)
+        } catch {}
+      }
+
+      function playSpinStop(eventId) {
+        playAudioOnce(eventId, () => playMechanicalWheelClick(0, true))
+      }
+
+      function scheduleWheelTicks(spinResult) {
+        const durationMs = Math.max(MIN_SPIN_DURATION_MS, Math.min(MAX_SPIN_DURATION_MS, spinResult?.spinDurationMs || MIN_SPIN_DURATION_MS))
+        const segmentAngle = 360 / wheelSegments.length
+        const startBoundary = Math.floor(spinStart / segmentAngle)
+        let lastBoundary = startBoundary
+        const playedBoundaries = new Set()
+        const tickTimers = []
+        const sampleCount = Math.max(120, Math.round(durationMs / 16))
+
+        for (let sample = 1; sample <= sampleCount; sample += 1) {
+          const timeRatio = sample / sampleCount
+          let animationProgress = timeRatio
+          if (timeRatio <= 0.78) {
+            animationProgress = (timeRatio / 0.78) * ((spinResult.finalRotationDegrees - 14 - spinStart) / (spinResult.finalRotationDegrees - spinStart))
+          } else if (timeRatio <= 0.88) {
+            animationProgress = ((spinResult.finalRotationDegrees - 14 - spinStart) + ((timeRatio - 0.78) / 0.10) * 20) / (spinResult.finalRotationDegrees - spinStart)
+          }
+          const easedProgress = Math.max(0, Math.min(1, 0.04 * animationProgress + 0.96 * Math.pow(animationProgress, 1.72)))
+          const currentRotation = spinStart + (spinResult.finalRotationDegrees - spinStart) * easedProgress
+          const currentBoundary = Math.floor(currentRotation / segmentAngle)
+          if (currentBoundary !== lastBoundary) {
+            const step = currentBoundary > lastBoundary ? 1 : -1
+            for (let boundary = lastBoundary + step; step > 0 ? boundary <= currentBoundary : boundary >= currentBoundary; boundary += step) {
+              if (playedBoundaries.has(boundary)) continue
+              playedBoundaries.add(boundary)
+              const variant = playedBoundaries.size % 3
+              const timerId = window.setTimeout(() => playMechanicalWheelClick(variant, false), Math.max(20, durationMs * timeRatio - 20))
+              tickTimers.push(timerId)
+            }
+            lastBoundary = currentBoundary
+          }
+        }
+
+        return tickTimers
+      }
+
+      function playWheelSpin(spinResult) {
+        stopWheelSpin()
+        if (!getAudioContext()) return
+        wheelSpinAudio = {
+          spinId: spinResult?.spinId,
+          playedFinalStop: false,
+          tickTimers: scheduleWheelTicks(spinResult),
+        }
+      }
+
+      function stopWheelSpin() {
+        if (!wheelSpinAudio) return
+        try {
+          wheelSpinAudio.tickTimers?.forEach((timerId) => window.clearTimeout(timerId))
+        } catch {}
+        wheelSpinAudio = null
+      }
+
+      function playWheelStop() {
+        playSpinStop(`spin-stop-${displayedSpinResult?.spinId || pendingSpinResult?.spinId || Date.now()}`)
+      }
+
+      function playCorrectLetter(eventId) {
+        playCasinoChord([
+          { frequency: 523, duration: 0.11, volumeScale: 0.75 },
+          { frequency: 659, startTime: 0.09, duration: 0.12, volumeScale: 0.82 },
+          { frequency: 784, startTime: 0.19, duration: 0.16, volumeScale: 0.9 },
+        ], AUDIO_LEVELS.correctLetter, eventId)
+      }
+
+      function playWrongLetter(eventId) {
+        playCasinoChord([
+          { frequency: 330, endFrequency: 294, duration: 0.16, type: 'triangle', volumeScale: 0.8, filter: 2600 },
+          { frequency: 262, endFrequency: 196, startTime: 0.16, duration: 0.20, type: 'triangle', volumeScale: 0.9, filter: 2400 },
+        ], AUDIO_LEVELS.wrongLetter, eventId)
+      }
+
+      function playScoreWin(eventId) {
+        playCasinoChord([
+          { frequency: 988, duration: 0.07, type: 'square', volumeScale: 0.45, filter: 3200 },
+          { frequency: 1319, startTime: 0.07, duration: 0.09, type: 'triangle', volumeScale: 0.75 },
+        ], AUDIO_LEVELS.scoreWin, eventId)
+      }
+
+      function playBankrupt(eventId) {
+        playCasinoChord([
+          { frequency: 392, endFrequency: 294, duration: 0.30, type: 'triangle', volumeScale: 0.85, filter: 2600 },
+          { frequency: 294, endFrequency: 247, startTime: 0.22, duration: 0.28, type: 'triangle', volumeScale: 0.9, filter: 2200 },
+          { frequency: 147, startTime: 0.54, duration: 0.20, type: 'triangle', volumeScale: 1.05, filter: 1600 },
+        ], AUDIO_LEVELS.specialResult, eventId)
+      }
+
+      function playPassSound(eventId) {
+        playCasinoChord([
+          { frequency: 392, endFrequency: 330, duration: 0.16, type: 'triangle', volumeScale: 0.7, filter: 2400 },
+          { frequency: 262, startTime: 0.15, duration: 0.18, type: 'triangle', volumeScale: 0.75, filter: 2200 },
+        ], AUDIO_LEVELS.specialResult * 0.75, eventId)
+      }
+
+      function playDouble(eventId) {
+        playCasinoChord([
+          { frequency: 659, duration: 0.12, volumeScale: 0.75 },
+          { frequency: 988, startTime: 0.10, duration: 0.16, volumeScale: 0.92 },
+          { frequency: 1319, startTime: 0.25, duration: 0.18, volumeScale: 0.9 },
+        ], AUDIO_LEVELS.specialResult, eventId)
+      }
+
+      function playFreeLetter(eventId) {
+        playCasinoChord([
+          { frequency: 740, duration: 0.15, volumeScale: 0.62 },
+          { frequency: 1175, startTime: 0.13, duration: 0.20, volumeScale: 0.82 },
+          { frequency: 1568, startTime: 0.30, duration: 0.18, type: 'triangle', volumeScale: 0.65 },
+        ], AUDIO_LEVELS.specialResult * 0.88, eventId)
+      }
+
+      function playSpinAgain(eventId) {
+        playCasinoChord([
+          { frequency: 440, endFrequency: 784, duration: 0.22, volumeScale: 0.78 },
+          { frequency: 988, startTime: 0.22, duration: 0.16, type: 'square', volumeScale: 0.32, filter: 3200 },
+        ], AUDIO_LEVELS.specialResult * 0.9, eventId)
+      }
+
+      function playStealPoints(eventId) {
+        playCasinoChord([
+          { frequency: 880, endFrequency: 622, duration: 0.16, type: 'triangle', volumeScale: 0.65 },
+          { frequency: 784, endFrequency: 1175, startTime: 0.16, duration: 0.24, type: 'triangle', volumeScale: 0.9 },
+          { frequency: 1568, startTime: 0.36, duration: 0.10, type: 'square', volumeScale: 0.24, filter: 3400 },
+        ], AUDIO_LEVELS.specialResult * 0.85, eventId)
+      }
+
+      function playCorrectAnswer(eventId) {
+        playCasinoChord([
+          { frequency: 523, duration: 0.16, volumeScale: 0.7 },
+          { frequency: 659, startTime: 0.14, duration: 0.16, volumeScale: 0.76 },
+          { frequency: 784, startTime: 0.28, duration: 0.18, volumeScale: 0.84 },
+          { frequency: 1047, startTime: 0.44, duration: 0.24, volumeScale: 0.92 },
+          { frequency: 1319, startTime: 0.66, duration: 0.34, volumeScale: 0.72 },
+        ], AUDIO_LEVELS.roundWin, eventId)
+      }
+
+      function playWrongAnswer(eventId) {
+        playCasinoChord([
+          { frequency: 392, endFrequency: 330, duration: 0.22, volumeScale: 0.86, filter: 2600 },
+          { frequency: 294, endFrequency: 220, startTime: 0.20, duration: 0.30, volumeScale: 0.92, filter: 2200 },
+        ], AUDIO_LEVELS.wrongLetter, eventId)
+      }
+
+      function playTimerTick(eventId) {
+        playCasinoChord([
+          { frequency: 1047, duration: 0.045, type: 'square', volumeScale: 0.35, filter: 3000 },
+        ], AUDIO_LEVELS.timer, eventId)
+      }
+
+      function playTimerExpired(eventId) {
+        playCasinoChord([
+          { frequency: 659, endFrequency: 523, duration: 0.18, volumeScale: 0.72, filter: 2600 },
+          { frequency: 392, endFrequency: 262, startTime: 0.18, duration: 0.30, volumeScale: 0.84, filter: 2200 },
+        ], AUDIO_LEVELS.timer * 1.12, eventId)
+      }
+
+      function playRoundWin(eventId) {
+        playCorrectAnswer(eventId)
+      }
+
+      function playGameWin(eventId) {
+        playCasinoChord([
+          { frequency: 523, duration: 0.18, volumeScale: 0.72 },
+          { frequency: 659, startTime: 0.16, duration: 0.18, volumeScale: 0.78 },
+          { frequency: 784, startTime: 0.32, duration: 0.18, volumeScale: 0.84 },
+          { frequency: 1047, startTime: 0.50, duration: 0.26, volumeScale: 0.92 },
+          { frequency: 1319, startTime: 0.76, duration: 0.32, volumeScale: 0.86 },
+          { frequency: 1568, startTime: 1.06, duration: 0.42, volumeScale: 0.78 },
+        ], AUDIO_LEVELS.gameWin, eventId)
+      }
+
+      function stopAllSounds() {
+        stopWheelSpin()
+      }
+
+      function playSegmentResultSound(segment, spinId) {
+        if (segment.kind === 'bankrupt') playBankrupt(`bankrupt-sound-${spinId}`)
+        if (segment.kind === 'pass') playPassSound(`pass-sound-${spinId}`)
+        if (segment.kind === 'double') playDouble(`double-sound-${spinId}`)
+        if (segment.kind === 'free') playFreeLetter(`free-sound-${spinId}`)
+        if (segment.kind === 'again') playSpinAgain(`again-sound-${spinId}`)
+        if (segment.kind === 'steal') playStealPoints(`steal-spin-sound-${spinId}`)
+      }
+
+      function timerClass() {
+        if (timerRemaining <= 5) return 'danger'
+        if (timerRemaining <= 10) return 'warning'
+        return ''
+      }
+
+      function renderCustomPuzzleEditor(puzzle) {
+        return `
+          <article class="round-log-item">
+            <div class="config-grid">
+              <label>
+                Cevap
+                <input id="edit-answer-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.answer)}" maxlength="180" />
+              </label>
+              <label>
+                Kategori
+                <input id="edit-category-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.category)}" maxlength="40" />
+              </label>
+              <label>
+                İpucu / Başlık
+                <input id="edit-title-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.sourceTitle || puzzle.clue || '')}" maxlength="80" />
+              </label>
+              <label>
+                Konuşmacı / Kaynak
+                <input id="edit-speaker-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.speaker)}" maxlength="60" />
+              </label>
+              <label>
+                Zorluk
+                <select id="edit-difficulty-${escapeHtml(puzzle.id)}">
+                  <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
+                  <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
+                  <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                </select>
+              </label>
+              <label>
+                Aktif
+                <input id="edit-enabled-${escapeHtml(puzzle.id)}" type="checkbox" ${puzzle.enabled ? 'checked' : ''} />
+              </label>
+            </div>
+            <div class="name-actions">
+              <button class="primary" data-id="${escapeHtml(puzzle.id)}" onclick="saveCustomPuzzle(this.dataset.id)">Kaydet</button>
+              <button data-id="${escapeHtml(puzzle.id)}" onclick="deleteCustomPuzzle(this.dataset.id)">Sil</button>
+            </div>
+          </article>
+        `
+      }
+
+      function getPuzzleSummary(puzzleList) {
+        const total = puzzleList.length
+        const active = puzzleList.filter((puzzle) => puzzle.enabled !== false && puzzle.verified !== false && puzzle.reviewed !== false).length
+        const verified = puzzleList.filter((puzzle) => puzzle.verified !== false).length
+        const byCategory = puzzleList.reduce((summary, puzzle) => {
+          const category = String(puzzle.category || 'Diğer').trim() || 'Diğer'
+          summary[category] = (summary[category] || 0) + 1
+          return summary
+        }, {})
+
+        return {
+          total,
+          active,
+          disabled: total - active,
+          verified,
+          unverified: total - verified,
+          byCategory,
+        }
+      }
+
+      function renderContentSummary() {
+        const summary = getPuzzleSummary(managedPuzzles)
+        const categories = Object.entries(summary.byCategory)
+          .sort(([categoryA], [categoryB]) => categoryA.localeCompare(categoryB, 'tr-TR'))
+
+        return `
+          <details class="setup-details" open>
+            <summary>İçerik Özeti</summary>
+            <p>Bu listede oyunda kullanılabilecek cevaplar bulunur. Aktif, doğrulanmış ve onaylanmış cevaplar rastgele bulmaca havuzuna girer. Pasif veya doğrulanmamış cevaplar Kurulum ekranında görünür ama oyunda seçilmez.</p>
+            <div class="setup-summary-grid">
+              <span><strong>${summary.total}</strong>Toplam cevap</span>
+              <span><strong>${summary.active}</strong>Aktif cevap</span>
+              <span><strong>${summary.disabled}</strong>Pasif cevap</span>
+              <span><strong>${summary.verified}</strong>Doğrulanmış</span>
+              <span><strong>${summary.unverified}</strong>Doğrulanmamış</span>
+            </div>
+            <h3>Kategoriler</h3>
+            <div class="category-summary-list">
+              ${categories.map(([category, count]) => `
+                <span><b>${escapeHtml(category)}</b><strong>${count}</strong></span>
+              `).join('')}
+            </div>
+          </details>
+        `
+      }
+
+      function renderGameRulesInfo() {
+        return `
+          <details class="setup-details">
+            <summary>Oyun Kuralları</summary>
+            <ul class="setup-rule-list">
+              <li>Demodefelek host kontrollü bir kelime-çark oyunudur.</li>
+              <li>Yarışmacılar uygulamaya bağlanmaz; host bütün işlemleri aktif yarışmacı adına yapar.</li>
+              <li>Her turda bir cevap bulunur ve oyuncular sırayla çark çevirir.</li>
+              <li>Çark sonucu puan veya 2X ise host harf seçer.</li>
+              <li>Doğru sessiz harfte oyuncu tur puanı kazanır ve sıra kendisinde kalır.</li>
+              <li>Yanlış harfte, yanlış sesli harfte veya süre dolduğunda sıra sonraki oyuncuya geçer.</li>
+              <li>Sesli harf 200 tur puanı karşılığında alınabilir.</li>
+              <li>Tam cevap doğru bilindiğinde veya son harf açıldığında tur tamamlanır.</li>
+              <li>Yeni bulmaca başladığında tur puanları sıfırlanır ve başlangıç oyuncusu aktif yarışmacılar arasında sırayla kayar.</li>
+            </ul>
+            <h3>Tur Tamamlanınca</h3>
+            <ul class="setup-rule-list">
+              <li>Timer durur.</li>
+              <li>Eski bulmaca üzerinde yeni harf seçilemez.</li>
+              <li>Eski bulmaca üzerinde yeni spin başlatılamaz.</li>
+              <li>Yeni Bulmaca ile yeni puzzle hazırlanır.</li>
+              <li>Yeni puzzle hazırlandıktan sonra host tekrar Çarkı Çevir'e basar.</li>
+            </ul>
+          </details>
+        `
+      }
+
+      function renderScoringRulesInfo() {
+        return `
+          <details class="setup-details">
+            <summary>Puanlama Kuralları</summary>
+            <ul class="setup-rule-list">
+              <li>Her oyuncunun Tur puanı ve Toplam puanı vardır.</li>
+              <li>Tur puanı mevcut turda kazanılan geçici puandır.</li>
+              <li>Toplam puan bankalanmış puan ile mevcut tur puanının toplamı olarak gösterilir.</li>
+              <li>Sessiz harfte puan: çark değeri x bulunan harf sayısı.</li>
+              <li>Örnek: 400 x 3 = 1.200 tur puanı.</li>
+              <li>2X sonucunda bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>Örnek: 300 x 3 x 2 = 1.800 tur puanı.</li>
+              <li>Sesli harf 200 tur puanı karşılığında alınır.</li>
+              <li>Serbest Harf ücretsiz harf hakkı verir, puan kazandırmaz.</li>
+              <li>Yanlış tam cevapta oyuncunun tur puanından en fazla 250 düşer.</li>
+              <li>Puan 0 altına inmez.</li>
+              <li>İflas yalnızca mevcut tur puanını sıfırlar; bankalanmış puan korunur.</li>
+              <li>Tur doğru cevapla bittiğinde kazanan oyuncunun tur puanı bankalanır ve 500 çözüm bonusu eklenir.</li>
+            </ul>
+          </details>
+        `
+      }
+
+      function renderWheelSegmentsInfo() {
+        const pointValues = [...new Set(wheelSegments.filter((segment) => segment.kind === 'points').map((segment) => segment.value))]
+          .sort((a, b) => a - b)
+          .map(formatPoints)
+          .join(', ')
+
+        return `
+          <details class="setup-details">
+            <summary>Çark Segmentleri</summary>
+            <h3>Puan Segmentleri</h3>
+            <p>${pointValues}</p>
+            <ul class="setup-rule-list">
+              <li>Sessiz harf doğruysa çark değeri bulunan harf sayısıyla çarpılır.</li>
+              <li>İFLAS: Aktif oyuncunun mevcut tur puanı sıfırlanır, bankalanmış puan korunur ve sıra sonraki oyuncuya geçer.</li>
+              <li>PAS: Puan değişmez ve sıra sonraki oyuncuya geçer.</li>
+              <li>2X: Bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>SERBEST HARF: Oyuncuya ücretsiz harf hakkı verir ve puan kazandırmaz.</li>
+              <li>TEKRAR ÇEVİR: Sıra değişmeden aktif oyuncu tekrar çark çevirir.</li>
+              <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Rakiplerde tur puanı yoksa aktif oyuncu tekrar çevirir.</li>
+            </ul>
+          </details>
+        `
+      }
+
+      function renderManagedPuzzleEditor(rows) {
+        return `
+          <section class="panel">
+            <h2>Bulmaca Cevapları</h2>
+            <p>Cevaplar 2–70 harf ve en fazla 180 karakter olabilir. Oyunda yalnızca aktif, doğrulanmış ve onaylanmış satırlar kullanılır.</p>
+            ${undoPuzzleChange?.key === puzzleListStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
+            ${puzzleEditorNotice ? `<p>${escapeHtml(puzzleEditorNotice)}</p>` : ''}
+            <div class="puzzle-table-wrapper">
+              <table class="puzzle-table">
+                <thead>
+                  <tr>
+                    <th class="puzzle-col-order">Sıra</th>
+                    <th class="puzzle-col-check">Aktif</th>
+                    <th class="puzzle-col-category">Kategori</th>
+                    <th class="puzzle-col-answer">Cevap</th>
+                    <th class="puzzle-col-difficulty">Zorluk</th>
+                    <th class="puzzle-col-source">Kaynak</th>
+                    <th class="puzzle-col-check">Doğrulandı</th>
+                    <th class="puzzle-col-check">Onaylandı</th>
+                    <th class="puzzle-col-delete">Sil</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map((puzzle, index) => `
+                    <tr data-puzzle-row="${escapeHtml(puzzle.id)}">
+                      <td data-label="Sıra"><input aria-label="Sıra" class="puzzle-order-input" value="${index + 1}" readonly /></td>
+                      <td data-label="Aktif"><input aria-label="Aktif" data-puzzle-enabled type="checkbox" ${puzzle.enabled ? 'checked' : ''} /></td>
+                      <td data-label="Kategori"><input aria-label="Kategori" data-puzzle-category value="${escapeHtml(puzzle.category || '')}" maxlength="40" /></td>
+                      <td data-label="Cevap"><textarea aria-label="Cevap" class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
+                      <td data-label="Zorluk">
+                        <select aria-label="Zorluk" data-puzzle-difficulty>
+                          <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
+                          <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
+                          <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                        </select>
+                      </td>
+                      <td data-label="Kaynak"><input aria-label="Kaynak" data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
+                      <td data-label="Doğrulandı"><input aria-label="Doğrulandı" data-puzzle-verified type="checkbox" ${puzzle.verified ? 'checked' : ''} /></td>
+                      <td data-label="Onaylandı"><input aria-label="Onaylandı" data-puzzle-reviewed type="checkbox" ${puzzle.reviewed ? 'checked' : ''} /></td>
+                      <td><button class="delete-button" onclick="removeManagedPuzzle(this.closest('tr').dataset.puzzleRow)">Sil</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="puzzle-editor-actions">
+              <button onclick="addManagedPuzzleRow()">Yeni Cevap Ekle</button>
+              <button class="primary" onclick="saveManagedPuzzleList()">Cevapları Kaydet</button>
+              <button onclick="resetManagedPuzzles()">Varsayılan Cevaplara Dön</button>
+            </div>
+          </section>
+        `
+      }
+
+      function renderGame() {
+        ensurePlayerState()
+        document.body.className = ''
+        const gameActionLocked = isGameActionLocked()
+        const newPuzzleLocked = isSpinning()
+        const configLocked = isSpinning()
+        if (!currentPuzzle()) {
+          app.innerHTML = `
+            <section class="config-screen">
+              <section class="panel">
+                <p class="eyebrow">Havuz boş</p>
+                <h1>Demodefelek</h1>
+                <p>Oynanabilir soru bulunamadı. Hazır havuzu veya özel soru havuzunu Kurulum ekranından açın.</p>
+                <button class="primary" onclick="goToConfig()">Kurulum</button>
+              </section>
+            </section>
+          `
+          return
+        }
+        app.innerHTML = `
+          <section class="host-shell">
+            <header class="panel room-head">
+              <div>
+                <p class="eyebrow">${settings.topic === 'football' ? 'Futbol' : settings.topic === 'culture' ? 'Genel Kültür' : 'Karma'} / ${activePlayerCount()} Yarışmacı</p>
+                <h1>Demodefelek</h1>
+              </div>
+              <div class="header-status">
+                <div class="turn-box">
+                  <span class="turn-label">Sıra</span>
+                  <strong>${escapeHtml(contestants[activePlayer])}</strong>
+                </div>
+                <div class="timer-box">
+                  <span class="timer-unit">Süre</span>
+                  <strong class="timer ${timerClass()}">${timerRemaining}</strong>
+                  <span class="timer-unit">sn</span>
+                  <div class="timer-progress"><span style="--timer-progress:${Math.max(0, Math.min(1, timerRemaining / 30))}"></span></div>
+                </div>
+              </div>
+              <div>
+                <button class="secondary-action" onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
+                <button class="secondary-action" onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
+                <button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>
+                <button class="secondary-action" onclick="goToConfig()" ${configLocked ? 'disabled' : ''}>Kurulum</button>
+              </div>
+            </header>
+            <section class="stage-main">
+              <section class="panel wheel-panel"><h2>Çark Kontrol</h2>${wheelPanel()}</section>
+              ${puzzlePanel(true)}
+              <section class="panel control-panel">
+                <h2>Tur Kontrolü</h2>
+                <p class="eyebrow">Son Olay</p>
+                <p class="event">${escapeHtml(visibleLastEvent())}</p>
+                <p class="eyebrow">Beklenen Aksiyon</p>
+                <p class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
+                <div class="control-stats">
+                  <div class="info-chip"><span>Süre</span><strong><span class="timer ${timerClass()}">${timerRemaining}</span> sn</strong></div>
+                  <div class="info-chip"><span>Sıra</span><strong>${escapeHtml(contestants[activePlayer])}</strong></div>
+                  <div class="info-chip"><span>Çark</span><strong>${visibleWheelResult()}</strong></div>
+                </div>
+                ${roundFlowPanel()}
+              </section>
+            </section>
+            <section class="panel score-dock" style="--player-count:${activePlayerCount()}">
+              <h2>Yarışmacılar</h2>
+              <div class="contestants">${players()}</div>
+            </section>
+          </section>
+        `
+      }
+
+      function renderConfig({ rows, reset, clearManual } = {}) {
+        const table = document.querySelector('.puzzle-table-wrapper')
+        const scroll = table && [table.scrollLeft, table.scrollTop]
+        rows ??= table && reset !== puzzleListStorageKey ? readPuzzleEditorRows() : managedPuzzles
+        const drafts = [...document.querySelectorAll('.config-screen [id][data-edited]')]
+          .filter(({ id }) => !(clearManual && id.startsWith('custom-')) &&
+            !(reset === customPuzzleStorageKey && id.startsWith('edit-')))
+
+        document.body.className = ''
+        ensurePlayerState()
+        const customList = customPuzzles.length
+          ? customPuzzles.map(renderCustomPuzzleEditor).join('')
+          : '<p>Henüz özel soru yok.</p>'
+        app.innerHTML = `
+          <section class="config-screen">
+            <section class="panel">
+              <p class="eyebrow">Host Kurulum</p>
+              <h1>Oyunu Ayarla</h1>
+              ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
+              ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
+              <div class="config-grid">
+                <label>
+                  Konu
+                  <select id="topic-select">
+                    <option value="mixed" ${settings.topic === 'mixed' ? 'selected' : ''}>Karma</option>
+                    <option value="football" ${settings.topic === 'football' ? 'selected' : ''}>Futbol</option>
+                    <option value="culture" ${settings.topic === 'culture' ? 'selected' : ''}>Genel Kültür</option>
+                  </select>
+                </label>
+                <label>
+                  Yarışmacı Sayısı
+                  <select id="player-count-select">
+                    <option value="1" ${settings.playerCount === 1 ? 'selected' : ''}>1</option>
+                    <option value="2" ${settings.playerCount === 2 ? 'selected' : ''}>2</option>
+                    <option value="3" ${settings.playerCount === 3 ? 'selected' : ''}>3</option>
+                    <option value="4" ${settings.playerCount === 4 ? 'selected' : ''}>4</option>
+                  </select>
+                  <span>Yarışmacı sayısı 1 ile 4 arasında olabilir.</span>
+                </label>
+              </div>
+              <button class="primary" onclick="applyConfig()">Oyunu Aç</button>
+            </section>
+            <section class="panel">
+              ${renderContentSummary()}
+              ${renderGameRulesInfo()}
+              ${renderScoringRulesInfo()}
+              ${renderWheelSegmentsInfo()}
+            </section>
+            ${renderManagedPuzzleEditor(rows)}
+            <section class="panel">
+              <p class="eyebrow">Kendi Sorularını Yükle</p>
+              <h2>Manuel Soru Ekle</h2>
+              ${customPuzzleNotice ? `<p>${escapeHtml(customPuzzleNotice)}</p>` : ''}
+              <div class="config-grid">
+                <label>
+                  Cevap
+                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–70 harf)" />
+                </label>
+                <label>
+                  Kategori
+                  <input id="custom-category" maxlength="40" placeholder="Özel Soru" />
+                </label>
+                <label>
+                  İpucu / Başlık
+                  <input id="custom-title" maxlength="80" placeholder="İpucu veya başlık" />
+                </label>
+                <label>
+                  Konuşmacı / Kaynak
+                  <input id="custom-speaker" maxlength="60" placeholder="Host" />
+                </label>
+                <label>
+                  Zorluk
+                  <select id="custom-difficulty">
+                    <option value="easy">easy</option>
+                    <option value="medium" selected>medium</option>
+                    <option value="hard">hard</option>
+                  </select>
+                </label>
+                <label>
+                  Aktif
+                  <input id="custom-enabled" type="checkbox" checked />
+                </label>
+              </div>
+              <button class="primary" onclick="addManualCustomPuzzle()">Soru Ekle</button>
+            </section>
+            <section class="panel">
+              <h2>CSV Import</h2>
+              <p>Kendi sorularınızı CSV dosyasıyla yükleyebilirsiniz.</p>
+              <p>CSV yükleme mevcut özel soru havuzunu tamamen değiştirir.</p>
+              <p>CSV kolonları: answer, category, title, speaker, difficulty. Türkçe: cevap, kategori, başlık, ipucu, konuşmacı, zorluk.</p>
+              <p>Excel kullanıyorsanız dosyanızı CSV olarak kaydedip yükleyin.</p>
+              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka cihazda kullanmak için özel soru havuzunu dışa aktarın.</p>
+              <input id="custom-csv-file" type="file" accept=".csv,text/csv" />
+              <button class="primary" onclick="importCustomCsvFile()">CSV Yükle</button>
+              ${customPuzzleImportSummary ? `<p>${escapeHtml(customPuzzleImportSummary)}</p>` : ''}
+              ${customPuzzleImportErrors.length ? `<p>${customPuzzleImportErrors.slice(0, 5).map(escapeHtml).join('<br>')}</p>` : ''}
+            </section>
+            <section class="panel">
+              <h2>Havuz Ayarları</h2>
+              <label>
+                <input id="include-built-in" type="checkbox" ${customPuzzleSettings.includeBuiltInPuzzles ? 'checked' : ''} />
+                Hazır Havuzu Kullan
+              </label>
+              <label>
+                <input id="include-custom" type="checkbox" ${customPuzzleSettings.includeCustomPuzzles ? 'checked' : ''} />
+                Özel Havuzu Kullan
+              </label>
+              <button class="primary" onclick="updatePuzzlePoolSettings()">Havuz Ayarlarını Kaydet</button>
+            </section>
+            <section class="panel">
+              <h2>Özel Soru Havuzu</h2>
+              ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
+              ${customPuzzleNotice ? `<p role="status">${escapeHtml(customPuzzleNotice)}</p>` : ''}
+              <div class="round-log-list">${customList}</div>
+              <div class="name-actions">
+                <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Tüm Özel Soruları Temizle</button>
+                <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Özel Soruları Dışa Aktar</button>
+              </div>
+            </section>
+            <section class="panel">
+              <h2>Yayın ekranı</h2>
+              <p>Yarışmacılara ayrı sayfa yok. Host tek oyun ekranını paylaşır; yayın düzeni OBS tarafında yapılır.</p>
+            </section>
+          </section>
+        `
+        for (const draft of drafts) {
+          const field = document.getElementById(draft.id)
+          if (!field) continue
+          if (field.type === 'checkbox') field.checked = draft.checked
+          else field.value = draft.value
+          field.dataset.edited = ''
+        }
+        if (table && reset !== puzzleListStorageKey) {
+          document.querySelector('.puzzle-table-wrapper').scrollTo(...scroll)
+        }
+      }
+
+      app.addEventListener('input', ({ target }) => {
+        if (target.id && target.type !== 'file' && target.closest('.config-screen')) target.dataset.edited = ''
+      })
+
+      function applyConfig() {
+        if (isSpinning()) return
+        if (scores.some(({ round, total }) => round || total) &&
+          !confirm('Yeni oyun tüm puanları sıfırlar. Devam edilsin mi? Mevcut tura dönmek için üstteki Oyun bağlantısını kullanın.')) return
+        stopWheelSpin()
+        const rawPlayerCount = document.querySelector('#player-count-select').value
+        const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
+        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
+        settings = {
+          topic: document.querySelector('#topic-select').value,
+          playerCount: normalizedPlayerCount,
+        }
+        scores = createScoreState()
+        activeRoundPuzzle = null
+        puzzleIndex = 0
+        guessed = []
+        wrongLetters = []
+        wheel = 'Hazır'
+        currentSegment = null
+        wheelState = 'idle'
+        pendingSpinResult = null
+        displayedSpinResult = null
+        roundLogEvents = []
+        puzzleHistory = []
+        puzzleSolved = false
+        eventMessage = 'Oyun hazır.'
+        addRoundLogEvent({
+          id: `puzzle-start-${Date.now()}`,
+          type: 'host_action',
+          message: 'Yeni bulmaca başladı.',
+        })
+        activePlayer = 0
+        startingPlayer = 0
+        awaitingLetter = false
+        clearTimer()
+        timerRemaining = 30
+        showGameView()
+      }
+
+      function spin() {
+        if (isSpinning()) {
+          return
+        }
+        if (isRoundComplete()) {
+          prepareNextPuzzle()
+          return
+        }
+        if (awaitingLetter) {
+          eventMessage = 'Önce harf seçilmeli.'
+          route()
+          return
+        }
+        const index = Math.floor(Math.random() * wheelSegments.length)
+        const segment = wheelSegments[index]
+        const spinId = activeSpinId + 1
+        const finalRotationDegrees = calculateFinalRotationDegrees(rotation, index, wheelSegments.length)
+        const spinDurationMs = createSpinDurationMs()
+        activeSpinId = spinId
+        pendingSpinResult = {
+          spinId,
+          segmentId: segment.id || `segment-${index}`,
+          segmentIndex: index,
+          segmentLabel: segment.label,
+          segmentValue: segment.value,
+          finalRotationDegrees,
+          spinDurationMs,
+          segment,
+          playerIndex: activePlayer,
+          playerName: contestants[activePlayer],
+        }
+        displayedSpinResult = null
+        currentSegment = null
+        wheel = 'Dönüyor...'
+        spinStart = rotation
+        spinEnd = finalRotationDegrees
+        rotation = spinEnd
+        wheelState = 'spinning'
+        eventMessage = `${contestants[activePlayer]} çarkı çeviriyor...`
+        // A hidden browser source may skip the CSS animationend event.
+        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
+        playWheelSpin(pendingSpinResult)
+        route()
+      }
+
+      function completeSpin(completedSpinId) {
+        if (completedSpinId !== activeSpinId || !pendingSpinResult) return
+        stopWheelSpin()
+        const visualSegmentIndex = getSegmentIndexAtPointer(pendingSpinResult.finalRotationDegrees, wheelSegments.length)
+        if (visualSegmentIndex !== pendingSpinResult.segmentIndex) {
+          console.warn('Wheel alignment mismatch', { visualSegmentIndex, spin: pendingSpinResult })
+          return
+        }
+        playWheelStop()
+
+        displayedSpinResult = pendingSpinResult
+        pendingSpinResult = null
+        wheelState = 'settled'
+        currentSegment = displayedSpinResult.segment
+        wheel = displayedSpinResult.segmentLabel
+        playSegmentResultSound(currentSegment, displayedSpinResult.spinId)
+        eventMessage = `${displayedSpinResult.playerName} çarkı çevirdi: ${displayedSpinResult.segmentLabel}`
+        addRoundLogEvent({
+          id: `spin-${displayedSpinResult.spinId}`,
+          type: 'spin',
+          playerName: displayedSpinResult.playerName,
+          wheelValue: displayedSpinResult.segmentValue,
+          message: `${displayedSpinResult.playerName} çarkı çevirdi ve ${displayedSpinResult.segmentLabel} geldi.`,
+        })
+        applySettledSpinResult(currentSegment)
+        route()
+      }
+
+      function applySettledSpinResult(segment) {
+        const playerName = contestants[activePlayer]
+        if (segment.kind === 'bankrupt') {
+          const erasedPoints = scores[activePlayer].round
+          scores[activePlayer].round = 0
+          advanceTurnAfterSpin()
+          addRoundLogEvent({
+            id: `bankrupt-${displayedSpinResult.spinId}`,
+            type: 'bankrupt',
+            playerName,
+            pointsChange: -erasedPoints,
+            message: `${playerName} İFLAS etti. ${formatPoints(erasedPoints)} tur puanı silindi. Toplam puanı korunuyor. Sıra ${contestants[activePlayer]}'e geçti.`,
+          })
+          return
+        }
+        if (segment.kind === 'pass') {
+          advanceTurnAfterSpin()
+          addRoundLogEvent({
+            id: `pass-${displayedSpinResult.spinId}`,
+            type: 'pass',
+            playerName,
+            message: `${playerName} PAS geçti. Sıra ${contestants[activePlayer]}'e geçti.`,
+          })
+          return
+        }
+        if (segment.kind === 'steal') {
+          stealFromLeader()
+          return
+        }
+        if (segment.kind === 'double') {
+          addRoundLogEvent({
+            id: `double-${displayedSpinResult.spinId}`,
+            type: 'double',
+            playerName,
+            message: `${playerName}, 2X hakkı kazandı. Bir sonraki doğru sessiz harf puanı iki kat olacak.`,
+          })
+        }
+        if (segment.kind === 'free') {
+          addRoundLogEvent({
+            id: `free-${displayedSpinResult.spinId}`,
+            type: 'free_letter',
+            playerName,
+            message: `${playerName} SERBEST HARF hakkı kazandı. Bir harfi ücretsiz seçebilir.`,
+          })
+        }
+        if (segment.kind === 'again') {
+          addRoundLogEvent({
+            id: `again-${displayedSpinResult.spinId}`,
+            type: 'spin_again',
+            playerName,
+            message: `${playerName} TEKRAR ÇEVİR hakkı kazandı. Sıra değişmeden yeniden çark çevirecek.`,
+          })
+          return
+        }
+
+        awaitingLetter = true
+        startTimer(30)
+      }
+
+      function advanceTurnAfterSpin() {
+        clearTimer()
+        activePlayer = getNextPlayerIndex(activePlayer)
+        awaitingLetter = false
+        timerRemaining = 30
+      }
+
+      function guess(letter) {
+        if (isGameActionLocked()) return
+        if (!awaitingLetter) {
+          eventMessage = 'Önce çark çevrilmeli.'
+          route()
+          return
+        }
+        if (guessed.includes(letter) || wrongLetters.includes(letter)) {
+          eventMessage = 'Bu harf daha önce seçildi.'
+          addRoundLogEvent({
+            id: `duplicate-${letter}-${Date.now()}`,
+            type: 'letter_duplicate',
+            letter,
+            message: `"${letter}" harfi daha önce seçilmişti. Puan kazanılmadı.`,
+          })
+          route()
+          return
+        }
+        const vowel = isVowel(letter)
+        const freeLetter = currentSegment?.kind === 'free'
+        const playerName = contestants[activePlayer]
+        const wheelValue = currentSegment?.value || 0
+        if (vowel && !freeLetter) {
+          if (scores[activePlayer].round < 200) {
+            eventMessage = 'Yetersiz tur puanı.'
+            addRoundLogEvent({
+              id: `vowel-denied-${letter}-${Date.now()}`,
+              type: 'vowel_wrong',
+              playerName,
+              letter,
+              message: `${playerName}, "${letter}" harfini almak istedi ancak 200 tur puanı yok.`,
+            })
+            route()
+            return
+          }
+          scores[activePlayer].round -= 200
+        }
+        const occurrenceCount = countOccurrences(currentPuzzle().answer, letter)
+        if (occurrenceCount > 0) {
+          if (!guessed.includes(letter)) guessed.push(letter)
+          const earnsPoints = !vowel && currentSegment && ['points', 'double'].includes(currentSegment.kind)
+          const multiplier = currentSegment?.kind === 'double' ? 2 : 1
+          const gained = earnsPoints ? currentSegment.value * occurrenceCount * multiplier : 0
+          scores[activePlayer].round += gained
+          eventMessage = gained > 0 ? `${contestants[activePlayer]} +${gained} puan aldı.` : `${contestants[activePlayer]} doğru harf söyledi.`
+          playCorrectLetter(`correct-letter-${playerName}-${letter}-${Date.now()}`)
+          if (gained > 0) playScoreWin(`score-win-${playerName}-${letter}-${Date.now()}`)
+          addRoundLogEvent({
+            id: `letter-${letter}-${Date.now()}`,
+            type: vowel ? 'vowel_correct' : 'letter_correct',
+            playerName,
+            letter,
+            occurrences: occurrenceCount,
+            wheelValue,
+            pointsChange: vowel && !freeLetter ? -200 : gained,
+            roundScore: scores[activePlayer].round,
+            message: vowel
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra ${playerName}'de kaldı.`
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 || multiplier > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount}${multiplier > 1 ? ' x 2' : ''} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
+          })
+          awaitingLetter = false
+          clearTimer()
+          finalizePuzzleIfSolved(playerName)
+        } else {
+          if (!wrongLetters.includes(letter)) wrongLetters.push(letter)
+          eventMessage = 'Bu harf yok. Sıra değişti.'
+          awaitingLetter = false
+          clearTimer()
+          nextTurn(false)
+          playWrongLetter(`wrong-letter-${playerName}-${letter}-${Date.now()}`)
+          addRoundLogEvent({
+            id: `wrong-letter-${letter}-${Date.now()}`,
+            type: vowel ? 'vowel_wrong' : 'letter_wrong',
+            playerName,
+            letter,
+            pointsChange: vowel && !freeLetter ? -200 : 0,
+            message: vowel
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`,
+          })
+        }
+        route()
+      }
+
+      function finalizePuzzleIfSolved(playerName) {
+        if (puzzleSolved || !isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) return
+        puzzleSolved = true
+        stopWheelSpin()
+        clearTimer()
+        guessed = guessableLetters(currentPuzzle().answer)
+        const bankedPoints = scores[activePlayer].round
+        const totalGain = bankedPoints + 500
+        scores[activePlayer].total += totalGain
+        resetActiveRoundScores()
+        awaitingLetter = false
+        currentSegment = null
+        wheel = 'Hazır'
+        wheelState = 'idle'
+        pendingSpinResult = null
+        displayedSpinResult = null
+        timerRemaining = 30
+        eventMessage = `${contestants[activePlayer]} turu kazandı.`
+        playRoundWin(`round-win-auto-${currentPuzzle().id || Date.now()}`)
+        addRoundLogEvent({
+          id: `auto-solve-${currentPuzzle().id || Date.now()}`,
+          type: 'solve_correct',
+          playerName,
+          answer: currentPuzzle().answer,
+          pointsChange: totalGain,
+          totalScore: scores[activePlayer].total,
+          message: `${playerName} son harfi açtı. Doğru cevap: "${currentPuzzle().answer}". Söz sahibi: ${currentPuzzle().speaker}. Kategori: ${currentPuzzle().category}. ${currentPuzzle().context || ''}`,
+        })
+      }
+
+      function nextTurn(shouldRender = true) {
+        if (isGameActionLocked()) return
+        stopWheelSpin()
+        clearTimer()
+        activePlayer = getNextPlayerIndex(activePlayer)
+        awaitingLetter = false
+        wheel = 'Hazır'
+        currentSegment = null
+        wheelState = 'idle'
+        pendingSpinResult = null
+        displayedSpinResult = null
+        timerRemaining = 30
+        eventMessage = `Sıra ${contestants[activePlayer]}.`
+        if (shouldRender) route()
+      }
+
+      function passTurn() {
+        if (isGameActionLocked()) return
+        const previousPlayer = contestants[activePlayer]
+        nextTurn(false)
+        addRoundLogEvent({
+          id: `host-turn-${Date.now()}`,
+          type: 'host_action',
+          playerName: contestants[activePlayer],
+          message: `Host sırayı ${previousPlayer}'den ${contestants[activePlayer]}'e verdi.`,
+        })
+        route()
+      }
+
+      function revealLetter() {
+        if (isGameActionLocked()) return
+        const remaining = guessableLetters(currentPuzzle().answer).filter((char) => !guessed.includes(char))
+        if (!remaining.length) {
+          eventMessage = 'Tüm harfler açık.'
+          route()
+          return
+        }
+        const revealedLetter = remaining[Math.floor(Math.random() * remaining.length)]
+        guessed.push(revealedLetter)
+        eventMessage = 'Harf açıldı.'
+        playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+        addRoundLogEvent({
+          id: `host-reveal-${revealedLetter}-${Date.now()}`,
+          type: 'host_action',
+          letter: revealedLetter,
+          message: `Host "${revealedLetter}" harfini açtı.`,
+        })
+        finalizePuzzleIfSolved(contestants[activePlayer])
+        route()
+      }
+
+      function handleSolveInputKey(event) {
+        if (event.isComposing || event.key !== 'Enter') return
+        event.preventDefault()
+        if (event.currentTarget.id !== 'solve-input') return
+        if (!event.currentTarget.value.trim()) return
+        solve()
+      }
+
+      function solve() {
+        if (isGameActionLocked()) return
+        const input = document.querySelector('#solve-input')
+        if (!input?.value.trim()) return
+        const value = normalizeTurkishText(input.value)
+        if (!value) return
+        const playerName = contestants[activePlayer]
+        if (value === normalizeTurkishText(currentPuzzle().answer)) {
+          clearTimer()
+          guessed = guessableLetters(currentPuzzle().answer)
+          puzzleSolved = true
+          stopWheelSpin()
+          const bankedPoints = scores[activePlayer].round
+          const totalGain = bankedPoints + 500
+          scores[activePlayer].total += scores[activePlayer].round + 500
+          resetActiveRoundScores()
+          awaitingLetter = false
+          currentSegment = null
+          wheel = 'Hazır'
+          wheelState = 'idle'
+          pendingSpinResult = null
+          displayedSpinResult = null
+          timerRemaining = 30
+          eventMessage = `${contestants[activePlayer]} turu kazandı.`
+          const solveCorrectId = `solve-correct-${Date.now()}`
+          playRoundWin(`round-win-${solveCorrectId}`)
+          addRoundLogEvent({
+            id: solveCorrectId,
+            type: 'solve_correct',
+            playerName,
+            answer: currentPuzzle().answer,
+            pointsChange: totalGain,
+            totalScore: scores[activePlayer].total,
+            message: `${playerName} cevabı doğru bildi. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı bankalandı. 500 çözüm bonusu eklendi. ${playerName} toplam ${formatPoints(totalGain)} puan kazandı.`,
+          })
+        } else {
+          const previousRoundScore = scores[activePlayer].round
+          scores[activePlayer].round = Math.max(0, scores[activePlayer].round - 250)
+          const nextRoundScore = scores[activePlayer].round
+          awaitingLetter = false
+          clearTimer()
+          eventMessage = 'Yanlış cevap.'
+          const solveWrongId = `solve-wrong-${Date.now()}`
+          playWrongAnswer(`wrong-answer-${solveWrongId}`)
+          nextTurn(false)
+          addRoundLogEvent({
+            id: solveWrongId,
+            type: 'solve_wrong',
+            playerName,
+            pointsBefore: previousRoundScore,
+            pointsAfter: nextRoundScore,
+            pointsChange: -Math.min(250, previousRoundScore),
+            message: `${playerName}'in cevabı yanlış. ${formatPoints(Math.min(250, previousRoundScore))} tur puanı düşüldü. Sıra ${contestants[activePlayer]}'e geçti.`,
+          })
+        }
+        route()
+      }
+
+      function nextPuzzle() {
+        if (isSpinning()) return
+        prepareNextPuzzle()
+      }
+
+      function prepareNextPuzzle() {
+        stopWheelSpin()
+        const previousPuzzle = currentPuzzle()
+        activeRoundPuzzle = null
+        if (previousPuzzle) puzzleHistory.push(previousPuzzle)
+        puzzleIndex = selectNextPuzzleIndex()
+        guessed = []
+        wrongLetters = []
+        wheel = 'Hazır'
+        currentSegment = null
+        wheelState = 'idle'
+        pendingSpinResult = null
+        displayedSpinResult = null
+        puzzleSolved = false
+        roundLogEvents = []
+        const nextPuzzleItem = currentPuzzle()
+        startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
+        activePlayer = startingPlayer
+        eventMessage = nextPuzzleItem && ['proverb', 'anonymous_saying', 'idiom'].includes(nextPuzzleItem.contentType)
+          ? `Yeni bir klasik Türk sözü başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
+          : `Yeni bir doğrulanmış modern söz başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
+        addRoundLogEvent({
+          id: `puzzle-start-${Date.now()}`,
+          type: 'host_action',
+          message: `Yeni bulmaca başladı. Sıradaki başlangıç oyuncusu ${contestants[activePlayer]}.`,
+        })
+        resetActiveRoundScores()
+        awaitingLetter = false
+        clearTimer()
+        timerRemaining = 30
+        route()
+      }
+
+      function startTimer(seconds) {
+        clearTimer()
+        timerRemaining = seconds
+        window.turnTimer = window.setInterval(() => {
+          if (isGameActionLocked()) {
+            clearTimer()
+            return
+          }
+          timerRemaining -= 1
+          if (timerRemaining <= 0) {
+            const expiredPlayer = contestants[activePlayer]
+            clearTimer()
+            awaitingLetter = false
+            eventMessage = 'Süre bitti. Sıra değişti.'
+            playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
+            nextTurn(false)
+            addRoundLogEvent({
+              id: `timeout-${Date.now()}`,
+              type: 'timeout',
+              playerName: expiredPlayer,
+              message: `${expiredPlayer}'ün süresi doldu. Sıra ${contestants[activePlayer]}'e geçti.`,
+            })
+            route()
+            return
+          }
+          if (timerRemaining <= 5) playTimerTick(`timer-warning-${contestants[activePlayer]}-${timerRemaining}-${Date.now()}`)
+          const timers = document.querySelectorAll('.timer')
+          timers.forEach((timer) => {
+            timer.textContent = String(timerRemaining)
+            timer.className = `timer ${timerClass()}`
+          })
+          document.querySelectorAll('.timer-progress span').forEach((bar) => {
+            bar.style.setProperty('--timer-progress', String(Math.max(0, Math.min(1, timerRemaining / 30))))
+          })
+        }, 1000)
+      }
+
+      function clearTimer() {
+        window.clearInterval(window.turnTimer)
+      }
+
+      function isVowel(letter) {
+        return 'AEIİOÖUÜ'.includes(normalizeTurkish(letter))
+      }
+
+      function countOccurrences(answer, letter) {
+        const target = normalizeTurkish(letter)
+        return [...normalizeTurkish(answer)].filter((char) => isGuessableLetter(char) && char === target).length
+      }
+
+      function stealFromLeader() {
+        const playerCount = activePlayerCount()
+        const rivals = scores
+          .slice(0, playerCount)
+          .map((score, index) => ({ score, index }))
+          .filter((player) => player.index !== activePlayer)
+          .sort((a, b) => b.score.round - a.score.round)
+        const target = rivals[0]
+        if (!target || target.score.round <= 0) {
+          awaitingLetter = false
+          if (displayedSpinResult) displayedSpinResult.needsRespin = true
+          addRoundLogEvent({
+            id: `steal-empty-${displayedSpinResult?.spinId || Date.now()}`,
+            type: 'steal_points',
+            playerName: contestants[activePlayer],
+            message: playerCount === 1
+              ? `Rakip olmadığı için alınabilecek tur puanı yok. ${contestants[activePlayer]} tekrar çark çevirecek.`
+              : `Rakiplerde alınabilecek puan bulunamadı. ${contestants[activePlayer]} tekrar çark çevirecek.`,
+          })
+          return
+        }
+        const amount = Math.min(250, target.score.round)
+        const targetName = contestants[target.index]
+        const activeRoundBefore = scores[activePlayer].round
+        const targetRoundBefore = target.score.round
+        target.score.round -= amount
+        scores[activePlayer].round += amount
+        addRoundLogEvent({
+          id: `steal-${displayedSpinResult?.spinId || Date.now()}`,
+          type: 'steal_points',
+          playerName: contestants[activePlayer],
+          targetPlayerName: targetName,
+          pointsChange: amount,
+          roundScore: scores[activePlayer].round,
+          totalScore: displayedTotalScore(scores[activePlayer]),
+          message: `${contestants[activePlayer]}, ${targetName}'den ${formatPoints(amount)} tur puanı aldı. ${contestants[activePlayer]} tur puanı: ${formatPoints(activeRoundBefore)} -> ${formatPoints(scores[activePlayer].round)}. ${targetName} tur puanı: ${formatPoints(targetRoundBefore)} -> ${formatPoints(target.score.round)}.`,
+        })
+      }
+
+      function goToConfig() {
+        if (isSpinning()) return
+        showSetupView()
+      }
+
+      function updateHashForView(view) {
+        const nextHash = view === 'setup' ? '#setup' : '#game'
+        if (location.hash !== nextHash) {
+          location.hash = nextHash
+        }
+      }
+
+      function showGameView() {
+        updateHashForView('game')
+        route()
+      }
+
+      function showSetupView() {
+        if (isSpinning()) return
+        updateHashForView('setup')
+        route()
+      }
+
+      function handleNavClick(event) {
+        event.preventDefault()
+        const view = event.currentTarget.dataset.view
+        if (view === 'setup') {
+          showSetupView()
+          return
+        }
+        showGameView()
+      }
+
+      function route() {
+        const setup = location.hash === '#setup'
+        if (setup && isSpinning()) {
+          updateHashForView('game')
+          return
+        }
+        if (setup && currentView === 'game') {
+          clearTimer()
+          // Pool edits in setup must not change the answer under an active turn.
+          if (awaitingLetter || guessed.length || wrongLetters.length || puzzleSolved || scores.some((score) => score.round)) {
+            activeRoundPuzzle = currentPuzzle()
+          }
+        }
+        if (!setup && currentView === 'setup' && awaitingLetter) startTimer(timerRemaining)
+        currentView = setup ? 'setup' : 'game'
+        if (setup) return renderConfig()
+        renderGame()
+      }
+
+      document.querySelectorAll('[data-view]').forEach((link) => {
+        link.addEventListener('click', handleNavClick)
+      })
+      window.addEventListener('hashchange', () => {
+        if ((location.hash === '#setup') !== (currentView === 'setup')) route()
+      })
+      route()
+    </script>
+  </body>
+</html>
