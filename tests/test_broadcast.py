@@ -459,6 +459,78 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".round-score")).to_have_text("0")
         expect(self.loc(".score-value")).to_have_text("500")
 
+    def test_fullscreen_button_preserves_timer_score_sound_and_spin(self):
+        self.custom_game("Kek ve çay")
+        self.spin(2)
+        self.click("K")
+        self.spin(0)
+        self.page.wait_for_function("timerRemaining < 30")
+        self.page.evaluate("() => { window.previousClock = turnTimer; window.previousAudio = audioContext }")
+        self.click("Tam ekran")
+        leave = self.page.get_by_role("button", name="Tam ekrandan çık", exact=True)
+        expect(leave).to_be_visible()
+        self.assertTrue(self.page.evaluate("""!!document.fullscreenElement && awaitingLetter &&
+            previousClock===turnTimer && previousAudio===audioContext && audioContext.state==='running'"""))
+        expect(self.loc(".score-value").first).to_have_text("400")
+        self.page.keyboard.press("Escape")
+        expect(self.page.get_by_role("button", name="Tam ekran", exact=True)).to_be_visible()
+        self.assertTrue(self.page.evaluate("previousClock===turnTimer"))
+        self.click("E")
+        expect(self.loc(".score-value").first).to_have_text("200")
+        self.click("Tam ekran")
+        expect(leave).to_be_visible()
+        self.click("Çarkı Çevir")
+        expect(self.loc(".spin-overlay")).to_be_visible()
+        expect(self.loc(".spin-overlay [data-fullscreen]")).to_have_count(0)
+        self.assertTrue(self.page.evaluate("!!document.fullscreenElement"))
+        self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
+        expect(self.loc(".spin-overlay")).to_have_count(0)
+        leave.click()
+        self.page.wait_for_function("!document.fullscreenElement")
+        self.assertEqual(self.page.evaluate("activeSpinId"),3)
+
+    def test_touch_tablet_fullscreen_both_orientations(self):
+        tablet = self.browser.new_page(viewport={"width":1280,"height":800},has_touch=True,is_mobile=True)
+        self.addCleanup(tablet.context.close)
+        tablet.on("pageerror",lambda e:self.errors.append(str(e)))
+        if self.base.startswith("http://127.0.0.1"):
+            tablet.route("https://**/*",lambda r:r.fulfill(content_type="text/css",body=""))
+        tablet.goto(self.base)
+        enter = tablet.get_by_role("button",name="Tam ekran",exact=True)
+        leave = tablet.get_by_role("button",name="Tam ekrandan çık",exact=True)
+        expect(enter).to_be_visible()
+        enter.tap()
+        expect(leave).to_be_visible()
+        for width,height in [(1280,800), (800,1280), (1024,768), (768,1024), (360,780), (390,844)]:
+            tablet.set_viewport_size({"width":width,"height":height})
+            self.assertTrue(tablet.evaluate("""() => {
+                const btn=document.querySelector('[data-fullscreen]').getBoundingClientRect()
+                return !!document.fullscreenElement && btn.x>=0 && btn.right<=innerWidth &&
+                    btn.height>=40 && document.documentElement.scrollWidth===innerWidth &&
+                    document.querySelector('nav').scrollWidth<=innerWidth
+            }"""),width)
+            if width >= 768:
+                self.assertLessEqual(tablet.locator(".score-dock").evaluate(
+                    "el => el.getBoundingClientRect().bottom"), height)
+        leave.tap()
+        expect(enter).to_be_visible()
+        self.assertFalse(tablet.evaluate("!!document.fullscreenElement"))
+
+    def test_fullscreen_unavailable_and_denied_do_not_reset(self):
+        self.click("Harf Aç")
+        self.page.evaluate("""() => {
+            Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true})
+        }""")
+        self.click("Tam ekran")
+        expect(self.loc("#fullscreen-status")).to_contain_text("desteklenmiyor")
+        self.page.evaluate("""() => {
+            delete document.fullscreenEnabled
+            document.documentElement.requestFullscreen = () => Promise.reject(new Error("blocked"))
+        }""")
+        self.click("Tam ekran")
+        expect(self.loc("#fullscreen-status")).to_contain_text("Tam ekran açılamadı")
+        self.assertTrue(self.page.evaluate("guessed.length===1 && !document.fullscreenElement"))
+
     def test_fullscreen_and_all_default_puzzles_fit_obs(self):
         self.page.evaluate("() => document.documentElement.requestFullscreen()")
         self.assertTrue(self.page.evaluate("!!document.fullscreenElement"))

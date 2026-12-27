@@ -173,6 +173,8 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Ay
 
 Üst çubuktan efekt düzeyini ayarla veya sesi kapat. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
 
+Tablette bağlantıyı Chrome'da doğrudan aç. Üstte **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
+
 ## OBS Browser Source
 
 Local yayın testi:

@@ -15,6 +15,7 @@
         <a href="#setup" data-view="setup">Kurulum</a>
       </div>
     </nav>
+    <div id="fullscreen-status" role="status" aria-live="polite"></div>
     <main id="app"></main>
     <script>
       const app = document.getElementById('app')
@@ -1234,8 +1235,48 @@
           ${compact ? '' : `
             <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
               aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
-            <output data-sfx-level>%${soundSettings.level}</output>`}
+            <output data-sfx-level>%${soundSettings.level}</output>
+            <button type="button" data-fullscreen>
+              <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
+            </button>`}
         </div>`
+      }
+
+      // Stay in the same document so the wheel, audio and running clock survive.
+      function syncFullscreen() {
+        const button = document.querySelector('[data-fullscreen]')
+        const on = Boolean(document.fullscreenElement)
+        const text = on ? 'Tam ekrandan çık' : 'Tam ekran'
+        button.querySelector('[data-fullscreen-label]').textContent = text
+        button.setAttribute('aria-label', text)
+        button.setAttribute('aria-pressed', String(on))
+        button.title = text
+        document.querySelector('#fullscreen-status').textContent = ''
+      }
+
+      async function toggleFullscreen(event) {
+        const button = event.currentTarget
+        const message = document.querySelector('#fullscreen-status')
+        if (isSpinning() || button.disabled) return
+        if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen || !document.exitFullscreen) {
+          message.textContent = 'Bu görünümde tam ekran desteklenmiyor. Bağlantıyı doğrudan Chrome sekmesinde açın. Bilgisayarda F11 de kullanılabilir.'
+          return
+        }
+        const leave = Boolean(document.fullscreenElement)
+        button.disabled = true
+        try {
+          if (leave) await document.exitFullscreen()
+          else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+          syncFullscreen()
+        } catch {
+          syncFullscreen()
+          if (leave && !document.fullscreenElement) return
+          message.textContent = leave
+            ? 'Tam ekrandan çıkılamadı. Geri veya Esc tuşunu deneyin.'
+            : 'Tam ekran açılamadı. Chrome sekmesinde sayfayı doğrudan açın ve tam ekran iznini kontrol edin.'
+        } finally {
+          button.disabled = false
+        }
       }
 
       function saveSoundSettings() {
@@ -2618,6 +2659,16 @@
 
       restoreRound()
       document.querySelector('nav .brand').insertAdjacentHTML('afterend', soundControls())
+      document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
+      document.addEventListener('fullscreenchange', syncFullscreen)
+      // Desktop browsers may reserve Escape. Handle it when delivered to the page.
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented ||
+            !document.fullscreenElement || isSpinning()) return
+        event.preventDefault()
+        document.querySelector('[data-fullscreen]').click()
+      })
+      syncFullscreen()
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
       })
