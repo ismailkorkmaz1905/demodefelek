@@ -708,12 +708,108 @@ class Broadcast(unittest.TestCase):
             selector.select_option(option.get_attribute("value"))
             self.click("Dinle")
         self.assertEqual(self.page.evaluate("new Set(plays).size"), 15)
-        self.assertTrue(self.page.evaluate("plays.every(b=>b.duration<=.44)"))
+        self.assertTrue(self.page.evaluate("plays.every(b=>b.duration<=.44 || Object.values(recordedEffects).some(r=>r.buffer===b))"))
         expect(self.loc("#custom-answer")).to_have_value("Taslak korunsun")
         self.page.get_by_role("link", name="Oyun").click()
         expect(self.loc(".score-value").first).to_have_text("200")
         expect(self.loc(".tile.revealed")).to_have_count(2)
         self.assertEqual(self.page.evaluate("activeSpinId"), 1)
+
+    def watch_recordings(self):
+        self.page.evaluate("""() => {
+            window.played = []
+            const start = AudioBufferSourceNode.prototype.start
+            AudioBufferSourceNode.prototype.start = function(...args) {
+                const key = Object.keys(recordedEffects).find(k => recordedEffects[k].buffer === this.buffer)
+                played.push([key || 'fallback', activeCue.key, masterGain.gain.value])
+                return start.apply(this, args)
+            }
+        }""")
+
+    def test_recording_preview_pass_and_wheel_event_routing(self):
+        # Silent, in-memory fixtures for this isolated test only. Exercise the real
+        # decoder and player, regardless of whether the two MP3s ship with this build.
+        import io, runpy, wave
+        builder = runpy.run_path(str(ROOT / 'scripts/build_test_page.py'))
+        files = builder['RECORDINGS']
+        self.assertEqual(files, {'bankrupt': './iflas-1.mp3', 'pass': './pas_vUpGBiB.mp3'})
+        self.assertIn(f'const recordedEffects = loadRecordings({json.dumps(files)})', builder['build']())
+        for name, frames in [('iflas-1.mp3', 16000), ('pas_vUpGBiB.mp3', 8000)]:
+            fixture = io.BytesIO()
+            with wave.open(fixture, 'wb') as f:
+                f.setparams((1,2,8000,0,'NONE',''))
+                f.writeframes(bytes(frames * 2))
+            self.page.route("**/" + name, lambda r, request, data=fixture.getvalue():
+                            r.fulfill(content_type="audio/mpeg", body=data))
+        lengths = self.page.evaluate("""async files => {
+            Object.assign(recordedEffects, loadRecordings(files))
+            return Promise.all(['bankrupt','pass'].map(async key => {
+                const item = recordedEffects[key]
+                await item.ready
+                return item.buffer.duration
+            }))
+        }""", files)
+        self.assertEqual(lengths,[2,1])
+        self.verify_recordings()
+
+    def verify_recordings(self):
+        self.assertTrue(self.page.evaluate('audioContext === null'))
+        self.watch_recordings()
+        self.click("Ayarlar")
+        self.click("Dinle")
+        self.page.wait_for_function("audioContext?.state === 'running'")
+        self.click("Sesi kapat")
+        self.click("Dinle")
+        self.assertTrue(self.page.evaluate("played.length === 1 && !activeCue"))
+        self.click("Sesi aç")
+        self.loc("nav [data-sfx-volume]").fill("25")
+        self.loc("#preview-effect").select_option("pass")
+        self.click("Dinle")
+        self.page.keyboard.press("Escape")
+        for index in (4,6,16,20):
+            self.spin(index)
+            self.page.evaluate("playSegmentResultSound(displayedSpinResult.segment, activeSpinId)")
+        self.click("Pas")
+        self.assertEqual(self.page.evaluate("played.filter(p => p[1] !== 'ratchet').map(p => p.slice(0,2))"),
+                         [[k,k] for k in ['bankrupt','pass','bankrupt','pass','bankrupt','pass','pass']])
+        self.assertAlmostEqual(self.page.evaluate("played[0][2]"), .108, places=4)
+        self.assertAlmostEqual(self.page.evaluate("played.at(-1)[2]"), .06, places=4)
+
+    def test_missing_invalid_and_slow_recording_fallback(self):
+        self.watch_recordings()
+        self.click("Ayarlar")
+        self.page.evaluate("""async () => {
+            const orig = window.fetch
+            window.fetch = async url => new Response('invalid', {
+                status: url === 'missing' ? 404 : 200,
+                headers: {'Content-Type': url === 'html' ? 'text/html' : 'audio/mpeg'}
+            })
+            Object.assign(recordedEffects, loadRecordings({bankrupt:'missing',pass:'html',broken:'invalid'}))
+            await Promise.all(Object.values(recordedEffects).map(r=>r.ready))
+            window.fetch = orig
+        }""")
+        self.assertTrue(self.page.evaluate("Object.values(recordedEffects).every(r=>!r.buffer)"))
+        self.click("Dinle")
+        self.loc('#preview-effect').select_option('pass')
+        self.click("Dinle")
+        self.assertEqual(self.page.evaluate("played.map(p=>p.slice(0,2))"),
+                         [['fallback','bankrupt'],['fallback','pass']])
+        self.page.evaluate("""() => {
+            recordedEffects.bankrupt = {ready:new Promise(done => window.finishLoad = done)}
+            playBankrupt('pending')
+            playBankrupt('pending')
+        }""")
+        self.page.wait_for_timeout(850)
+        self.page.evaluate("""() => {
+            finishLoad()
+            recordedEffects.pass = {ready:new Promise(done => window.finishLoad = done)}
+            playPassSound('cancelled')
+        }""")
+        self.click('Sesi kapat')
+        self.click('Sesi aç')
+        self.page.evaluate("finishLoad()")
+        self.page.wait_for_timeout(100)
+        self.assertEqual(self.page.evaluate("played.map(p=>p[1])"), ['bankrupt','pass','bankrupt'])
 
     def test_gear_keyboard_outside_close_and_no_layout_shift(self):
         popup = self.loc("#host-controls")
@@ -934,6 +1030,8 @@ class Broadcast(unittest.TestCase):
     def test_recorded_effects_are_distinct_short_and_quiet(self):
         # Render the actual buffers, including envelope and master gain.
         stats = self.page.evaluate("""async () => {
+            // Benchmark the original studio effects, including both fallbacks.
+            for (const key of Object.keys(recordedEffects)) delete recordedEffects[key]
             const results = []
             for (const play of [playBankrupt, playPassSound, playDouble, playSpinAgain,
               playFreeLetter, playStealPoints, playSpinStop, playCorrectLetter, playScoreWin,

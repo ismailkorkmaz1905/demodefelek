@@ -75,7 +75,7 @@ https://ismailkorkmaz1905.github.io/demodefelek/test/
 
 Test ekranında üstte **Demodefelek · Test** yazar. Bu sayfa kayıtları `demodefelek.test.` önekiyle ayırır. Canlı oyundaki soruları ve oyuncu adlarını değiştirmez.
 
-Tek dosyalık test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut yalnızca `docs/test/index.html` dosyasını üretir. Test yayını için ayrı bir dalda sadece bu dosyayı içeren PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
+Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut yalnızca `docs/test/index.html` dosyasını üretir. İFLAS ve PAS için verilen `iflas-1.mp3` ile `pas_vUpGBiB.mp3` dosyalarını aynı klasörde tut. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
 
 ## Tarayıcı testleri
 

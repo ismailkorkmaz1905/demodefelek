@@ -1,13 +1,17 @@
-"""Build only the standalone GitHub Pages rehearsal page, with its own storage."""
+"""Build the isolated GitHub Pages rehearsal page, leaving deployed audio intact."""
+import json
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
+RECORDINGS = {"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"}
 
 
 def build():
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     css = (DOCS / "styles.css").read_text(encoding="utf-8")
     replacements = {
+        'const recordedEffects = loadRecordings({})':
+            f'const recordedEffects = loadRecordings({json.dumps(RECORDINGS)})',
         '<link rel="stylesheet" href="./styles.css">': '<style>\n' + css + '    </style>',
         '<title>Demodefelek</title>': '<title>Demodefelek · Test</title>\n    <meta name="robots" content="noindex" />',
         'data-view="game">Demodefelek</a>': 'data-view="game">Demodefelek · Test</a>',
