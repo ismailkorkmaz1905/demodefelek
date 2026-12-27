@@ -1,0 +1,489 @@
+"""Isolated browser regression tests for the static GitHub Pages output."""
+import json
+import os
+import shutil
+import threading
+import unittest
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+CUSTOM = "demodefelek.customPuzzles.v1"
+MANAGED = "demodefelek.puzzleList.v1"
+POOL = "demodefelek.customPuzzleSettings.v1"
+
+
+class StaticFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class Broadcast(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        handler = partial(StaticFiles, directory=str(ROOT / "docs"))
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}/"
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium")
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.page = self.browser.new_page(viewport={"width": 1920, "height": 1080})
+        self.addCleanup(self.page.context.close)
+        self.page.set_default_timeout(3500)
+        self.errors, self.dialogs = [], []
+        self.accept = True
+        self.page.on("dialog", self.dialog)
+        self.page.on("pageerror", lambda e: self.errors.append(str(e)))
+        self.page.on("console", lambda m: self.errors.append(m.text)
+                     if m.type in ("warning", "error") else None)
+        self.page.on("response", lambda r: self.errors.append(r.url) if r.status >= 400 else None)
+        self.page.on("requestfailed", lambda r: self.errors.append(r.url))
+        # No third-party traffic, including font downloads, during the test suite.
+        self.page.route("https://**/*", lambda r: r.fulfill(content_type="text/css", body=""))
+        self.page.goto(self.base)
+        self.loc = self.page.locator
+
+    def tearDown(self):
+        self.assertFalse(self.errors)
+
+    def dialog(self, dialog):
+        self.dialogs.append(dialog.message)
+        dialog.accept() if self.accept else dialog.dismiss()
+
+    def click(self, name):
+        self.page.get_by_role("button", name=name, exact=True).first.click()
+
+    def setup_view(self):
+        self.loc('nav [data-view="setup"]').click()
+        expect(self.loc("#custom-answer")).to_be_visible()
+
+    def saved(self, key=CUSTOM):
+        return self.page.evaluate("key => JSON.parse(localStorage.getItem(key))", key)
+
+    def add(self, answer):
+        self.loc("#custom-answer").fill(answer)
+        self.click("Soru Ekle")
+
+    def custom_game(self, answer, count=2):
+        self.setup_view()
+        self.loc("#player-count-select").select_option(str(count))
+        self.add(answer)
+        self.loc("#include-built-in").uncheck()
+        self.click("Havuz Ayarlarını Kaydet")
+        self.click("Oyunu Aç")
+        expect(self.loc(".player")).to_have_count(count)
+
+    def upload(self, text):
+        self.loc("#custom-csv-file").set_input_files({
+            "name": "sorular.csv", "mimeType": "text/csv", "buffer": text.encode()
+        })
+        self.click("CSV Yükle")
+
+    def solve(self, answer, enter=True):
+        self.loc("#solve-input").fill(answer)
+        if enter:
+            self.loc("#solve-input").press("Enter")
+        else:
+            self.click("Tahmin Et")
+
+    def spin(self, index, actual=False):
+        # Control the selected sector only. Use the real button, CSS event and scoring.
+        self.page.evaluate("""index => {
+            const random = Math.random
+            Math.random = () => { Math.random = random; return (index + 0.5) / 24 }
+        }""", index)
+        self.click("Çarkı Çevir")
+        expect(self.loc("#solve-input")).to_be_disabled()
+        expect(self.loc(".wheel-spin-action")).to_be_disabled()
+        if not actual:
+            self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
+        expect(self.loc(".wheel.is-spinning")).to_have_count(0, timeout=11500)
+
+    def test_published_files_match(self):
+        for name in ("index.html", "styles.css"):
+            self.assertEqual((ROOT / "static-demo" / name).read_bytes(), (ROOT / "docs" / name).read_bytes())
+        expect(self.loc(".player")).to_have_count(4)
+        expect(self.loc(".tile.revealed")).to_have_count(0)
+
+    def test_managed_drafts_add_invalid_save_edit_delete_and_reset(self):
+        self.setup_view()
+        fields = self.loc("[data-puzzle-answer]")
+        count = fields.count()
+        fields.first.fill("İş  çok,\nyol kısa!")
+        self.click("Yeni Cevap Ekle")
+        expect(fields.last).to_be_focused()
+        self.click("Cevapları Kaydet")
+        self.assertIsNone(self.saved(MANAGED))
+        expect(fields.first).to_have_value("İş çok, yol kısa!")
+        fields.last.fill("İŞ ÇOK YOL KISA")
+        self.click("Cevapları Kaydet")
+        self.assertIsNone(self.saved(MANAGED))
+        fields.last.fill("ş" * 71)
+        self.click("Cevapları Kaydet")
+        expect(fields.last).to_have_value("ş" * 71)
+        fields.last.fill("Deneme sözü")
+        self.loc("[data-puzzle-verified]").nth(2).uncheck()
+        self.click("Cevapları Kaydet")
+        self.assertFalse(self.saved(MANAGED)["puzzles"][2]["verified"])
+        self.page.reload()
+        expect(fields.last).to_have_value("Deneme sözü")
+        fields.first.fill("Başka taslak")
+        self.loc(".delete-button").last.click()
+        expect(fields).to_have_count(count)
+        expect(fields.first).to_have_value("Başka taslak")
+        self.assertEqual(self.saved(MANAGED)["puzzles"][0]["answer"], "İş çok, yol kısa!")
+        self.click("Son kaydı geri al")
+        expect(fields).to_have_count(count + 1)
+        self.loc(".delete-button").first.click()
+        self.page.reload()
+        expect(self.loc("[data-puzzle-enabled]").first).not_to_be_checked()
+        self.click("Varsayılan Cevaplara Dön")
+        self.assertIsNone(self.saved(MANAGED))
+        expect(fields).to_have_count(count)
+
+    def test_manual_validation_edit_toggle_reload_delete_and_undo(self):
+        self.setup_view()
+        for text in ["  ", "??!", "ı", "ç" * 71]:
+            self.add(text)
+            self.assertIsNone(self.saved())
+            expect(self.loc("#custom-answer")).to_have_value(text)
+        self.add("  ışık  için, gölge! ")
+        self.add("IŞIK İÇİN GÖLGE")
+        self.assertEqual(len(self.saved()), 1)
+        self.page.reload()
+        field = self.loc("[id^=edit-answer]")
+        expect(field).to_have_value("ışık için, gölge!")
+        field.fill("Ü" * 71)
+        self.click("Kaydet")
+        expect(field).to_have_value("Ü" * 71)
+        self.assertEqual(self.saved()[0]["answer"], "ışık için, gölge!")
+        field.fill("Söz gümüş, sükût altın!")
+        self.loc("[id^=edit-enabled]").uncheck()
+        self.click("Kaydet")
+        self.page.reload()
+        expect(field).to_have_value("Söz gümüş, sükût altın!")
+        self.assertFalse(self.saved()[0]["enabled"])
+        self.accept = False
+        self.loc(".round-log-item").get_by_text("Sil").click()
+        expect(field).to_have_count(1)
+        self.accept = True
+        self.loc(".round-log-item").get_by_text("Sil").click()
+        self.assertEqual(self.saved(), [])
+        self.click("Son kaydı geri al")
+        self.page.reload()
+        expect(field).to_have_count(1)
+
+    def test_csv_turkish_headers_quotes_duplicates_limits_and_export(self):
+        self.setup_view()
+        self.add("Eski soru")
+        self.upload('\ufeffCevap,Kategori,Başlık,Konuşmacı,Zorluk\r\n'
+                    '"İş, güç!",Atasözü,"Çift ""tırnak""",Özgür,hard\r\n'
+                    'iş güç\n!\n' + 'ş' * 71)
+        expect(self.loc("body")).to_contain_text("1 soru yüklendi. 1 tekrar atlandı. 1 geçersiz satır")
+        self.assertIn("mevcut özel soru havuzunu", self.dialogs[0])
+        self.page.reload()
+        data = self.saved()
+        self.assertEqual(len(data), 1)
+        self.assertEqual([data[0][k] for k in ["answer", "speaker", "sourceTitle", "difficulty"]],
+                         ["İş, güç!", "Özgür", 'Çift "tırnak"', "hard"])
+        with self.page.expect_download() as download:
+            self.click("Özel Soruları Dışa Aktar")
+        self.assertEqual(json.loads(download.value.path().read_text()), data)
+
+    def test_csv_bad_or_cancelled_does_not_wipe_previous_pool(self):
+        self.setup_view()
+        self.add("Önceki soru")
+        before = self.saved()
+        for data, expected in [("cevap\n!!!", "Geçerli soru bulunamadı"),
+                               ("title\nörnek", "cevap kolonu bulunamadı"),
+                               ('answer\n"eksik', "eklenecek satır bulunamadı")]:
+            self.upload(data)
+            expect(self.loc("body")).to_contain_text(expected)
+            self.assertEqual(self.saved(), before)
+        self.assertFalse(self.dialogs)
+        self.accept = False
+        self.upload("answer\nNew question")
+        expect(self.loc("body")).to_contain_text("iptal edildi")
+        self.assertEqual(self.saved(), before)
+        self.accept = True
+        self.upload("answer,category\nNew question,Test")
+        expect(self.loc("body")).to_contain_text("1 soru yüklendi")
+        self.click("Son kaydı geri al")
+        self.assertEqual(self.saved(), before)
+
+    def test_quota_error_keeps_draft_and_memory(self):
+        self.setup_view()
+        self.add("İlk kayıt")
+        self.page.evaluate("""() => { Storage.prototype.setItem = () => {
+            throw new DOMException("full", "QuotaExceededError")
+        }}""")
+        self.add("İkinci kayıt")
+        self.assertIn("Kaydedilemedi", self.dialogs[-1])
+        expect(self.loc("#custom-answer")).to_have_value("İkinci kayıt")
+        self.assertEqual(self.page.evaluate("customPuzzles.length"), 1)
+        self.assertEqual(len(self.saved()), 1)
+
+    def test_corrupt_record_is_not_overwritten(self):
+        self.page.evaluate("key => localStorage.setItem(key, '{')", CUSTOM)
+        self.page.reload()
+        self.setup_view()
+        expect(self.loc('[role=alert]')).to_be_visible()
+        self.add("Yeni kayıt")
+        self.assertIn("okunamadı", self.dialogs[-1])
+        self.assertEqual(self.page.evaluate("k => localStorage.getItem(k)", CUSTOM), "{")
+
+    def test_concurrent_tab_conflict_keeps_newer_data(self):
+        self.setup_view()
+        latest = [{"answer": "Farklı sekme"}]
+        self.page.evaluate("([key,val]) => localStorage.setItem(key, JSON.stringify(val))", [CUSTOM, latest])
+        self.add("Taslak söz")
+        self.assertIn("başka bir sekmede", self.dialogs[-1])
+        self.assertEqual(self.saved(), latest)
+
+    def test_empty_pool_and_recovery(self):
+        self.setup_view()
+        self.loc("#include-custom").uncheck()
+        self.loc("#include-built-in").uncheck()
+        self.click("Havuz Ayarlarını Kaydet")
+        self.assertIsNone(self.saved(POOL))
+        self.loc("#include-custom").check()
+        self.click("Havuz Ayarlarını Kaydet")
+        self.click("Oyunu Aç")
+        expect(self.loc("body")).to_contain_text("Oynanabilir soru bulunamadı")
+        self.click("Kurulum")
+        self.add("Yeni soru")
+        self.click("Oyunu Aç")
+        expect(self.loc(".tile")).to_have_count(8)
+
+    def test_answer_enter_nfc_turkish_case_punctuation_and_round_lock(self):
+        self.custom_game("Işık, I\u0307ğde! ÇÖŞÜ âîû")
+        for value in ["   ", " !?... "]:
+            self.solve(value)
+            self.solve(value, enter=False)
+        expect(self.loc(".turn-box strong")).to_have_text("BERKE")
+        self.solve("ışık  iğde  çöşü  aiu")
+        expect(self.loc(".score-value").first).to_have_text("500")
+        expect(self.loc(".tile.hidden")).to_have_count(0)
+        expect(self.loc("#solve-input")).to_be_disabled()
+        expect(self.page.get_by_role("button", name="Harf Aç")).to_be_disabled()
+        self.loc(".wheel-spin-action").click()
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".score-value").first).to_have_text("500")
+        expect(self.loc(".tile.revealed")).to_have_count(0)
+
+    def test_host_reveal_all_letters_and_no_double_bonus(self):
+        self.custom_game("İi, Iı!")
+        self.click("Harf Aç")
+        expect(self.loc(".tile.revealed")).to_have_count(2)
+        self.click("Harf Aç")
+        expect(self.loc(".tile.revealed")).to_have_count(4)
+        expect(self.loc(".punctuation")).to_have_count(2)
+        expect(self.loc(".score-value").first).to_have_text("500")
+        expect(self.loc(".round-flow-item.is-win")).to_have_count(1)
+
+    def test_wrong_solve_pass_log_and_clear_cancel(self):
+        self.custom_game("Işık")
+        self.solve("işik", enter=False)
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+        expect(self.loc(".round-score").first).to_have_text("0")
+        self.click("Pas")
+        expect(self.loc(".round-flow-list")).to_contain_text("Host sırayı")
+        self.accept = False
+        self.click("Temizle")
+        expect(self.loc(".round-flow-item.is-bad")).to_have_count(1)
+        self.accept = True
+        self.click("Temizle")
+        expect(self.loc(".round-flow-list")).to_contain_text("Henüz tur olayı yok")
+
+    def test_real_wheel_animation_and_audio_then_solve(self):
+        self.custom_game("Kek, kek!")
+        self.spin(0, actual=True)
+        self.assertEqual(self.page.evaluate("audioContext?.state"), "running")
+        expect(self.loc(".wheel b")).to_have_text("100")
+        self.click("K")
+        expect(self.loc(".round-score").first).to_have_text("400")
+        expect(self.loc(".tile.revealed")).to_have_count(4)
+        self.solve("KEKKEK", enter=False)
+        expect(self.loc(".score-value").first).to_have_text("900")
+        expect(self.loc(".round-score").first).to_have_text("0")
+
+    def test_double_vowel_and_penalty(self):
+        self.custom_game("Kırık dal")
+        self.spin(8)
+        self.click("I")
+        expect(self.loc(".event")).to_contain_text("Yetersiz")
+        self.click("K")
+        expect(self.loc(".round-score").first).to_have_text("1.200")
+        expect(self.loc(".round-flow-list")).to_contain_text("300 x 2 x 2")
+        self.spin(0)
+        self.click("I")
+        expect(self.loc(".round-score").first).to_have_text("1.000")
+        self.solve("Yanlış")
+        expect(self.loc(".round-score").first).to_have_text("750")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+
+    def test_pass_transfer_bankrupt_free_and_respin(self):
+        self.custom_game("Kırık dal")
+        self.spin(2)
+        self.click("K")
+        self.spin(6)
+        self.spin(10)
+        expect(self.loc(".round-score").first).to_have_text("150")
+        expect(self.loc(".round-score").nth(1)).to_have_text("250")
+        self.spin(4)
+        expect(self.loc(".round-score").nth(1)).to_have_text("0")
+        self.spin(14)
+        expect(self.loc(".turn-box strong")).to_have_text("BERKE")
+        self.spin(12)
+        self.click("Ü")
+        expect(self.loc(".round-flow-list")).to_contain_text('ücretsiz "Ü"')
+        expect(self.loc(".round-score").first).to_have_text("150")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+
+    def test_pause_timer_in_setup_and_fallback_when_animation_missing(self):
+        self.page.clock.install()
+        self.page.add_style_tag(content=".wheel-face { animation: none !important }")
+        self.click("Çarkı Çevir")
+        self.loc('nav [data-view="setup"]').click()
+        expect(self.loc(".wheel.is-spinning")).to_have_count(1)
+        self.page.clock.run_for(11000)
+        expect(self.loc(".wheel.is-spinning")).to_have_count(0)
+        # Use a deterministic point sector for the timer test.
+        self.page.reload()
+        self.spin(1)
+        self.page.clock.run_for(3000)
+        before = self.loc(".timer").first.inner_text()
+        self.setup_view()
+        self.loc("#custom-answer").fill("Taslağım")
+        self.page.clock.run_for(35000)
+        expect(self.loc("#custom-answer")).to_have_value("Taslağım")
+        self.page.get_by_role("link", name="Oyun").click()
+        expect(self.loc(".timer").first).to_have_text(before)
+        self.page.clock.run_for(31000)
+        expect(self.loc(".round-flow-list")).to_contain_text("süresi doldu")
+        expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+
+    def test_name_edit_refresh_and_score_reset_boundary(self):
+        self.custom_game("Tek oyuncu", count=1)
+        self.loc(".player-name").click()
+        field = self.loc("#player-name-input-0")
+        field.fill(" ")
+        field.press("Enter")
+        expect(self.loc(".name-error")).to_be_visible()
+        field.fill("Şule <TV>")
+        field.press("Enter")
+        expect(self.loc(".turn-box strong")).to_have_text("Şule <TV>")
+        self.solve("tek oyuncu")
+        self.setup_view()
+        self.accept = False
+        self.click("Oyunu Aç")
+        self.page.get_by_role("link", name="Oyun").click()
+        expect(self.loc(".score-value").first).to_have_text("500")
+        self.page.reload()
+        expect(self.loc(".turn-box strong")).to_have_text("Şule <TV>")
+        expect(self.loc(".score-value").first).to_have_text("0")
+        expect(self.loc(".player")).to_have_count(4)
+        expect(self.loc(".tile")).to_have_count(9)
+        self.assertFalse(self.saved(POOL)["includeBuiltInPuzzles"])
+
+    def test_mobile_setup_board_long_word_and_obs_with_log(self):
+        for width in (320, 390, 768):
+            self.page.set_viewport_size({"width": width, "height": 840})
+            self.setup_view()
+            self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+            self.page.get_by_role("link", name="Oyun").click()
+        self.custom_game("Ğ" * 70, count=4)
+        self.click("Harf Aç")
+        expect(self.loc(".tile.revealed")).to_have_count(70)
+        for width, height in [(320, 700), (390, 844), (768, 1024), (1366, 768), (1920, 1080)]:
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+            self.assertTrue(self.loc(".board").evaluate("e => e.scrollWidth <= e.clientWidth"))
+            if width == 1920:
+                self.assertLessEqual(self.loc(".score-dock").evaluate("e => e.getBoundingClientRect().bottom"), height)
+
+    def test_mobile_edit_real_typing_and_reload(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.setup_view()
+        self.click("Yeni Cevap Ekle")
+        answer = self.loc("[data-puzzle-answer]").last
+        expect(answer).to_be_focused()
+        self.assertTrue(answer.evaluate("e => e.getBoundingClientRect().right <= innerWidth"))
+        answer.press_sequentially("İğne,  ışık ve çığ!")
+        self.click("Cevapları Kaydet")
+        self.page.reload()
+        expect(answer).to_have_value("İğne, ışık ve çığ!")
+        self.assertEqual(self.saved(MANAGED)["version"], 1)
+
+    def test_editing_pool_does_not_change_answer_mid_round(self):
+        self.custom_game("Yaş ağaç", count=3)
+        self.click("Harf Aç")
+        self.setup_view()
+        self.loc('[id^="edit-answer"]').fill("Başka bir söz")
+        self.click("Kaydet")
+        self.page.get_by_role("link", name="Oyun").click()
+        self.solve("YAŞ AĞAÇ")
+        expect(self.loc(".score-value").first).to_have_text("500")
+        self.loc(".wheel-spin-action").click()
+        self.solve("başka bir söz")
+        expect(self.loc(".score-value").nth(1)).to_have_text("500")
+
+    def test_bank_survives_bankrupt_and_single_player_steal(self):
+        self.custom_game("Sağlık", count=1)
+        self.solve("sağlık")
+        self.loc(".wheel-spin-action").click()
+        self.spin(10)
+        expect(self.loc(".status-line")).to_have_text("Tekrar çevir.")
+        self.spin(0)
+        self.click("Ğ")
+        expect(self.loc(".score-value")).to_have_text("600")
+        self.spin(4)
+        expect(self.loc(".round-score")).to_have_text("0")
+        expect(self.loc(".score-value")).to_have_text("500")
+
+    def test_fullscreen_and_all_default_puzzles_fit_obs(self):
+        self.page.evaluate("() => document.documentElement.requestFullscreen()")
+        self.assertTrue(self.page.evaluate("!!document.fullscreenElement"))
+        self.assertEqual(self.page.evaluate("""() => {
+            const pool = currentPuzzlePool()
+            const bad = []
+            pool.forEach((puzzle, index) => {
+                puzzleIndex = index
+                renderGame()
+                const board = document.querySelector('.board')
+                if (board.scrollWidth > board.clientWidth ||
+                    document.querySelector('.score-dock').getBoundingClientRect().bottom > innerHeight)
+                    bad.push(puzzle.answer)
+            })
+            return [pool.length, bad]
+        }"""), [30, []])
+        self.page.evaluate("() => document.exitFullscreen()")
+
+    def test_all_24_wheel_positions_match_the_pointer(self):
+        self.assertTrue(self.page.evaluate("""() => {
+            const n = wheelSegments.length
+            let rotation = 0
+            for (let i = 0; i < n; i++) {
+                rotation = calculateFinalRotationDegrees(rotation, i, n)
+                if (getSegmentIndexAtPointer(rotation, n) !== i) return false
+            }
+            return n === 24
+        }"""))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

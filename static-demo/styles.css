@@ -247,7 +247,7 @@
         overflow: visible;
         place-items: center;
         position: relative;
-        width: clamp(280px, 18vw, 320px);
+        width: min(100%, clamp(280px, 18vw, 320px));
       }
 
       .wheel::after {
@@ -658,6 +658,8 @@
       }
 
       .board {
+        --tile-size: min(var(--answer-size), 3.2vw);
+        grid-template-columns: minmax(0, 1fr);
         align-content: center;
         background:
           linear-gradient(180deg, rgb(244 247 251 / 62%), rgb(34 184 207 / 10%)),
@@ -665,7 +667,7 @@
         border: var(--panel-border);
         border-radius: var(--radius);
         display: grid;
-        gap: 14px;
+        gap: 8px;
         margin: var(--space-3) 0;
         min-height: 240px;
         padding: var(--space-4);
@@ -677,14 +679,16 @@
       .word-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 20px;
+        gap: 8px 18px;
         justify-content: center;
       }
 
       .word {
         display: inline-flex;
-        flex-wrap: nowrap;
-        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+        gap: 6px;
         margin: 2px 0;
       }
 
@@ -800,7 +804,7 @@
       .solve-row {
         display: grid;
         gap: var(--space-3);
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         margin: var(--space-3) 0 var(--space-4);
       }
 
@@ -818,13 +822,38 @@
         display: grid;
         gap: 18px;
         margin: 6vh auto 0;
-        max-width: 760px;
+        max-width: 1160px;
+        grid-template-columns: minmax(0, 1fr);
+        overflow-wrap: anywhere;
+      }
+
+      .config-screen .panel,
+      .config-grid label,
+      .solve-row input,
+      .config-screen input,
+      .config-screen select,
+      .player-name,
+      .name-editor,
+      .name-editor input {
+        min-width: 0;
+      }
+
+      .config-screen input[type="file"] {
+        max-width: 100%;
+      }
+
+      .player-name,
+      .event,
+      .turn-box,
+      .puzzle-panel {
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       .config-grid {
         display: grid;
         gap: 14px;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       label {
@@ -914,6 +943,7 @@
         max-height: 80px;
         min-height: 32px;
         resize: vertical;
+        field-sizing: content;
       }
 
       .puzzle-table .puzzle-order-input {
@@ -1268,7 +1298,7 @@
       .round-flow-list {
         display: grid;
         gap: 7px;
-        max-height: 260px;
+        max-height: 188px;
         overflow-y: auto;
         padding-right: 4px;
       }
@@ -1374,11 +1404,43 @@
         }
       }
 
-      @media (min-width: 1200px) {
-          .tile {
-            height: var(--tile-size, 64px);
-            width: var(--tile-size, 64px);
-          }
+      @media (min-width: 901px) and (max-height: 900px) {
+        :root {
+          --gap: 8px;
+          --panel-padding: 10px;
+        }
+
+        nav { padding-block: 4px; }
+        main { padding-block: 6px; }
+        .room-head { padding-block: 4px; }
+        .room-head h1 { font-size: 32px; }
+        .room-head .eyebrow, .puzzle-panel .eyebrow { margin-block: 5px; }
+        .board { min-height: 140px; padding: 8px; --tile-size: min(var(--answer-size), 2.2vw); }
+        .word { gap: 4px; }
+        .keyboard { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+        .keyboard button { min-height: 30px; padding-block: 2px; }
+        .category-strip { padding-block: 4px; margin-bottom: 4px; }
+        .control-panel { gap: 5px; }
+        .round-flow-list { max-height: clamp(60px, calc(100vh - 690px), 128px); }
+        .control-panel h2, .puzzle-panel h2 { margin-bottom: 2px; }
+        .control-stats { gap: 4px; }
+        .info-chip { min-height: 32px; padding-block: 4px; }
+        .long-answer {
+          --tile-size: 20px;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 3px 9px;
+        }
+        .long-answer .word-row { display: contents; }
+        .long-answer .word { gap: 2px; }
+        .solve-row { margin-block: 8px; }
+        .player { min-height: 75px; padding-block: 6px; }
+        .player.active-player { padding-top: 6px; }
+        .player-meta { gap: 4px; }
+        .score-dock { padding-block: 6px; }
+        .wheel-panel { gap: 6px; }
+        .wheel-panel .wheel { width: min(100%, 30vh); }
       }
 
       @media (max-width: 1000px) {
@@ -1388,8 +1450,16 @@
       }
 
       @media (max-width: 900px) {
+        .board {
+          --tile-size: clamp(19px, 6vw, 38px);
+          padding: 8px;
+        }
+
+        .word { gap: 4px; }
+        .room-head > div, .header-status, .turn-box { max-width: 100%; }
+        .stage-main { grid-template-columns: minmax(0, 1fr); }
+
         .hero,
-        .stage-main,
         .stage-layout,
         .stage .contestants {
           grid-template-columns: 1fr;
@@ -1418,6 +1488,39 @@
       }
 
       @media (max-width: 640px) {
+        .config-grid { grid-template-columns: minmax(0, 1fr); }
+        .config-screen { margin-top: 0; }
+        .config-screen button { white-space: normal; }
+        .room-head h1, .config-screen h1 { font-size: 38px; }
+        nav { padding-inline: 10px; }
+        nav .brand { margin-left: 0; }
+        .puzzle-table, .puzzle-table tbody {
+          display: block;
+          min-width: 0;
+        }
+        .puzzle-table thead { display: none; }
+        .puzzle-table tr {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          align-items: center;
+          border-bottom: 2px solid var(--panel-border-color);
+          padding: 6px;
+        }
+        .puzzle-table td {
+          padding: 4px;
+          border: none;
+        }
+        .puzzle-table td::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 12px;
+          margin-bottom: 4px;
+        }
+        .puzzle-table td:has(textarea) { grid-column: 1 / -1; }
+        .puzzle-table td:has([data-puzzle-speaker]) { grid-column: span 2; }
+        .puzzle-table .answer-input { min-height: 54px; font-size: 16px; }
+        .puzzle-table .delete-button { margin: 0; }
+
         .contestants {
           grid-template-columns: 1fr;
         }

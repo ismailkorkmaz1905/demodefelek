@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demodefelek</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
@@ -16,10 +17,16 @@
     </nav>
     <main id="app"></main>
     <script>
+      const app = document.getElementById('app')
       const contestantStorageKey = 'carkifelek-contestant-names-v2'
       const customPuzzleStorageKey = 'demodefelek.customPuzzles.v1'
       const customPuzzleSettingsStorageKey = 'demodefelek.customPuzzleSettings.v1'
       const puzzleListStorageKey = 'demodefelek.puzzleList.v1'
+      // Stored questions are normalized while the initial state is being loaded.
+      const TURKISH_LETTER_REGEX = /[A-ZÇĞIİÖŞÜ]/g
+      const savedValues = new Map()
+      const unreadableKeys = new Set()
+      let undoPuzzleChange = null
       const MIN_PLAYERS = 1
       const MAX_PLAYERS = 4
       const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR']
@@ -58,7 +65,8 @@
       let settings = { topic: 'mixed', playerCount: normalizePlayerCount(4) }
       let scores = createScoreState()
       let puzzleIndex = 0
-      let guessed = ['A', 'İ']
+      let activeRoundPuzzle = null
+      let guessed = []
       let wrongLetters = []
       let wheel = 'Hazır'
       let currentSegment = null
@@ -134,6 +142,7 @@
       ]
 
       function currentPuzzle() {
+        if (activeRoundPuzzle) return activeRoundPuzzle
         const pool = currentPuzzlePool()
         if (!pool.length) return null
         return pool[puzzleIndex % pool.length]
@@ -211,10 +220,10 @@
         `).join('')
       }
 
-      const TURKISH_LETTER_REGEX = /[A-ZÇĞIİÖŞÜ]/g
-
       function normalizeTurkish(value) {
-        return String(value || '').normalize('NFC').toLocaleUpperCase('tr-TR')
+        return String(value || '').normalize('NFC')
+          .replace(/[âÂ]/g, 'A').replace(/[îÎ]/g, 'İ').replace(/[ûÛ]/g, 'U')
+          .toLocaleUpperCase('tr-TR')
       }
 
       function normalizeTurkishText(value) {
@@ -288,14 +297,56 @@
         `
       }
 
-      function loadContestantNames() {
+      function cleanAnswer(value) {
+        return String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ')
+      }
+
+      function answerError(answer) {
+        const length = normalizeTurkishText(answer).length
+        if (length < 2) return 'Cevap en az 2 Türkçe harf içermeli.'
+        if (length > 70) return 'Cevap 70 Türkçe harften uzun olamaz.'
+        if (cleanAnswer(answer).length > 180) return 'Cevap 180 karakterden uzun olamaz.'
+        return ''
+      }
+
+      function readSaved(key, fallback, valid) {
         try {
-          const saved = JSON.parse(localStorage.getItem(contestantStorageKey) || '[]')
-          if (!Array.isArray(saved)) return [...defaultContestants]
-          return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
+          const raw = localStorage.getItem(key)
+          savedValues.set(key, raw)
+          if (raw === null) return fallback
+          const value = JSON.parse(raw)
+          if (valid(value)) return value
         } catch {
-          return [...defaultContestants]
+          // Keep unreadable entries intact, even if the host tries to save defaults.
         }
+        unreadableKeys.add(key)
+        return fallback
+      }
+
+      function writeSaved(key, value) {
+        if (unreadableKeys.has(key)) {
+          alert('Bu tarayıcı kaydı okunamadı. Eski verinin üzerine yazılmadı.')
+          return false
+        }
+        try {
+          if (localStorage.getItem(key) !== savedValues.get(key)) {
+            alert('Kayıt başka bir sekmede değişti. Değişikliklerinizi kopyalayıp sayfayı yenileyin.')
+            return false
+          }
+          const raw = value === null ? null : JSON.stringify(value)
+          if (raw === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, raw)
+          savedValues.set(key, raw)
+          return true
+        } catch {
+          alert('Kaydedilemedi. Tarayıcı depolama iznini ve boş alanı kontrol edin.')
+          return false
+        }
+      }
+
+      function loadContestantNames() {
+        const saved = readSaved(contestantStorageKey, [], Array.isArray)
+        return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
       }
 
       function normalizeSavedName(name) {
@@ -342,18 +393,13 @@
         })
       }
 
-      function persistContestantNames() {
-        localStorage.setItem(contestantStorageKey, JSON.stringify(contestants))
-      }
-
       function cloneDefaultPuzzles() {
         return puzzles.map((puzzle) => ({ ...puzzle }))
       }
 
-      function sanitizeManagedPuzzle(puzzle, index, allowEmptyAnswer = false) {
+      function sanitizeManagedPuzzle(puzzle, index) {
         if (!puzzle || typeof puzzle !== 'object') return null
-        const answer = String(puzzle.answer || '').trim()
-        if (!answer && !allowEmptyAnswer) return null
+        const answer = cleanAnswer(puzzle.answer)
         return {
           ...puzzle,
           id: String(puzzle.id || `managed-custom-${Date.now()}-${index}`),
@@ -373,26 +419,35 @@
       }
 
       function loadManagedPuzzles() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(puzzleListStorageKey) || 'null')
-          if (!saved || !Array.isArray(saved.puzzles)) return cloneDefaultPuzzles()
-          const loaded = saved.puzzles.map(sanitizeManagedPuzzle).filter(Boolean)
-          return loaded.length ? loaded : cloneDefaultPuzzles()
-        } catch {
-          return cloneDefaultPuzzles()
-        }
+        const saved = readSaved(puzzleListStorageKey, null, (data) =>
+          (data?.version === undefined || data.version === 1) && Array.isArray(data?.puzzles) && data.puzzles.length > 0 &&
+          data.puzzles.every((puzzle) => typeof puzzle?.answer === 'string'))
+        return saved ? saved.puzzles.map(sanitizeManagedPuzzle) : cloneDefaultPuzzles()
       }
 
-      function persistManagedPuzzles() {
-        localStorage.setItem(puzzleListStorageKey, JSON.stringify({
-          version: 1,
-          updatedAt: Date.now(),
-          puzzles: managedPuzzles,
-        }))
+      function savePuzzlePool(key, next) {
+        const previous = savedValues.get(key)
+        if (!writeSaved(key, next)) return false
+        undoPuzzleChange = { key, previous }
+        if (key === puzzleListStorageKey) managedPuzzles = next?.puzzles ?? cloneDefaultPuzzles()
+        else customPuzzles = next
+        return true
       }
 
-      function normalizePuzzleAnswer(value) {
-        return normalizeTurkishText(value)
+      function undoLastPuzzleChange() {
+        if (!undoPuzzleChange || !confirm('Son soru kaydı geri alınacak. Bu listedeki kaydedilmemiş düzenlemeler kaybolacak. Devam edilsin mi?')) return
+        const { key, previous } = undoPuzzleChange
+        if (!writeSaved(key, JSON.parse(previous))) return
+        undoPuzzleChange = null
+        if (key === puzzleListStorageKey) managedPuzzles = loadManagedPuzzles()
+        else customPuzzles = loadCustomPuzzles()
+        puzzleEditorNotice = customPuzzleNotice = customPuzzleImportSummary = ''
+        customPuzzleImportErrors = []
+        renderConfig({ reset: key })
+      }
+
+      function saveManagedPuzzles(puzzles) {
+        return savePuzzlePool(puzzleListStorageKey, { version: 1, updatedAt: Date.now(), puzzles })
       }
 
       function readPuzzleEditorRows() {
@@ -409,19 +464,19 @@
             difficulty: row.querySelector('[data-puzzle-difficulty]')?.value || 'medium',
             verified: row.querySelector('[data-puzzle-verified]')?.checked === true,
             reviewed: row.querySelector('[data-puzzle-reviewed]')?.checked === true,
-          }, undefined, true)
+          })
         }).filter(Boolean)
       }
 
       function validateManagedPuzzles(nextPuzzles) {
-        const seen = new Map()
+        const seen = new Set()
         let enabledCount = 0
         for (const puzzle of nextPuzzles) {
-          const normalized = normalizePuzzleAnswer(puzzle.answer)
-          if (!normalized) return `Boş cevap kaydedilemez.`
-          if (normalized.length > 70) return `Cevap 70 Türkçe harften uzun olamaz: ${puzzle.answer}`
+          const normalized = normalizeTurkishText(puzzle.answer)
+          const error = answerError(puzzle.answer)
+          if (error) return `${seen.size + 1}. satır — ${error}`
           if (seen.has(normalized)) return `Aynı cevap birden fazla kez var: ${puzzle.answer}`
-          seen.set(normalized, puzzle.answer)
+          seen.add(normalized)
           if (puzzle.enabled && puzzle.reviewed && puzzle.verified) enabledCount += 1
         }
         if (enabledCount < 1) return 'En az 1 aktif ve onaylı puzzle kalmalı.'
@@ -436,16 +491,15 @@
           renderConfig()
           return
         }
-        managedPuzzles = nextPuzzles.map((puzzle) => puzzle.enabled ? { ...puzzle, reviewed: true, verified: true } : puzzle)
-        persistManagedPuzzles()
+        if (!saveManagedPuzzles(nextPuzzles)) return
         puzzleIndex = Math.min(puzzleIndex, Math.max(0, currentPuzzlePool().length - 1))
         puzzleEditorNotice = 'Cevaplar kaydedildi.'
-        renderConfig()
+        renderConfig({ reset: puzzleListStorageKey })
       }
 
       function addManagedPuzzleRow() {
-        managedPuzzles = [
-          ...managedPuzzles,
+        const rows = [
+          ...readPuzzleEditorRows(),
           {
             id: `managed-custom-${Date.now()}`,
             topic: 'mixed',
@@ -463,65 +517,55 @@
           },
         ]
         puzzleEditorNotice = 'Yeni cevap satırı eklendi. Düzenleyip Cevapları Kaydet butonuna basın.'
-        renderConfig()
+        renderConfig({ rows })
+        document.querySelector('tr:last-child [data-puzzle-answer]').focus()
       }
 
       function removeManagedPuzzle(id) {
         if (!confirm('Bu cevabı listeden kaldırmak istiyor musun?')) return
         const target = managedPuzzles.find((puzzle) => puzzle.id === id)
-        if (target?.isManagedCustom) {
-          managedPuzzles = managedPuzzles.filter((puzzle) => puzzle.id !== id)
-        } else {
-          managedPuzzles = managedPuzzles.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: false } : puzzle)
+        const remove = (items) => target && !target.isManagedCustom
+          ? items.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: false } : puzzle)
+          : items.filter((puzzle) => puzzle.id !== id)
+        if (target) {
+          const next = remove(managedPuzzles)
+          if (!next.some(isPuzzleSelectable)) {
+            puzzleEditorNotice = 'En az 1 aktif ve onaylı puzzle kalmalı.'
+            renderConfig()
+            return
+          }
+          if (!saveManagedPuzzles(next)) return
         }
-        persistManagedPuzzles()
-        puzzleEditorNotice = 'Cevap aktif havuzdan çıkarıldı.'
-        renderConfig()
+        puzzleEditorNotice = target ? 'Cevap aktif havuzdan çıkarıldı.' : 'Yeni satır kaldırıldı.'
+        renderConfig({ rows: remove(readPuzzleEditorRows()) })
       }
 
       function resetManagedPuzzles() {
-        if (!confirm('Tüm özel puzzle değişiklikleri silinecek. Varsayılan listeye dönmek istiyor musun?')) return
-        localStorage.removeItem(puzzleListStorageKey)
-        managedPuzzles = cloneDefaultPuzzles()
+        if (!confirm('Hazır listedeki düzenlemeler ve eklenen satırlar silinecek. Varsayılan listeye dönmek istiyor musun?')) return
+        if (!savePuzzlePool(puzzleListStorageKey, null)) return
         puzzleIndex = 0
         puzzleHistory = []
         puzzleEditorNotice = 'Varsayılan cevap listesine dönüldü.'
-        renderConfig()
+        renderConfig({ reset: puzzleListStorageKey })
       }
 
       function loadCustomPuzzleSettings() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(customPuzzleSettingsStorageKey) || '{}')
-          return {
-            includeBuiltInPuzzles: saved.includeBuiltInPuzzles !== false,
-            includeCustomPuzzles: saved.includeCustomPuzzles !== false,
-          }
-        } catch {
-          return { includeBuiltInPuzzles: true, includeCustomPuzzles: true }
+        const saved = readSaved(customPuzzleSettingsStorageKey, {}, (data) => data && typeof data === 'object' && !Array.isArray(data))
+        return {
+          includeBuiltInPuzzles: saved.includeBuiltInPuzzles !== false,
+          includeCustomPuzzles: saved.includeCustomPuzzles !== false,
         }
-      }
-
-      function persistCustomPuzzleSettings() {
-        localStorage.setItem(customPuzzleSettingsStorageKey, JSON.stringify(customPuzzleSettings))
       }
 
       function loadCustomPuzzles() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(customPuzzleStorageKey) || '[]')
-          if (!Array.isArray(saved)) return []
-          return saved.map(sanitizeCustomPuzzle).filter(Boolean)
-        } catch {
-          return []
-        }
-      }
-
-      function persistCustomPuzzles() {
-        localStorage.setItem(customPuzzleStorageKey, JSON.stringify(customPuzzles))
+        return readSaved(customPuzzleStorageKey, [], (data) =>
+          Array.isArray(data) && data.every((puzzle) => typeof puzzle?.answer === 'string' && normalizeTurkishText(puzzle.answer).length >= 2)
+        ).map(sanitizeCustomPuzzle)
       }
 
       function sanitizeCustomPuzzle(puzzle) {
         if (!puzzle || typeof puzzle !== 'object') return null
-        const answer = String(puzzle.answer || '').trim()
+        const answer = cleanAnswer(puzzle.answer)
         if (normalizeTurkishText(answer).length < 2) return null
         return {
           id: String(puzzle.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`),
@@ -545,9 +589,9 @@
         }
       }
 
-      function customPuzzleExists(answer, extraPuzzles = [], ignoredId = '') {
+      function customPuzzleExists(answer, ignoredId = '') {
         const key = normalizeTurkishText(answer)
-        return [...customPuzzles, ...extraPuzzles].some((puzzle) => puzzle.id !== ignoredId && normalizeTurkishText(puzzle.answer) === key)
+        return customPuzzles.some((puzzle) => puzzle.id !== ignoredId && normalizeTurkishText(puzzle.answer) === key)
       }
 
       function createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled }) {
@@ -572,10 +616,9 @@
         const speaker = document.querySelector('#custom-speaker')?.value || ''
         const difficulty = document.querySelector('#custom-difficulty')?.value || 'medium'
         const enabled = document.querySelector('#custom-enabled')?.checked !== false
-        const normalizedAnswer = normalizeTurkishText(answer)
-
-        if (normalizedAnswer.length < 2) {
-          customPuzzleNotice = 'Cevap en az 2 Türkçe harf içermeli.'
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
           renderConfig()
           return
         }
@@ -586,12 +629,11 @@
         }
 
         const puzzle = createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled })
-        customPuzzles.push(puzzle)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, [...customPuzzles, puzzle])) return
         customPuzzleNotice = 'Soru eklendi.'
         customPuzzleImportSummary = ''
         customPuzzleImportErrors = []
-        renderConfig()
+        renderConfig({ clearManual: true })
       }
 
       function parseCsv(text) {
@@ -626,6 +668,7 @@
             field += char
           }
         }
+        if (quoted) return []
         row.push(field)
         if (row.some((value) => value.trim())) rows.push(row)
         return rows
@@ -633,66 +676,6 @@
 
       function headerIndex(headers, names) {
         return headers.findIndex((header) => names.includes(normalizeTurkish(header).toLocaleLowerCase('tr-TR')))
-      }
-
-      function importCustomCsvTextAppendLegacy(text) {
-        const rows = parseCsv(text)
-        customPuzzleImportErrors = []
-        if (rows.length < 2) {
-          customPuzzleImportSummary = 'CSV içinde eklenecek satır bulunamadı.'
-          renderConfig()
-          return
-        }
-
-        const headers = rows[0].map((header) => header.trim())
-        const answerIndex = headerIndex(headers, ['answer', 'cevap'])
-        const categoryIndex = headerIndex(headers, ['category', 'kategori'])
-        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik', 'ipucu'])
-        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
-        const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
-
-        if (answerIndex === -1) {
-          customPuzzleImportSummary = 'CSV içinde answer veya cevap kolonu bulunamadı.'
-          renderConfig()
-          return
-        }
-
-        const added = []
-        let duplicateCount = 0
-        let invalidCount = 0
-        let longCount = 0
-
-        rows.slice(1).forEach((row, rowIndex) => {
-          const answer = String(row[answerIndex] || '').trim()
-          const normalizedAnswer = normalizeTurkishText(answer)
-          if (normalizedAnswer.length < 2) {
-            invalidCount += 1
-            customPuzzleImportErrors.push(`${rowIndex + 2}. satır geçersiz.`)
-            return
-          }
-          if (customPuzzleExists(answer, added)) {
-            duplicateCount += 1
-            return
-          }
-          if (normalizedAnswer.length > 70) {
-            longCount += 1
-            customPuzzleImportErrors.push(`${rowIndex + 2}. satır 70 harften uzun.`)
-          }
-          added.push(createCustomPuzzle({
-            answer,
-            category: row[categoryIndex] || 'Özel Soru',
-            sourceTitle: row[titleIndex] || '',
-            speaker: row[speakerIndex] || 'Host',
-            difficulty: row[difficultyIndex] || 'medium',
-            enabled: true,
-          }))
-        })
-
-        customPuzzles = [...customPuzzles, ...added]
-        persistCustomPuzzles()
-        customPuzzleNotice = ''
-        customPuzzleImportSummary = `${rows.length - 1} soru okundu. ${added.length} soru eklendi. ${duplicateCount} duplicate atlandı. ${invalidCount} geçersiz satır atlandı.${longCount ? ` ${longCount} uzun cevap işaretlendi.` : ''}`
-        renderConfig()
       }
 
       function importCustomCsvFile() {
@@ -709,27 +692,23 @@
           return
         }
         const reader = new FileReader()
-        reader.onload = () => importCustomCsvText(String(reader.result || ''))
+        reader.onerror = () => alert('CSV dosyası okunamadı. Mevcut sorular korundu.')
+        reader.onload = () => {
+          if (input.isConnected) importCustomCsvText(String(reader.result || '').replace(/^\uFEFF/, ''))
+        }
         reader.readAsText(file, 'UTF-8')
-      }
-
-      function toggleCustomPuzzle(id) {
-        customPuzzles = customPuzzles.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: !puzzle.enabled } : puzzle)
-        persistCustomPuzzles()
-        renderConfig()
       }
 
       function deleteCustomPuzzle(id) {
         if (!confirm('Bu özel soruyu silmek istediğine emin misin?')) return
-        customPuzzles = customPuzzles.filter((puzzle) => puzzle.id !== id)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, customPuzzles.filter((puzzle) => puzzle.id !== id))) return
+        customPuzzleNotice = 'Soru silindi.'
         renderConfig()
       }
 
       function clearCustomPuzzles() {
         if (!confirm('Tüm özel sorular silinecek. Bu işlem hazır soru havuzunu etkilemez. Devam etmek istiyor musun?')) return
-        customPuzzles = []
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, [])) return
         customPuzzleNotice = 'Özel sorular temizlendi.'
         renderConfig()
       }
@@ -742,8 +721,9 @@
           renderConfig()
           return
         }
-        customPuzzleSettings = { includeBuiltInPuzzles, includeCustomPuzzles }
-        persistCustomPuzzleSettings()
+        const next = { includeBuiltInPuzzles, includeCustomPuzzles }
+        if (!writeSaved(customPuzzleSettingsStorageKey, next)) return
+        customPuzzleSettings = next
         puzzleIndex = 0
         puzzleHistory = []
         customPuzzleNotice = 'Havuz ayarları güncellendi.'
@@ -763,18 +743,19 @@
         const rows = parseCsv(text)
         const errors = []
         if (rows.length < 2) {
-          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV iÃ§inde eklenecek satÄ±r bulunamadÄ±.'], failed: true }
+          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde eklenecek satır bulunamadı.'], failed: true }
         }
 
         const headers = rows[0].map((header) => header.trim())
         const answerIndex = headerIndex(headers, ['answer', 'cevap'])
         const categoryIndex = headerIndex(headers, ['category', 'kategori'])
-        const titleIndex = headerIndex(headers, ['title', 'baÅŸlÄ±k', 'baslik', 'ipucu'])
-        const speakerIndex = headerIndex(headers, ['speaker', 'konuÅŸmacÄ±', 'konusmaci', 'kaynak'])
+        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik'])
+        const clueIndex = headerIndex(headers, ['ipucu'])
+        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
         const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
 
         if (answerIndex === -1) {
-          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV iÃ§inde answer veya cevap kolonu bulunamadÄ±.'], failed: true }
+          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde answer veya cevap kolonu bulunamadı.'], failed: true }
         }
 
         const imported = []
@@ -783,26 +764,26 @@
         let longCount = 0
 
         rows.slice(1).forEach((row, rowIndex) => {
-          const answer = String(row[answerIndex] || '').trim()
+          const answer = cleanAnswer(row[answerIndex])
           const normalizedAnswer = normalizeTurkishText(answer)
           if (normalizedAnswer.length < 2) {
             invalidCount += 1
-            errors.push(`${rowIndex + 2}. satÄ±r geÃ§ersiz.`)
+            errors.push(`${rowIndex + 2}. satır geçersiz.`)
             return
           }
           if (imported.some((puzzle) => normalizeTurkishText(puzzle.answer) === normalizedAnswer)) {
             duplicateCount += 1
             return
           }
-          if (normalizedAnswer.length > 70) {
+          if (normalizedAnswer.length > 70 || cleanAnswer(answer).length > 180) {
             longCount += 1
-            errors.push(`${rowIndex + 2}. satÄ±r 70 harften uzun.`)
+            errors.push(`${rowIndex + 2}. satır 70 harf veya 180 karakter sınırını aşıyor.`)
             return
           }
           imported.push(createCustomPuzzle({
             answer,
-            category: row[categoryIndex] || 'Ã–zel Soru',
-            sourceTitle: row[titleIndex] || '',
+            category: row[categoryIndex] || 'Özel Soru',
+            sourceTitle: row[titleIndex] || row[clueIndex] || '',
             speaker: row[speakerIndex] || 'Host',
             difficulty: row[difficultyIndex] || 'medium',
             enabled: true,
@@ -815,62 +796,57 @@
       function importCustomCsvText(text) {
         const result = parseCustomCsvImport(text)
         customPuzzleImportErrors = result.errors
-        if (result.failed) {
-          customPuzzleImportSummary = result.errors[0]
+        if (result.failed || !result.imported.length) {
+          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Mevcut özel soru havuzu korundu.'
           renderConfig()
           return
         }
 
-        const confirmed = confirm(`Bu iÅŸlem mevcut Ã¶zel soru havuzunu tamamen deÄŸiÅŸtirecek. Elle eklediÄŸiniz sorular dahil tÃ¼m mevcut Ã¶zel sorular silinecek ve yalnÄ±zca yÃ¼klediÄŸiniz dosyadaki sorular kullanÄ±lacak. Bu dosyada ${result.imported.length} geÃ§erli soru bulundu. Devam etmek istiyor musunuz?`)
+        const confirmed = confirm(`Bu işlem mevcut özel soru havuzunu tamamen değiştirecek. Elle eklediğiniz sorular dahil tüm mevcut özel sorular silinecek ve yalnızca yüklediğiniz dosyadaki sorular kullanılacak. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
         if (!confirmed) {
-          customPuzzleImportSummary = 'Import iptal edildi. Mevcut Ã¶zel soru havuzu korunuyor.'
+          customPuzzleImportSummary = 'Import iptal edildi. Mevcut özel soru havuzu korunuyor.'
           renderConfig()
           return
         }
 
-        customPuzzles = result.imported
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, result.imported)) return
         customPuzzleNotice = ''
-        customPuzzleImportSummary = `${result.imported.length} soru yÃ¼klendi. ${result.duplicateCount} duplicate atlandÄ±. ${result.invalidCount} geÃ§ersiz satÄ±r atlandÄ±.${result.longCount ? ` ${result.longCount} uzun cevap atlandÄ±.` : ''} Eski Ã¶zel soru havuzu deÄŸiÅŸtirildi.`
-        renderConfig()
+        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Eski özel soru havuzu değiştirildi.`
+        renderConfig({ reset: customPuzzleStorageKey })
       }
 
       function saveCustomPuzzle(id) {
-        const answer = document.querySelector(`#edit-answer-${id}`)?.value || ''
-        const category = document.querySelector(`#edit-category-${id}`)?.value || ''
-        const sourceTitle = document.querySelector(`#edit-title-${id}`)?.value || ''
-        const speaker = document.querySelector(`#edit-speaker-${id}`)?.value || ''
-        const difficulty = document.querySelector(`#edit-difficulty-${id}`)?.value || 'medium'
-        const enabled = document.querySelector(`#edit-enabled-${id}`)?.checked === true
-        const normalizedAnswer = normalizeTurkishText(answer)
-
-        if (normalizedAnswer.length < 2) {
-          customPuzzleNotice = 'Cevap en az 2 TÃ¼rkÃ§e harf iÃ§ermeli.'
+        const answer = document.getElementById(`edit-answer-${id}`)?.value || ''
+        const category = document.getElementById(`edit-category-${id}`)?.value || ''
+        const sourceTitle = document.getElementById(`edit-title-${id}`)?.value || ''
+        const speaker = document.getElementById(`edit-speaker-${id}`)?.value || ''
+        const difficulty = document.getElementById(`edit-difficulty-${id}`)?.value || 'medium'
+        const enabled = document.getElementById(`edit-enabled-${id}`)?.checked === true
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
           renderConfig()
           return
         }
-        if (normalizedAnswer.length > 70) {
-          customPuzzleNotice = 'Cevap 70 TÃ¼rkÃ§e harften uzun olamaz.'
-          renderConfig()
-          return
-        }
-        if (customPuzzleExists(answer, [], id)) {
+        if (customPuzzleExists(answer, id)) {
           customPuzzleNotice = 'Bu cevap zaten havuzda var.'
           renderConfig()
           return
         }
 
-        customPuzzles = customPuzzles.map((puzzle) => puzzle.id === id ? {
+        const next = customPuzzles.map((puzzle) => puzzle.id === id ? {
           ...puzzle,
-          answer: String(answer).trim(),
-          category: String(category || 'Ã–zel Soru').trim() || 'Ã–zel Soru',
+          answer: cleanAnswer(answer),
+          category: String(category || 'Özel Soru').trim() || 'Özel Soru',
           sourceTitle: String(sourceTitle || '').trim(),
-          clue: String(sourceTitle || 'Ã–zel soru').trim() || 'Ã–zel soru',
+          clue: String(sourceTitle || 'Özel soru').trim() || 'Özel soru',
           speaker: String(speaker || 'Host').trim() || 'Host',
           difficulty: String(difficulty || 'medium').trim() || 'medium',
           enabled,
         } : puzzle)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, next)) return
+        document.getElementById(`edit-answer-${id}`).closest('article')
+          .querySelectorAll('[data-edited]').forEach((field) => delete field.dataset.edited)
         customPuzzleNotice = 'Kaydedildi.'
         renderConfig()
       }
@@ -914,7 +890,7 @@
         const input = document.querySelector(`#player-name-input-${index}`)
         editDraft = input?.value || ''
         const nextName = editDraft.trim()
-        const normalizedName = nextName.toLocaleUpperCase('tr-TR')
+        const normalizedName = nextName.normalize('NFC').toLocaleUpperCase('tr-TR')
 
         if (!nextName) {
           editError = 'Boş isim kaydedilemez.'
@@ -926,7 +902,7 @@
           route()
           return
         }
-        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().toLocaleUpperCase('tr-TR') === normalizedName)) {
+        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().normalize('NFC').toLocaleUpperCase('tr-TR') === normalizedName)) {
           editError = 'Bu isim zaten kullanılıyor.'
           route()
           return
@@ -936,8 +912,13 @@
         editError = ''
         route()
         window.setTimeout(() => {
-          contestants = contestants.map((name, playerIndex) => (playerIndex === index ? nextName : name))
-          persistContestantNames()
+          const next = contestants.map((name, playerIndex) => (playerIndex === index ? nextName : name))
+          if (!writeSaved(contestantStorageKey, next)) {
+            savePendingPlayer = null
+            route()
+            return
+          }
+          contestants = next
           editingPlayer = null
           editDraft = ''
           savePendingPlayer = null
@@ -956,15 +937,17 @@
 
       function puzzlePanel(host = false) {
         const locked = isGameActionLocked()
+        const keyboard = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'
+        const extraLetters = guessableLetters(currentPuzzle().answer).filter((letter) => !keyboard.includes(letter))
         return `
           <section class="panel puzzle-panel">
             <div class="category-strip">
-              <span>${currentPuzzle().category}</span>
+              <span>${escapeHtml(currentPuzzle().category)}</span>
               <span>${[...normalizeTurkish(currentPuzzle().answer)].filter(isGuessableLetter).length} harf</span>
             </div>
-            <p class="eyebrow">${currentPuzzle().speaker}</p>
-            <h2>${currentPuzzle().clue}</h2>
-            <div class="board" style="--tile-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
+            <p class="eyebrow">${escapeHtml(currentPuzzle().speaker)}</p>
+            <h2>${escapeHtml(currentPuzzle().clue)}</h2>
+            <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
@@ -972,7 +955,7 @@
               </div>
               <p class="eyebrow">Kullanılan Harfler</p>
               <div class="keyboard">
-                ${'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('').map((letter) => {
+                ${[...keyboard, ...extraLetters].map((letter) => {
                   const used = guessed.includes(letter) || wrongLetters.includes(letter)
                   return `<button ${used || locked ? 'disabled' : ''} class="${guessed.includes(letter) ? 'used-correct' : wrongLetters.includes(letter) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
                 }).join('')}
@@ -983,18 +966,19 @@
       }
 
       function tileSizeForAnswer(answer) {
-        const count = [...normalizeTurkish(answer)].filter(isGuessableLetter).length
-        if (count <= 35) return 66
-        if (count <= 60) return 56
-        if (count <= 90) return 46
-        if (count <= 115) return 38
-        return 32
+        const count = normalizeTurkishText(answer).length
+        if (answer.length > 110) return 23
+        if (answer.length > 85) return 32
+        if (count <= 28) return 60
+        if (count <= 45) return 48
+        if (count <= 60) return 40
+        return 36
       }
 
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
-        const spinDisabled = wheelState === 'spinning'
+        const spinDisabled = isSpinning() || awaitingLetter
         const spinButtonLabel = puzzleSolved ? 'Yeni Bulmaca' : 'Çarkı Çevir'
         const segments = wheelSegments
           .map((segment, index) => wheelSegment(segment, index, angle))
@@ -1621,8 +1605,8 @@
               </label>
             </div>
             <div class="name-actions">
-              <button class="primary" onclick="saveCustomPuzzle('${escapeHtml(puzzle.id)}')">Kaydet</button>
-              <button onclick="deleteCustomPuzzle('${escapeHtml(puzzle.id)}')">Sil</button>
+              <button class="primary" data-id="${escapeHtml(puzzle.id)}" onclick="saveCustomPuzzle(this.dataset.id)">Kaydet</button>
+              <button data-id="${escapeHtml(puzzle.id)}" onclick="deleteCustomPuzzle(this.dataset.id)">Sil</button>
             </div>
           </article>
         `
@@ -1748,10 +1732,12 @@
         `
       }
 
-      function renderManagedPuzzleEditor() {
+      function renderManagedPuzzleEditor(rows) {
         return `
           <section class="panel">
             <h2>Bulmaca Cevapları</h2>
+            <p>Cevaplar 2–70 harf ve en fazla 180 karakter olabilir. Oyunda yalnızca aktif, doğrulanmış ve onaylanmış satırlar kullanılır.</p>
+            ${undoPuzzleChange?.key === puzzleListStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
             ${puzzleEditorNotice ? `<p>${escapeHtml(puzzleEditorNotice)}</p>` : ''}
             <div class="puzzle-table-wrapper">
               <table class="puzzle-table">
@@ -1763,29 +1749,29 @@
                     <th class="puzzle-col-answer">Cevap</th>
                     <th class="puzzle-col-difficulty">Zorluk</th>
                     <th class="puzzle-col-source">Kaynak</th>
-                    <th class="puzzle-col-check">Verified</th>
-                    <th class="puzzle-col-check">Reviewed</th>
+                    <th class="puzzle-col-check">Doğrulandı</th>
+                    <th class="puzzle-col-check">Onaylandı</th>
                     <th class="puzzle-col-delete">Sil</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${managedPuzzles.map((puzzle, index) => `
+                  ${rows.map((puzzle, index) => `
                     <tr data-puzzle-row="${escapeHtml(puzzle.id)}">
-                      <td><input class="puzzle-order-input" value="${index + 1}" readonly /></td>
-                      <td><input data-puzzle-enabled type="checkbox" ${puzzle.enabled ? 'checked' : ''} /></td>
-                      <td><input data-puzzle-category value="${escapeHtml(puzzle.category || '')}" maxlength="40" /></td>
-                      <td><textarea class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
-                      <td>
-                        <select data-puzzle-difficulty>
+                      <td data-label="Sıra"><input aria-label="Sıra" class="puzzle-order-input" value="${index + 1}" readonly /></td>
+                      <td data-label="Aktif"><input aria-label="Aktif" data-puzzle-enabled type="checkbox" ${puzzle.enabled ? 'checked' : ''} /></td>
+                      <td data-label="Kategori"><input aria-label="Kategori" data-puzzle-category value="${escapeHtml(puzzle.category || '')}" maxlength="40" /></td>
+                      <td data-label="Cevap"><textarea aria-label="Cevap" class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
+                      <td data-label="Zorluk">
+                        <select aria-label="Zorluk" data-puzzle-difficulty>
                           <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
                           <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
                           <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
                         </select>
                       </td>
-                      <td><input data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
-                      <td><input data-puzzle-verified type="checkbox" ${puzzle.verified ? 'checked' : ''} /></td>
-                      <td><input data-puzzle-reviewed type="checkbox" ${puzzle.reviewed ? 'checked' : ''} /></td>
-                      <td><button class="delete-button" onclick="removeManagedPuzzle('${escapeHtml(puzzle.id)}')">Sil</button></td>
+                      <td data-label="Kaynak"><input aria-label="Kaynak" data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
+                      <td data-label="Doğrulandı"><input aria-label="Doğrulandı" data-puzzle-verified type="checkbox" ${puzzle.verified ? 'checked' : ''} /></td>
+                      <td data-label="Onaylandı"><input aria-label="Onaylandı" data-puzzle-reviewed type="checkbox" ${puzzle.reviewed ? 'checked' : ''} /></td>
+                      <td><button class="delete-button" onclick="removeManagedPuzzle(this.closest('tr').dataset.puzzleRow)">Sil</button></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -1829,7 +1815,7 @@
               <div class="header-status">
                 <div class="turn-box">
                   <span class="turn-label">Sıra</span>
-                  <strong>${contestants[activePlayer]}</strong>
+                  <strong>${escapeHtml(contestants[activePlayer])}</strong>
                 </div>
                 <div class="timer-box">
                   <span class="timer-unit">Süre</span>
@@ -1851,12 +1837,12 @@
               <section class="panel control-panel">
                 <h2>Tur Kontrolü</h2>
                 <p class="eyebrow">Son Olay</p>
-                <p class="event">${visibleLastEvent()}</p>
+                <p class="event">${escapeHtml(visibleLastEvent())}</p>
                 <p class="eyebrow">Beklenen Aksiyon</p>
                 <p class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
                 <div class="control-stats">
                   <div class="info-chip"><span>Süre</span><strong><span class="timer ${timerClass()}">${timerRemaining}</span> sn</strong></div>
-                  <div class="info-chip"><span>Sıra</span><strong>${contestants[activePlayer]}</strong></div>
+                  <div class="info-chip"><span>Sıra</span><strong>${escapeHtml(contestants[activePlayer])}</strong></div>
                   <div class="info-chip"><span>Çark</span><strong>${visibleWheelResult()}</strong></div>
                 </div>
                 ${roundFlowPanel()}
@@ -1870,7 +1856,14 @@
         `
       }
 
-      function renderConfig() {
+      function renderConfig({ rows, reset, clearManual } = {}) {
+        const table = document.querySelector('.puzzle-table-wrapper')
+        const scroll = table && [table.scrollLeft, table.scrollTop]
+        rows ??= table && reset !== puzzleListStorageKey ? readPuzzleEditorRows() : managedPuzzles
+        const drafts = [...document.querySelectorAll('.config-screen [id][data-edited]')]
+          .filter(({ id }) => !(clearManual && id.startsWith('custom-')) &&
+            !(reset === customPuzzleStorageKey && id.startsWith('edit-')))
+
         document.body.className = ''
         ensurePlayerState()
         const customList = customPuzzles.length
@@ -1881,6 +1874,7 @@
             <section class="panel">
               <p class="eyebrow">Host Kurulum</p>
               <h1>Oyunu Ayarla</h1>
+              ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
               ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
               <div class="config-grid">
                 <label>
@@ -1910,7 +1904,7 @@
               ${renderScoringRulesInfo()}
               ${renderWheelSegmentsInfo()}
             </section>
-            ${renderManagedPuzzleEditor()}
+            ${renderManagedPuzzleEditor(rows)}
             <section class="panel">
               <p class="eyebrow">Kendi Sorularını Yükle</p>
               <h2>Manuel Soru Ekle</h2>
@@ -1918,7 +1912,7 @@
               <div class="config-grid">
                 <label>
                   Cevap
-                  <input id="custom-answer" maxlength="180" placeholder="Cevap" />
+                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–70 harf)" />
                 </label>
                 <label>
                   Kategori
@@ -1973,6 +1967,8 @@
             </section>
             <section class="panel">
               <h2>Özel Soru Havuzu</h2>
+              ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
+              ${customPuzzleNotice ? `<p role="status">${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="round-log-list">${customList}</div>
               <div class="name-actions">
                 <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Tüm Özel Soruları Temizle</button>
@@ -1985,10 +1981,26 @@
             </section>
           </section>
         `
+        for (const draft of drafts) {
+          const field = document.getElementById(draft.id)
+          if (!field) continue
+          if (field.type === 'checkbox') field.checked = draft.checked
+          else field.value = draft.value
+          field.dataset.edited = ''
+        }
+        if (table && reset !== puzzleListStorageKey) {
+          document.querySelector('.puzzle-table-wrapper').scrollTo(...scroll)
+        }
       }
+
+      app.addEventListener('input', ({ target }) => {
+        if (target.id && target.type !== 'file' && target.closest('.config-screen')) target.dataset.edited = ''
+      })
 
       function applyConfig() {
         if (isSpinning()) return
+        if (scores.some(({ round, total }) => round || total) &&
+          !confirm('Yeni oyun tüm puanları sıfırlar. Devam edilsin mi? Mevcut tura dönmek için üstteki Oyun bağlantısını kullanın.')) return
         stopWheelSpin()
         const rawPlayerCount = document.querySelector('#player-count-select').value
         const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
@@ -1998,6 +2010,7 @@
           playerCount: normalizedPlayerCount,
         }
         scores = createScoreState()
+        activeRoundPuzzle = null
         puzzleIndex = 0
         guessed = []
         wrongLetters = []
@@ -2062,6 +2075,8 @@
         rotation = spinEnd
         wheelState = 'spinning'
         eventMessage = `${contestants[activePlayer]} çarkı çeviriyor...`
+        // A hidden browser source may skip the CSS animationend event.
+        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
         playWheelSpin(pendingSpinResult)
         route()
       }
@@ -2214,11 +2229,11 @@
             letter,
             occurrences: occurrenceCount,
             wheelValue,
-            pointsChange: gained,
+            pointsChange: vowel && !freeLetter ? -200 : gained,
             roundScore: scores[activePlayer].round,
             message: vowel
               ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra ${playerName}'de kaldı.`
-              : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 || multiplier > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount}${multiplier > 1 ? ' x 2' : ''} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
           })
           awaitingLetter = false
           clearTimer()
@@ -2237,7 +2252,7 @@
             letter,
             pointsChange: vowel && !freeLetter ? -200 : 0,
             message: vowel
-              ? `${playerName}, 200 puan ödeyerek "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`
               : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`,
           })
         }
@@ -2293,13 +2308,14 @@
       function passTurn() {
         if (isGameActionLocked()) return
         const previousPlayer = contestants[activePlayer]
-        nextTurn()
+        nextTurn(false)
         addRoundLogEvent({
           id: `host-turn-${Date.now()}`,
           type: 'host_action',
           playerName: contestants[activePlayer],
           message: `Host sırayı ${previousPlayer}'den ${contestants[activePlayer]}'e verdi.`,
         })
+        route()
       }
 
       function revealLetter() {
@@ -2325,7 +2341,7 @@
       }
 
       function handleSolveInputKey(event) {
-        if (event.key !== 'Enter') return
+        if (event.isComposing || event.key !== 'Enter') return
         event.preventDefault()
         if (event.currentTarget.id !== 'solve-input') return
         if (!event.currentTarget.value.trim()) return
@@ -2336,7 +2352,8 @@
         if (isGameActionLocked()) return
         const input = document.querySelector('#solve-input')
         if (!input?.value.trim()) return
-        const value = normalizeTurkishText(input?.value || '')
+        const value = normalizeTurkishText(input.value)
+        if (!value) return
         const playerName = contestants[activePlayer]
         if (value === normalizeTurkishText(currentPuzzle().answer)) {
           clearTimer()
@@ -2397,6 +2414,7 @@
       function prepareNextPuzzle() {
         stopWheelSpin()
         const previousPuzzle = currentPuzzle()
+        activeRoundPuzzle = null
         if (previousPuzzle) puzzleHistory.push(previousPuzzle)
         puzzleIndex = selectNextPuzzleIndex()
         guessed = []
@@ -2528,15 +2546,14 @@
       }
 
       function showGameView() {
-        currentView = 'game'
-        updateHashForView(currentView)
-        renderGame()
+        updateHashForView('game')
+        route()
       }
 
       function showSetupView() {
-        currentView = 'setup'
-        updateHashForView(currentView)
-        renderConfig()
+        if (isSpinning()) return
+        updateHashForView('setup')
+        route()
       }
 
       function handleNavClick(event) {
@@ -2550,15 +2567,30 @@
       }
 
       function route() {
-        currentView = location.hash === '#setup' ? 'setup' : 'game'
-        if (currentView === 'setup') return renderConfig()
-        return renderGame()
+        const setup = location.hash === '#setup'
+        if (setup && isSpinning()) {
+          updateHashForView('game')
+          return
+        }
+        if (setup && currentView === 'game') {
+          clearTimer()
+          // Pool edits in setup must not change the answer under an active turn.
+          if (awaitingLetter || guessed.length || wrongLetters.length || puzzleSolved || scores.some((score) => score.round)) {
+            activeRoundPuzzle = currentPuzzle()
+          }
+        }
+        if (!setup && currentView === 'setup' && awaitingLetter) startTimer(timerRemaining)
+        currentView = setup ? 'setup' : 'game'
+        if (setup) return renderConfig()
+        renderGame()
       }
 
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
       })
-      window.addEventListener('hashchange', route)
+      window.addEventListener('hashchange', () => {
+        if ((location.hash === '#setup') !== (currentView === 'setup')) route()
+      })
       route()
     </script>
   </body>

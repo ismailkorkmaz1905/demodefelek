@@ -73,6 +73,20 @@ Test URL:
 https://ismailkorkmaz1905.github.io/demodefelek-test/
 ```
 
+Test adresi 404 dönerse izole profil ile yerel `docs/` önizlemesini kullan. GitHub Pages üzerindeki iki yol aynı origin altında olduğundan aynı tarayıcı profilinde aynı localStorage kayıtlarına erişir.
+
+## Tarayıcı testleri
+
+Proje kökünde Python 3 ve Chromium ile çalıştırılır. Bu araçlar yalnızca test için gereklidir.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/test_broadcast.py
+```
+
+Testler yerel bir HTTP sunucusu başlatır ve her senaryo için yeni bir tarayıcı profili kullanır. Kurulu Chromium bulunursa onu seçer. Başka bir çalıştırılabilir dosya için `CHROMIUM` ortam değişkenini kullanabilirsin.
+
 ## Deploy Akışı
 
 1. Değişiklikleri `static-demo/` içinde yap.
@@ -100,6 +114,7 @@ static-demo/index.html
 static-demo/styles.css
 docs/index.html
 docs/styles.css
+tests/test_broadcast.py
 README.md
 .gitignore
 ```
@@ -134,6 +149,12 @@ demodefelek.puzzleList.v1
 ```
 
 Kurulum ekranındaki Bulmaca Cevapları bölümünde hazır cevaplar ve host tarafından eklenen cevaplar düzenlenebilir. Kaydetme localStorage içinde `version`, `updatedAt` ve `puzzles` alanlarıyla saklanır.
+
+Yeni cevaplarda 2–70 harf ve en fazla 180 karakter kullan. Çözümde boşluklar ve noktalama göz ardı edilir. I/ı ve İ/i ayrı harflerdir. Hazır listeyi kaydetmek için **Cevapları Kaydet** düğmesine bas. Özel havuzdaki soruların her biri kendi **Kaydet** düğmesiyle güncellenir.
+
+CSV dosyasını UTF-8 ve virgülle ayrılmış olarak hazırla. İçinde virgül bulunan alanları çift tırnağa al. Geçerli satır varsa onaydan sonra özel havuz bu satırlarla değiştirilir. Boş veya tüm satırları geçersiz dosya eski havuzu korur. **Son kaydı geri al** yalnızca son soru değişikliğini aynı sayfa oturumunda geri alır. JSON dışa aktarımı arşiv içindir. Uygulama içeri aktarımda CSV kabul eder.
+
+Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Puanlar, aktif tur, tur akışı, konu ve yarışmacı sayısı bellektedir. Yayında yenileme yapma. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
 
 ## Notlar
 

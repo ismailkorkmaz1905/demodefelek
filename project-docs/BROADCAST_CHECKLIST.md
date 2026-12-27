@@ -1,23 +1,24 @@
-# Demodefelek Yayin Kontrol Listesi
+# Demodefelek yayın kontrol listesi
 
-- [ ] Supabase project active
-- [ ] Cloudflare deployment online
-- [ ] Host can create room
-- [ ] Four test contestants can join
-- [ ] Stage page loads
-- [ ] OBS audio works
-- [ ] DemoDeTV logo loads
-- [ ] Demodefelek logo loads
-- [ ] Cavo messages reviewed
-- [ ] Slang mode setting confirmed
-- [ ] Puzzle database reviewed
-- [ ] Football puzzles reviewed
-- [ ] General Culture puzzles reviewed
-- [ ] Final puzzles reviewed
-- [ ] Host emergency controls tested
-- [ ] Reconnection tested
-- [ ] All devices charged
-- [ ] Discord call tested
-- [ ] Room code not shared publicly too early
-- [ ] Demo round completed
-- [ ] Backup puzzle JSON downloaded
+## Yayından önce
+
+- [ ] Ayrı bir tarayıcı profili veya yerel önizleme ile prova yap. Aynı GitHub Pages alan adındaki farklı yollar aynı tarayıcı kayıtlarını paylaşır.
+- [ ] Kullanılacak ekranda **Kurulum** bölümünü aç. OBS Browser Source kullanıyorsan **Etkileşim** üzerinden ayarla. Ayrı tarayıcı sekmesi veya cihaz başka bir oyun çalıştırır.
+- [ ] **Özel Soruları Dışa Aktar** ile JSON yedeğini al. Bu yedek yalnızca özel havuzu içerir. CSV kaynağını ve hazır listede yaptığın değişiklikleri ayrıca sakla.
+- [ ] Cevapları kaydet. Özel soruların görünmesi için havuzu etkinleştir. Sadece kendi sorularınla oynamak için hazır havuzu kapatıp **Havuz Ayarlarını Kaydet** seçeneğini kullan.
+- [ ] Yayın başlamadan önce yenile ve soru sayısını kontrol et. Ardından yarışmacı sayısını (1–4) seçip **Oyunu Aç** düğmesine bas. Oyuncu adına tıklayarak adı düzenle.
+- [ ] 1920×1080, 30 veya 60 FPS kullan. OBS'de görünmezken kaynağı kapatma ve sahne etkinleştiğinde yenileme seçeneklerini kapalı tut.
+- [ ] OBS önizlemesinde puanları, çarkı ve tahtayı kontrol et. Deneme kaydında çark ve sayaç sesini dinle. Kamera ve mikrofon kaynaklarını ayrı kontrol et.
+- [ ] Deneme turunda çark, harf tahmini, Harf Aç, Pas, Enter ile çözüm ve yeni bulmacayı dene. Gerçek oyun için puanları sıfırla.
+
+## Yayın sırasında
+
+- [ ] Kurulum ve doğru cevapları gizlemek için sahneyi değiştir. Tahmin alanına yazdıkların oyun ekranında görünür.
+- [ ] **Oyun** bağlantısı mevcut tura döner. **Oyunu Aç** yeni oyun başlatır. Tarayıcıyı yenilemek puanları, turu ve tur akışını siler. Tur sonlarında toplamları ayrıca not et.
+- [ ] Hatalı silme, kayıt veya CSV değişiminden hemen sonra ilgili soru bölümünde **Son kaydı geri al** seçeneğini kullan. Yeni soru kaydı veya yenileme önceki geri alma fırsatını kaldırır.
+- [ ] Depolama uyarısında açık sekmedeki taslakları kopyala. Eski kayıtları silme. Yayında kullanılan kaynağı yenileme.
+
+## Sürüm geri alma
+
+- [ ] Son çalışan sürümü ve soru yedeklerini yayından önce hazır tut. Sorun halinde yedek sahneye geç.
+- [ ] Yayın bittikten sonra hatalı değişikliği ayrı bir dalda Git revert ile geri al. Hem kaynak hem Pages çıktısını doğrula, test ortamında prova yap ve üretim onayı al. Kod geri alma tarayıcıdaki kayıtları değiştirmez.
