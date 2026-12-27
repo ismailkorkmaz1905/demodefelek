@@ -1875,6 +1875,8 @@
       let audioContext = null
       let masterGain = null
       let activeCue = null
+      let cueVersion = 0
+      const recordedEffects = loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
       let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
@@ -3268,7 +3270,30 @@
         return buffer
       }
 
+      // Decode the two host recordings silently. Only a gesture opens the output device.
+      function loadRecordings(files) {
+        const clips = {}
+        for (const [key, url] of Object.entries(files)) {
+          const clip = clips[key] = { buffer: null }
+          clip.ready = (async () => {
+            try {
+              const response = await fetch(url)
+              if (!response.ok || !/^audio\/(?:mpeg|mp3)(?:;|$)/i.test(response.headers.get('Content-Type'))) return
+              const data = await response.arrayBuffer()
+              const decoder = new OfflineAudioContext(1, 1, 44100)
+              clip.buffer = await decoder.decodeAudioData(data)
+            } catch {
+              // Missing, corrupt or unsupported audio uses the existing studio cue.
+            } finally {
+              clip.settled = true
+            }
+          })()
+        }
+        return clips
+      }
+
       function fadeCue() {
+        cueVersion++
         if (!activeCue) return
         const { source, envelope } = activeCue
         const now = source.context.currentTime
@@ -3293,9 +3318,24 @@
           if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
         }
         if (tick) lastTickTime = now
+        const clip = recordedEffects[key]
+        if (clip && !clip.settled) {
+          // One bounded wait, never replay a stale cue after a mute, reset or new event.
+          const version = ++cueVersion
+          const timeout = new Promise(resolve => window.setTimeout(resolve, 600))
+          Promise.race([clip.ready, timeout]).then(() => {
+            if (version === cueVersion && masterVolume() && context === audioContext)
+              startCue(context, key, variant, clip.buffer)
+          })
+          return true
+        }
+        return startCue(context, key, variant, clip?.buffer)
+      }
+
+      function startCue(context, key, variant, recording) {
         try {
           const source = context.createBufferSource()
-          source.buffer = studioSample(context, key, variant)
+          source.buffer = recording || studioSample(context, key, variant)
           const envelope = context.createGain()
           const start = context.currentTime + (activeCue ? .009 : 0)
           fadeCue()
