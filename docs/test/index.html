@@ -1736,6 +1736,9 @@
       let setupNotice = ''
       let settings = { topic: 'mixed', playerCount: normalizePlayerCount(4) }
       let scores = createScoreState()
+      const roundStorageKey = 'demodefelek.test.round.v1'
+      let roundStarted = false
+      let roundWarning = ''
       let puzzleIndex = 0
       let activeRoundPuzzle = null
       let guessed = []
@@ -2677,7 +2680,7 @@
               ${soundControls(true)}
             </dialog>` : face}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
-          <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${lastWheelLabel}</strong>` : 'Çark hazır'}</p>
+          <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
       }
 
@@ -2787,6 +2790,7 @@
       }
 
       function addRoundLogEvent(event) {
+        roundStarted = true
         if (roundLogEvents.some((item) => item.id === event.id)) return
         roundLogEvents.push({
           playerId: event.playerId,
@@ -2982,13 +2986,14 @@
         activeCue = null
       }
 
-      // One short, smoothly gated pitch sweep per action. The newest action
-      // replaces the previous cue instead of layering several sounds.
-      function playCue(eventId, from, to, duration, level, tick = false) {
+      // Single-voice effects. Each control point is [milliseconds, Hz, gain].
+      // A contour can include a second impact without stacking oscillators.
+      function playCue(eventId, points, wave = 'sine', tick = false) {
         if (eventId && audioPlayedEvents.has(eventId)) return
         const context = getAudioContext()
         if (!context) return
         const now = context.currentTime
+        const from = points[0][1]
         if (tick && now - lastTickTime < 0.067) return
         if (!tick && activeCue && now - activeCue.start < 0.055 && activeCue.from === from) return
         if (eventId) {
@@ -3001,12 +3006,15 @@
           fadeCue()
           const oscillator = context.createOscillator()
           const envelope = context.createGain()
-          oscillator.type = 'sine'
+          oscillator.type = wave
           oscillator.frequency.setValueAtTime(from, start)
-          oscillator.frequency.exponentialRampToValueAtTime(to, start + duration * 0.8)
           envelope.gain.setValueAtTime(0, start)
-          envelope.gain.linearRampToValueAtTime(level, start + (tick ? 0.005 : 0.012))
-          envelope.gain.exponentialRampToValueAtTime(0.001, start + duration)
+          for (const [ms, frequency, gain] of points.slice(1)) {
+            const when = start + ms / 1000
+            oscillator.frequency.exponentialRampToValueAtTime(frequency, when)
+            envelope.gain.linearRampToValueAtTime(gain, when)
+          }
+          const duration = points[points.length - 1][0] / 1000
           oscillator.connect(envelope)
           envelope.connect(masterGain)
           activeCue = { oscillator, envelope, start, from }
@@ -3024,11 +3032,11 @@
       }
 
       function playMechanicalWheelClick(variant) {
-        playCue(null, 365 + 8 * variant, 215, 0.044, 0.20, true)
+        playCue(null, [[0,365 + 8 * variant,0], [5,325,.18], [16,257,.038], [44,215,0]], 'sine', true)
       }
 
       function playSpinStop(eventId) {
-        playCue(eventId, 340, 180, 0.105, 0.72)
+        playCue(eventId, [[0,390,0], [7,315,.72], [31,195,.21], [105,162,0]])
       }
 
       function scheduleWheelTicks(spinResult) {
@@ -3040,7 +3048,7 @@
         for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
           const fraction = (angle - spinStart) / travel
           const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
-          if (time - previous < 78) continue
+          if (time - previous < 100) continue
           previous = time
           const variant = timers.length % 3
           timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
@@ -3064,21 +3072,68 @@
         fadeCue()
       }
 
-      function playCorrectLetter(id) { playCue(id, 455, 605, 0.13, 0.72) }
-      function playWrongLetter(id) { playCue(id, 315, 205, 0.16, 0.74) }
-      function playScoreWin(id) { playCue(id, 450, 770, 0.17, 0.76) }
-      function playBankrupt(id) { playCue(id, 275, 115, 0.26, 0.84) }
-      function playPassSound(id) { playCue(id, 390, 290, 0.13, 0.72) }
-      function playDouble(id) { playCue(id, 335, 720, 0.19, 0.78) }
-      function playFreeLetter(id) { playCue(id, 570, 790, 0.15, 0.67) }
-      function playSpinAgain(id) { playCue(id, 280, 490, 0.15, 0.75) }
-      function playStealPoints(id) { playCue(id, 655, 310, 0.17, 0.72) }
-      function playCorrectAnswer(id) { playCue(id, 365, 830, 0.27, 0.85) }
-      function playWrongAnswer(id) { playCue(id, 345, 185, 0.23, 0.76) }
-      function playTimerTick(id) { playCue(id, 570, 510, 0.055, 0.36) }
-      function playTimerExpired(id) { playCue(id, 495, 230, 0.22, 0.72) }
+      function playCorrectLetter(id) {
+        playCue(id, [[0,550,0], [9,690,.65], [34,698,.21], [138,695,0]])
+      }
+
+      function playWrongLetter(id) {
+        playCue(id, [[0,290,0], [14,274,.67], [57,222,.24], [143,201,0]])
+      }
+
+      function playScoreWin(id) {
+        // One soft tap with a bright tail, including multiple matching letters.
+        playCue(id, [[0,365,0], [6,310,.72], [25,237,.04], [41,725,.45], [73,753,.16], [174,756,0]])
+      }
+
+      function playBankrupt(id) {
+        // Weighty falling plunger, then a short muted impact in the low register.
+        playCue(id, [[0,340,0], [14,296,.80], [83,172,.44], [166,93,.11],
+          [180,133,.89], [218,94,.51], [284,78,.15], [359,70,0]], 'triangle')
+      }
+
+      function playPassSound(id) {
+        playCue(id, [[0,415,0], [16,435,.50], [47,362,.27], [102,312,0]], 'triangle')
+      }
+
+      function playDouble(id) {
+        playCue(id, [[0,262,0], [12,294,.61], [79,531,.18], [107,748,.54], [150,867,.16], [212,909,0]])
+      }
+
+      function playFreeLetter(id) {
+        playCue(id, [[0,685,0], [12,852,.48], [46,907,.20], [94,842,.07], [150,865,0]])
+      }
+
+      function playSpinAgain(id) {
+        playCue(id, [[0,388,0], [7,341,.64], [47,230,0], [86,409,0], [94,375,.58],
+          [126,255,.10], [161,225,0]], 'triangle')
+      }
+
+      function playStealPoints(id) {
+        playCue(id, [[0,675,0], [18,576,.28], [74,272,.46], [102,192,.02],
+          [111,541,.62], [136,488,.14], [182,459,0]])
+      }
+
+      function playCorrectAnswer(id) {
+        playCue(id, [[0,316,0], [13,388,.68], [84,580,.23], [119,832,.56],
+          [189,807,.19], [340,806,0]])
+      }
+
+      function playWrongAnswer(id) {
+        playCue(id, [[0,352,0], [16,350,.64], [95,247,.34], [139,237,.22], [209,231,0]], 'triangle')
+      }
+
+      function playTimerTick(id) {
+        playCue(id, [[0,580,0], [7,541,.30], [19,509,.07], [48,484,0]])
+      }
+
+      function playTimerExpired(id) {
+        playCue(id, [[0,495,0], [12,498,.57], [64,493,.17], [102,265,.41], [220,258,0]])
+      }
+
       function playRoundWin(id) { playCorrectAnswer(id) }
-      function playGameWin(id) { playCue(id, 395, 900, 0.29, 0.85) }
+      function playGameWin(id) {
+        playCue(id, [[0,392,0], [12,423,.65], [148,945,.27], [290,904,0]])
+      }
 
       function playSegmentResultSound(segment, spinId) {
         const effects = {
@@ -3218,14 +3273,16 @@
               <li>Toplam puan bankalanmış puan ile mevcut tur puanının toplamı olarak gösterilir.</li>
               <li>Sessiz harfte puan: çark değeri x bulunan harf sayısı.</li>
               <li>Örnek: 400 x 3 = 1.200 tur puanı.</li>
-              <li>2X sonucunda bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>2X diliminde o seçimdeki doğru sessiz harf başına 300 × 2 puan kazanılır.</li>
               <li>Örnek: 300 x 3 x 2 = 1.800 tur puanı.</li>
               <li>Sesli harf 200 tur puanı karşılığında alınır.</li>
               <li>Serbest Harf ücretsiz harf hakkı verir, puan kazandırmaz.</li>
               <li>Yanlış tam cevapta oyuncunun tur puanından en fazla 250 düşer.</li>
               <li>Puan 0 altına inmez.</li>
               <li>İflas yalnızca mevcut tur puanını sıfırlar; bankalanmış puan korunur.</li>
-              <li>Tur doğru cevapla bittiğinde kazanan oyuncunun tur puanı bankalanır ve 500 çözüm bonusu eklenir.</li>
+              <li>Tam cevap veya son harf turu bitirir. Yalnızca kazananın tur puanı bankalanır ve 500 bonus eklenir. Diğer oyuncuların geçici tur puanları silinir. Önceki toplamları korunur.</li>
+              <li>Harf Aç ücretsizdir. Son harfi de açarsa bonus sıradaki yarışmacıya gider.</li>
+              <li>Yanlış sesli harfin ücreti geri verilmez. Yetersiz bakiyede harf hakkı ve sıra korunur.</li>
             </ul>
           </details>
         `
@@ -3246,10 +3303,10 @@
               <li>Sessiz harf doğruysa çark değeri bulunan harf sayısıyla çarpılır.</li>
               <li>İFLAS: Aktif oyuncunun mevcut tur puanı sıfırlanır, bankalanmış puan korunur ve sıra sonraki oyuncuya geçer.</li>
               <li>PAS: Puan değişmez ve sıra sonraki oyuncuya geçer.</li>
-              <li>2X: Bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>2X: Bu seçimde doğru sessiz harf başına 600 puan verir.</li>
               <li>SERBEST HARF: Oyuncuya ücretsiz harf hakkı verir ve puan kazandırmaz.</li>
               <li>TEKRAR ÇEVİR: Sıra değişmeden aktif oyuncu tekrar çark çevirir.</li>
-              <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Rakiplerde tur puanı yoksa aktif oyuncu tekrar çevirir.</li>
+              <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Eşitlikte oturma sırasındaki ilk rakip seçilir. Alınabilecek puan yoksa aynı oyuncu tekrar çevirir.</li>
             </ul>
           </details>
         `
@@ -3309,8 +3366,122 @@
         `
       }
 
+      // Keep recovery local to this tab. It is independent of saved questions
+      // and is only read on an actual reload, never on a fresh visit.
+      function saveRound() {
+        if (!roundStarted) return
+        try {
+          const puzzle = currentPuzzle()
+          if (!puzzle) {
+            sessionStorage.removeItem(roundStorageKey)
+            return
+          }
+          const spin = pendingSpinResult || displayedSpinResult
+          sessionStorage.setItem(roundStorageKey, JSON.stringify({
+            version: 1, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
+            guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
+            history: puzzleHistory.map((item) => item.answer),
+            events: roundLogEvents.slice(-100),
+            rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
+            segmentIndex: spin?.segmentIndex ?? null,
+            pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
+          }))
+        } catch {
+          // Do not silently restore stale points after a failed write.
+          try { sessionStorage.removeItem(roundStorageKey) } catch {}
+          roundWarning = 'Tur kaydedilemedi. Sayfayı yenilemeyin, puanları not edin.'
+        }
+      }
+
+      function validRound(data) {
+        const count = data?.settings?.playerCount
+        const validPlayer = (n) => Number.isInteger(n) && n >= 0 && n < count
+        const validScore = (n) => Number.isSafeInteger(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER / 4
+        const segment = wheelSegments[data?.segmentIndex]
+        const validLetters = (list) => Array.isArray(list) && list.every((letter) =>
+          typeof letter === 'string' && isGuessableLetter(letter) && letter === normalizeTurkish(letter))
+        return data?.version === 1 && count === normalizePlayerCount(count) &&
+          ['mixed', 'culture', 'football'].includes(data.settings.topic) &&
+          validPlayer(data.activePlayer) && validPlayer(data.startingPlayer) &&
+          Array.isArray(data.scores) && data.scores.length === MAX_PLAYERS &&
+          data.scores.every((score) => validScore(score?.round) && validScore(score?.total)) &&
+          typeof data.puzzle?.answer === 'string' && normalizeTurkishText(data.puzzle.answer).length > 0 &&
+          validScore(data.puzzleIndex) && validScore(data.activeSpinId) &&
+          validLetters(data.guessed) && validLetters(data.wrongLetters) &&
+          Array.isArray(data.history) && data.history.every((answer) => typeof answer === 'string') &&
+          Array.isArray(data.events) && data.events.every((event) => typeof event?.message === 'string' &&
+            Number.isFinite(new Date(event.createdAt).getTime())) &&
+          [data.pending, data.awaitingLetter, data.puzzleSolved, data.needsRespin].every((flag) => typeof flag === 'boolean') &&
+          Number.isInteger(data.timerRemaining) && data.timerRemaining >= 1 && data.timerRemaining <= 30 &&
+          Number.isFinite(data.rotation) && data.rotation >= 0 && data.rotation < 360 &&
+          (data.segmentIndex === null || Number.isInteger(data.segmentIndex) && segment &&
+            getSegmentIndexAtPointer(data.rotation, wheelSegments.length) === data.segmentIndex) &&
+          (!data.pending || (segment && !data.awaitingLetter && !data.puzzleSolved)) &&
+          (!data.awaitingLetter || (!data.puzzleSolved && ['points','double','free'].includes(segment?.kind))) &&
+          (!data.puzzleSolved || (data.scores.every((score) => !score.round) &&
+            isPuzzleFullyRevealed(data.puzzle.answer, data.guessed)))
+      }
+
+      function restoreRound() {
+        let data
+        try {
+          if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') {
+            // A fresh visit must not resurrect an earlier tab session on the next reload.
+            sessionStorage.removeItem(roundStorageKey)
+            return
+          }
+          const raw = sessionStorage.getItem(roundStorageKey)
+          if (!raw) return
+          data = JSON.parse(raw)
+          if (!validRound(data)) throw new Error('Invalid round')
+        } catch {
+          roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
+          return
+        }
+        roundStarted = true
+        settings = data.settings
+        scores = data.scores
+        activeRoundPuzzle = data.puzzle
+        puzzleIndex = data.puzzleIndex
+        activePlayer = data.activePlayer
+        startingPlayer = data.startingPlayer
+        guessed = data.guessed
+        wrongLetters = data.wrongLetters
+        puzzleSolved = data.puzzleSolved
+        awaitingLetter = data.awaitingLetter
+        timerRemaining = data.timerRemaining
+        puzzleHistory = data.history.map((answer) => ({ answer }))
+        roundLogEvents = data.events
+        eventMessage = data.eventMessage
+        rotation = data.rotation
+        activeSpinId = data.activeSpinId
+        lastWheelLabel = data.lastWheelLabel
+        if (data.segmentIndex !== null) {
+          const segment = wheelSegments[data.segmentIndex]
+          const spin = {
+            spinId: activeSpinId, segment, segmentIndex: data.segmentIndex, segmentLabel: segment.label,
+            segmentValue: segment.value, playerName: contestants[activePlayer], needsRespin: data.needsRespin,
+          }
+          if (data.pending) {
+            // A reload during the reveal must settle the original draw exactly once.
+            pendingSpinResult = { ...spin, stopped: true }
+            lastWheelLabel = segmentResultText(segment)
+            settleSpin(activeSpinId, false)
+            if (currentView === 'setup') clearTimer()
+            saveRound()
+            return
+          }
+          displayedSpinResult = { ...spin, applied: true }
+          currentSegment = segment
+          wheel = segment.label
+          wheelState = 'settled'
+        }
+        if (awaitingLetter && currentView === 'game') startTimer(timerRemaining)
+      }
+
       function renderGame() {
         ensurePlayerState()
+        saveRound()
         document.body.className = ''
         const gameActionLocked = isGameActionLocked()
         const newPuzzleLocked = isSpinning()
@@ -3359,6 +3530,7 @@
               ${puzzlePanel(true)}
               <section class="panel control-panel">
                 <h2>Tur Kontrolü</h2>
+                ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
                 <p class="eyebrow">Son Olay</p>
                 <p class="event">${escapeHtml(visibleLastEvent())}</p>
                 <p class="eyebrow">Beklenen Aksiyon</p>
@@ -3500,6 +3672,7 @@
             </section>
             <section class="panel">
               <h2>Yayın ekranı</h2>
+              <p>Sayfayı aynı sekmede yenilersen son tur ve puanlar geri yüklenir. Kaynağı veya sekmeyi kapatmak bu kaydı silebilir.</p>
               <p>Yarışmacılara ayrı sayfa yok. Host tek oyun ekranını paylaşır; yayın düzeni OBS tarafında yapılır.</p>
             </section>
           </section>
@@ -3533,6 +3706,7 @@
           playerCount: normalizedPlayerCount,
         }
         scores = createScoreState()
+        roundWarning = ''
         activeRoundPuzzle = null
         puzzleIndex = 0
         guessed = []
@@ -3578,6 +3752,7 @@
         const spinId = activeSpinId + 1
         const finalRotationDegrees = calculateFinalRotationDegrees(rotation, index, wheelSegments.length)
         const spinDurationMs = createSpinDurationMs()
+        roundStarted = true
         activeSpinId = spinId
         pendingSpinResult = {
           spinId,
@@ -3630,7 +3805,7 @@
         }, RESULT_HOLD_MS)
       }
 
-      function settleSpin(completedSpinId) {
+      function settleSpin(completedSpinId, shouldRender = true) {
         if (completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
         displayedSpinResult = pendingSpinResult
         pendingSpinResult = null
@@ -3646,10 +3821,12 @@
           message: `${displayedSpinResult.playerName} çarkı çevirdi ve ${displayedSpinResult.segmentLabel} geldi.`,
         })
         applySettledSpinResult(currentSegment)
-        route()
+        if (shouldRender) route()
       }
 
       function applySettledSpinResult(segment) {
+        if (!displayedSpinResult || displayedSpinResult.applied) return
+        displayedSpinResult.applied = true
         const playerName = contestants[activePlayer]
         if (segment.kind === 'bankrupt') {
           const erasedPoints = scores[activePlayer].round
@@ -3801,8 +3978,8 @@
         route()
       }
 
-      function finalizePuzzleIfSolved(playerName) {
-        if (puzzleSolved || !isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) return
+      function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
+        if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
         puzzleSolved = true
         stopWheelSpin()
         clearTimer()
@@ -3819,15 +3996,17 @@
         displayedSpinResult = null
         timerRemaining = 30
         eventMessage = `${contestants[activePlayer]} turu kazandı.`
-        playRoundWin(`round-win-auto-${Date.now()}`)
+        const winId = `win-${Date.now()}`
+        playRoundWin(winId)
+        const result = fullAnswer ? 'cevabı doğru bildi' : 'son harfi açtı'
         addRoundLogEvent({
-          id: `auto-solve-${currentPuzzle().id || Date.now()}`,
+          id: winId,
           type: 'solve_correct',
           playerName,
           answer: currentPuzzle().answer,
           pointsChange: totalGain,
           totalScore: scores[activePlayer].total,
-          message: `${playerName} son harfi açtı. Doğru cevap: "${currentPuzzle().answer}". Söz sahibi: ${currentPuzzle().speaker}. Kategori: ${currentPuzzle().category}. ${currentPuzzle().context || ''}`,
+          message: `${playerName} ${result}. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı ve 500 bonus eklendi. Toplam: ${formatPoints(scores[activePlayer].total)}.`,
         })
       }
 
@@ -3851,6 +4030,7 @@
         if (isGameActionLocked()) return
         const previousPlayer = contestants[activePlayer]
         nextTurn(false)
+        playPassSound(`pass-host-${Date.now()}`)
         addRoundLogEvent({
           id: `host-turn-${Date.now()}`,
           type: 'host_action',
@@ -3883,7 +4063,7 @@
       }
 
       function handleSolveInputKey(event) {
-        if (event.isComposing || event.key !== 'Enter') return
+        if (event.isComposing || event.repeat || event.key !== 'Enter') return
         event.preventDefault()
         if (event.currentTarget.id !== 'solve-input') return
         if (!event.currentTarget.value.trim()) return
@@ -3898,33 +4078,7 @@
         if (!value) return
         const playerName = contestants[activePlayer]
         if (value === normalizeTurkishText(currentPuzzle().answer)) {
-          clearTimer()
-          guessed = guessableLetters(currentPuzzle().answer)
-          puzzleSolved = true
-          stopWheelSpin()
-          const bankedPoints = scores[activePlayer].round
-          const totalGain = bankedPoints + 500
-          scores[activePlayer].total += scores[activePlayer].round + 500
-          resetActiveRoundScores()
-          awaitingLetter = false
-          currentSegment = null
-          wheel = 'Hazır'
-          wheelState = 'idle'
-          pendingSpinResult = null
-          displayedSpinResult = null
-          timerRemaining = 30
-          eventMessage = `${contestants[activePlayer]} turu kazandı.`
-          const solveCorrectId = `solve-correct-${Date.now()}`
-          playRoundWin(`round-win-${solveCorrectId}`)
-          addRoundLogEvent({
-            id: solveCorrectId,
-            type: 'solve_correct',
-            playerName,
-            answer: currentPuzzle().answer,
-            pointsChange: totalGain,
-            totalScore: scores[activePlayer].total,
-            message: `${playerName} cevabı doğru bildi. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı bankalandı. 500 çözüm bonusu eklendi. ${playerName} toplam ${formatPoints(totalGain)} puan kazandı.`,
-          })
+          finalizePuzzleIfSolved(playerName, true)
         } else {
           const previousRoundScore = scores[activePlayer].round
           scores[activePlayer].round = Math.max(0, scores[activePlayer].round - 250)
@@ -3990,7 +4144,8 @@
       function startTimer(seconds) {
         clearTimer()
         timerRemaining = seconds
-        window.turnTimer = window.setInterval(() => {
+        const timer = window.setInterval(() => {
+          if (window.turnTimer !== timer || !awaitingLetter) return
           if (isGameActionLocked()) {
             clearTimer()
             return
@@ -4012,6 +4167,7 @@
             route()
             return
           }
+          saveRound()
           if (timerRemaining <= 5) playTimerTick(`timer-warning-${contestants[activePlayer]}-${timerRemaining}-${Date.now()}`)
           const timers = document.querySelectorAll('.timer')
           timers.forEach((timer) => {
@@ -4022,10 +4178,12 @@
             bar.style.setProperty('--timer-progress', String(Math.max(0, Math.min(1, timerRemaining / 30))))
           })
         }, 1000)
+        window.turnTimer = timer
       }
 
       function clearTimer() {
         window.clearInterval(window.turnTimer)
+        window.turnTimer = null
       }
 
       function isVowel(letter) {
@@ -4043,7 +4201,7 @@
           .slice(0, playerCount)
           .map((score, index) => ({ score, index }))
           .filter((player) => player.index !== activePlayer)
-          .sort((a, b) => b.score.round - a.score.round)
+          .sort((a, b) => b.score.round - a.score.round || a.index - b.index)
         const target = rivals[0]
         if (!target || target.score.round <= 0) {
           awaitingLetter = false
@@ -4130,6 +4288,7 @@
         renderGame()
       }
 
+      restoreRound()
       document.querySelector('nav .brand').insertAdjacentHTML('afterend', soundControls())
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
