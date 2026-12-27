@@ -1496,7 +1496,8 @@
         }
       }
 
-      @media (min-width: 901px) and (max-height: 900px) {
+      @media (min-width: 901px) and (max-height: 900px),
+             (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) {
         :root {
           --gap: 8px;
           --panel-padding: 10px;
@@ -1658,12 +1659,74 @@
       .spin-overlay b:focus { outline: none; }
       .spin-overlay .sfx-controls { position: absolute; bottom: 12px; right: 14px; }
 
-      @media (max-width: 680px) {
+      [data-fullscreen] { white-space: nowrap; gap: 5px; }
+      [data-fullscreen]:focus-visible { outline: 3px solid #ffdc7e; outline-offset: 3px; }
+      #fullscreen-status:not(:empty) {
+        padding: 8px 14px;
+        color: #ffdc7e;
+        background: var(--background);
+        text-align: center;
+      }
+      @media (pointer: coarse) {
+        nav { padding-block: 6px; }
+        nav .sfx-controls button { min-height: 44px; }
+      }
+      @media (max-width: 940px) {
         nav { flex-wrap: wrap; row-gap: 8px; }
         nav .sfx-controls { order: 3; width: 100%; }
         nav .brand { font-size: 18px; }
         nav a { margin-left: 9px; }
         .sfx-controls button { min-height: 34px; }
+      }
+
+      @media (max-width: 480px) {
+        nav .sfx-controls { gap: 5px; font-size: 13px; }
+        nav .sfx-controls button { padding-inline: 6px; }
+        nav .sfx-controls input { min-width: 45px; flex: 0 1 85px; }
+        nav .sfx-controls output { min-width: 31px; }
+      }
+      @media (max-width: 349px) {
+        nav [data-fullscreen-label] { display: none; }
+        nav [data-fullscreen] { min-width: 44px; }
+      }
+
+      /* Keep the board, wheel and turn visible together on portrait tablets. */
+      @media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) {
+        main:has(.host-shell), .host-shell { min-height: 0; }
+        nav { padding: 5px 12px; row-gap: 3px; }
+        nav .brand { margin-left: 0; }
+        .room-head { padding: 5px 8px; gap: 6px; }
+        .room-head > div:first-child { display: none; }
+        .room-head .secondary-action { margin: 0 2px; padding-inline: 9px; }
+        .turn-box { min-width: 150px; }
+        .stage-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .puzzle-panel { grid-row: 1; grid-column: 1 / -1; }
+        .puzzle-panel h2 { font-size: 19px; }
+        .board { margin-block: 6px; gap: 4px; min-height: 118px; --tile-size: min(var(--answer-size), 3.6vw); }
+        .solve-row { grid-template-columns: minmax(0, 1fr) auto; margin: 5px 0; }
+        .solve-row input, .solve-row button { height: 41px; }
+        .keyboard { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+        .keyboard button { min-height: clamp(34px, 3.4vh, 46px); }
+        .wheel-panel > .wheel { width: min(100%, 22vh); margin-block: 3px; }
+        .wheel-panel .wheel-spin-action { min-height: 44px; margin-top: 0; }
+        .control-stats .info-chip:not(:last-child) { display: none; }
+        .round-flow-list { max-height: clamp(72px, 10vh, 150px); }
+        .contestants { grid-template-columns: repeat(var(--player-count, 4), minmax(0, 220px)); gap: 6px; }
+        .player { padding-inline: 7px; }
+        .player.active-player::before { content: none; }
+        .score-row { gap: 3px; }
+        .player-name { min-width: 0; overflow-wrap: anywhere; }
+      }
+
+      @media (min-width: 600px) and (max-height: 1130px) and (orientation: portrait) {
+        :root { --gap: 6px; --panel-padding: 8px; }
+        .wheel-panel h2, .score-dock h2, .connection-state { display: none; }
+        .wheel-panel > .wheel { width: min(100%, 20vh); }
+        .player { min-height: 60px; }
+        .round-flow-list { max-height: 65px; }
+        .control-panel .event { padding: 6px 11px; }
+        .timer-box, .turn-box { padding-block: 4px; }
+        .category-strip { font-size: 17px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -1687,6 +1750,7 @@
         <a href="#setup" data-view="setup">Kurulum</a>
       </div>
     </nav>
+    <div id="fullscreen-status" role="status" aria-live="polite"></div>
     <main id="app"></main>
     <script>
       const app = document.getElementById('app')
@@ -2906,8 +2970,48 @@
           ${compact ? '' : `
             <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
               aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
-            <output data-sfx-level>%${soundSettings.level}</output>`}
+            <output data-sfx-level>%${soundSettings.level}</output>
+            <button type="button" data-fullscreen>
+              <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
+            </button>`}
         </div>`
+      }
+
+      // Stay in the same document so the wheel, audio and running clock survive.
+      function syncFullscreen() {
+        const button = document.querySelector('[data-fullscreen]')
+        const on = Boolean(document.fullscreenElement)
+        const text = on ? 'Tam ekrandan çık' : 'Tam ekran'
+        button.querySelector('[data-fullscreen-label]').textContent = text
+        button.setAttribute('aria-label', text)
+        button.setAttribute('aria-pressed', String(on))
+        button.title = text
+        document.querySelector('#fullscreen-status').textContent = ''
+      }
+
+      async function toggleFullscreen(event) {
+        const button = event.currentTarget
+        const message = document.querySelector('#fullscreen-status')
+        if (isSpinning() || button.disabled) return
+        if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen || !document.exitFullscreen) {
+          message.textContent = 'Bu görünümde tam ekran desteklenmiyor. Bağlantıyı doğrudan Chrome sekmesinde açın. Bilgisayarda F11 de kullanılabilir.'
+          return
+        }
+        const leave = Boolean(document.fullscreenElement)
+        button.disabled = true
+        try {
+          if (leave) await document.exitFullscreen()
+          else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+          syncFullscreen()
+        } catch {
+          syncFullscreen()
+          if (leave && !document.fullscreenElement) return
+          message.textContent = leave
+            ? 'Tam ekrandan çıkılamadı. Geri veya Esc tuşunu deneyin.'
+            : 'Tam ekran açılamadı. Chrome sekmesinde sayfayı doğrudan açın ve tam ekran iznini kontrol edin.'
+        } finally {
+          button.disabled = false
+        }
       }
 
       function saveSoundSettings() {
@@ -4290,6 +4394,16 @@
 
       restoreRound()
       document.querySelector('nav .brand').insertAdjacentHTML('afterend', soundControls())
+      document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
+      document.addEventListener('fullscreenchange', syncFullscreen)
+      // Desktop browsers may reserve Escape. Handle it when delivered to the page.
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented ||
+            !document.fullscreenElement || isSpinning()) return
+        event.preventDefault()
+        document.querySelector('[data-fullscreen]').click()
+      })
+      syncFullscreen()
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
       })
