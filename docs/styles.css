@@ -1614,6 +1614,49 @@
         }
       }
 
+      .sfx-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: var(--text-light);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .sfx-controls button {
+        margin: 0;
+        padding: 4px 10px;
+        min-height: 28px;
+        border-radius: 9px;
+        border-color: rgb(242 235 215 / 38%);
+        background: rgb(0 33 58 / 40%);
+        color: inherit;
+        font: inherit;
+      }
+
+      .sfx-controls button[aria-pressed="true"] { color: #ffdc7e; }
+      .sfx-controls input {
+        width: 108px;
+        min-height: 22px;
+        margin: 0;
+        padding: 0;
+        accent-color: #ffda70;
+        cursor: pointer;
+      }
+
+      .sfx-controls output { min-width: 40px; }
+      .spin-overlay b:focus { outline: none; }
+      .spin-overlay .sfx-controls { position: absolute; bottom: 12px; right: 14px; }
+
+      @media (max-width: 680px) {
+        nav { flex-wrap: wrap; row-gap: 8px; }
+        nav .sfx-controls { order: 3; width: 100%; }
+        nav .brand { font-size: 18px; }
+        nav a { margin-left: 9px; }
+        .sfx-controls button { min-height: 34px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .spin-overlay[open],
         .wheel-panel .spin-overlay .wheel,

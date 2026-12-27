@@ -538,6 +538,54 @@ class Broadcast(unittest.TestCase):
         self.assertEqual(phone.evaluate("activeSpinId"), 1)
         expect(phone.locator(".wheel-status-note")).to_contain_text("Son çark:")
 
+    def test_sfx_volume_unlock_mute_during_spin_and_persistence(self):
+        self.assertTrue(self.page.evaluate("audioContext === null"))
+        slider = self.loc("nav [data-sfx-volume]")
+        slider.fill("35")
+        slider.dispatch_event("change")
+        self.page.get_by_role("button", name="Sesi kapat").click()
+        self.page.reload()
+        expect(slider).to_have_value("35")
+        self.click("Çarkı Çevir")
+        self.assertTrue(self.page.evaluate("audioContext === null"))
+        self.loc(".spin-overlay [data-sfx-toggle]").click()
+        self.page.wait_for_function("audioContext?.state === 'running' && masterGain.gain.value > 0.07")
+        self.loc(".spin-overlay [data-sfx-toggle]").click()
+        self.page.wait_for_function("masterGain.gain.value < 0.0001")
+        self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
+        expect(self.loc(".spin-overlay")).to_have_count(0)
+        self.assertLess(self.page.evaluate("masterGain.gain.value"), 0.0001)
+        self.click("Sesi aç")
+        self.page.wait_for_function("masterGain.gain.value > 0.07")
+        self.page.reload()
+        expect(slider).to_have_value("35")
+        expect(self.page.get_by_role("button", name="Sesi kapat")).to_be_visible()
+
+    def test_sfx_spam_and_master_headroom(self):
+        self.click("Harf Aç")
+        self.page.wait_for_function("audioContext?.state === 'running'")
+        self.page.wait_for_timeout(300)
+        result = self.page.evaluate("""() => {
+            let voices = 0
+            const create = audioContext.createOscillator.bind(audioContext)
+            audioContext.createOscillator = () => { voices++; return create() }
+            for (let i = 0; i < 20; i++) playCorrectLetter('rapid-' + i)
+            return [voices, masterGain.gain.value]
+        }""")
+        self.assertEqual(result[0], 1)
+        self.assertGreater(result[1], 0)
+        self.assertLess(result[1], 0.13)
+        self.loc("nav [data-sfx-volume]").fill("100")
+        self.page.wait_for_timeout(150)
+        self.assertLessEqual(self.page.evaluate("masterGain.gain.value"), 0.25)
+
+    def test_sfx_unavailable_does_not_block_gameplay(self):
+        self.page.evaluate("() => { window.AudioContext = window.webkitAudioContext = undefined }")
+        self.click("Harf Aç")
+        self.spin(0)
+        self.solve("Ayağını yorganına göre uzat")
+        expect(self.loc(".score-value").first).to_have_text("500")
+
     def test_all_24_wheel_positions_match_the_pointer(self):
         self.assertTrue(self.page.evaluate("""() => {
             const n = wheelSegments.length

@@ -13,7 +13,7 @@ def build():
         'data-view="game">Demodefelek</a>': 'data-view="game">Demodefelek · Test</a>',
         "'carkifelek-contestant-names-v2'": "'demodefelek.test.contestantNames.v2'",
         **{f"'demodefelek.{key}.v1'": f"'demodefelek.test.{key}.v1'"
-           for key in ("customPuzzles", "customPuzzleSettings", "puzzleList")},
+           for key in ("customPuzzles", "customPuzzleSettings", "puzzleList", "sound")},
     }
     for source, replacement in replacements.items():
         if html.count(source) != 1:

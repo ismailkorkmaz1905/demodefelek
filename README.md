@@ -167,6 +167,12 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Pu
 - Static hosting ile çalışır.
 - OBS Browser Source içinde URL olarak açılabilir.
 
+## Çark ve ses
+
+Çark dönüşte büyür, son dilimde kısa süre bekler ve küçük görünümüne döner. Sonuç **Son çark** satırında yeni dönüş veya yeni bulmacaya kadar kalır. Harf seçimi için süre, büyük çark kapandıktan sonra başlar.
+
+Üst çubuktan efekt düzeyini ayarla veya sesi kapat. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır.
+
 ## OBS Browser Source
 
 Local yayın testi:
