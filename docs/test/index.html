@@ -1623,6 +1623,49 @@
         }
       }
 
+      .sfx-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: var(--text-light);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .sfx-controls button {
+        margin: 0;
+        padding: 4px 10px;
+        min-height: 28px;
+        border-radius: 9px;
+        border-color: rgb(242 235 215 / 38%);
+        background: rgb(0 33 58 / 40%);
+        color: inherit;
+        font: inherit;
+      }
+
+      .sfx-controls button[aria-pressed="true"] { color: #ffdc7e; }
+      .sfx-controls input {
+        width: 108px;
+        min-height: 22px;
+        margin: 0;
+        padding: 0;
+        accent-color: #ffda70;
+        cursor: pointer;
+      }
+
+      .sfx-controls output { min-width: 40px; }
+      .spin-overlay b:focus { outline: none; }
+      .spin-overlay .sfx-controls { position: absolute; bottom: 12px; right: 14px; }
+
+      @media (max-width: 680px) {
+        nav { flex-wrap: wrap; row-gap: 8px; }
+        nav .sfx-controls { order: 3; width: 100%; }
+        nav .brand { font-size: 18px; }
+        nav a { margin-left: 9px; }
+        .sfx-controls button { min-height: 34px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .spin-overlay[open],
         .wheel-panel .spin-overlay .wheel,
@@ -1721,26 +1764,16 @@
       let editDraft = ''
       let editError = ''
       let savePendingPlayer = null
-      let soundEnabled = true
+      const soundStorageKey = 'demodefelek.test.sound.v1'
+      const DEFAULT_VOLUME = 45
+      const soundSettings = readSaved(soundStorageKey, { level: DEFAULT_VOLUME, muted: false },
+        (data) => Number.isInteger(data?.level) && data.level >= 0 && data.level <= 100 && typeof data.muted === 'boolean')
       let audioContext = null
+      let masterGain = null
+      let activeCue = null
+      let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
-      const AUDIO_LEVELS = {
-        master: 0.65,
-        spinTick: 0.22,
-        spinStop: 0.55,
-        correctLetter: 0.55,
-        wrongLetter: 0.50,
-        scoreWin: 0.35,
-        specialResult: 0.60,
-        timer: 0.35,
-        roundWin: 0.65,
-        gameWin: 0.70,
-      }
-      const WHEEL_AUDIO_LEVELS = {
-        click: 0.18,
-        finalClick: 0.28,
-      }
       const POINTER_ANGLE_DEG = -90
       const SEGMENT_START_OFFSET_DEG = -90
       const EXTRA_FULL_TURNS = 5
@@ -2633,7 +2666,7 @@
               <g>${labels}</g>
               <g>${studs}</g>
             </svg>
-            <b aria-live="polite">${visibleWheelResult()}</b>
+            <b aria-live="polite" ${isSpinning() ? 'tabindex="-1" autofocus' : ''}>${visibleWheelResult()}</b>
           </div>`
         return `
           ${isSpinning() ? `
@@ -2641,6 +2674,7 @@
             <dialog class="spin-overlay" aria-label="Çark sonucu" oncancel="event.preventDefault()"
               style="--fade-ms:${OVERLAY_FADE_MS}ms">
               ${face}
+              ${soundControls(true)}
             </dialog>` : face}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
           <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${lastWheelLabel}</strong>` : 'Çark hazır'}</p>
@@ -2860,10 +2894,75 @@
         return MIN_SPIN_DURATION_MS + Math.floor(Math.random() * (MAX_SPIN_DURATION_MS - MIN_SPIN_DURATION_MS + 1))
       }
 
+      function soundControls(compact = false) {
+        return `<div class="sfx-controls">
+          <button data-sfx-toggle type="button" aria-pressed="${soundSettings.muted}" onclick="toggleSound()">
+            ${soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'}
+          </button>
+          ${compact ? '' : `
+            <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
+              aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
+            <output data-sfx-level>%${soundSettings.level}</output>`}
+        </div>`
+      }
+
+      function saveSoundSettings() {
+        writeSaved(soundStorageKey, soundSettings)
+      }
+
+      function setSoundLevel(value) {
+        soundSettings.level = Number(value)
+        soundSettings.muted = soundSettings.level === 0
+        updateSound()
+      }
+
+      function toggleSound() {
+        soundSettings.muted = !soundSettings.muted
+        if (!soundSettings.muted && !soundSettings.level) soundSettings.level = DEFAULT_VOLUME
+        updateSound()
+        saveSoundSettings()
+      }
+
+      function updateSound() {
+        document.querySelectorAll('[data-sfx-toggle]').forEach((button) => {
+          button.textContent = soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'
+          button.setAttribute('aria-pressed', String(soundSettings.muted))
+        })
+        document.querySelector('[data-sfx-volume]').value = soundSettings.level
+        document.querySelector('[data-sfx-level]').textContent = `%${soundSettings.level}`
+        if (!soundSettings.muted) getAudioContext()
+        applyMasterVolume()
+        if (soundSettings.muted) fadeCue()
+      }
+
+      function applyMasterVolume() {
+        if (!masterGain) return
+        const gain = masterGain.gain
+        // Idle Web Audio graphs may not advance an automation ramp until the
+        // next sound. Set the exact value between cues, ramp only during one.
+        gain.cancelScheduledValues(0)
+        if (activeCue) {
+          gain.setValueAtTime(gain.value, audioContext.currentTime)
+          gain.linearRampToValueAtTime(masterVolume(), audioContext.currentTime + 0.008)
+        } else {
+          gain.value = masterVolume()
+        }
+      }
+
+      function masterVolume() {
+        // Keep headroom for speech even with the slider at maximum.
+        return soundSettings.muted ? 0 : 0.24 * soundSettings.level / 100
+      }
+
       function getAudioContext() {
-        if (!soundEnabled) return null
+        if (!masterVolume()) return null
         try {
-          audioContext ||= new (window.AudioContext || window.webkitAudioContext)()
+          if (!audioContext || audioContext.state === 'closed') {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)()
+            masterGain = audioContext.createGain()
+            masterGain.gain.value = masterVolume()
+            masterGain.connect(audioContext.destination)
+          }
           if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
           return audioContext
         } catch {
@@ -2871,167 +2970,78 @@
         }
       }
 
-      function audioVolume(level) {
-        return AUDIO_LEVELS.master * level
+      function fadeCue() {
+        if (!activeCue) return
+        const { oscillator, envelope } = activeCue
+        const now = oscillator.context.currentTime
+        const level = envelope.gain.value
+        envelope.gain.cancelScheduledValues(now)
+        envelope.gain.setValueAtTime(level, now)
+        envelope.gain.linearRampToValueAtTime(0, now + 0.008)
+        oscillator.stop(now + 0.01)
+        activeCue = null
       }
 
-      function playAudioOnce(eventId, play) {
+      // One short, smoothly gated pitch sweep per action. The newest action
+      // replaces the previous cue instead of layering several sounds.
+      function playCue(eventId, from, to, duration, level, tick = false) {
+        if (eventId && audioPlayedEvents.has(eventId)) return
+        const context = getAudioContext()
+        if (!context) return
+        const now = context.currentTime
+        if (tick && now - lastTickTime < 0.067) return
+        if (!tick && activeCue && now - activeCue.start < 0.055 && activeCue.from === from) return
         if (eventId) {
-          if (audioPlayedEvents.has(eventId)) return
           audioPlayedEvents.add(eventId)
           if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
         }
-        play()
-      }
-
-      function playCasinoTone({ frequency, endFrequency, startTime = 0, duration = 0.12, type = 'triangle', volume = 0.2, filter = 4200 }) {
-        const context = getAudioContext()
-        if (!context) return
+        if (tick) lastTickTime = now
         try {
-          const now = context.currentTime + startTime
+          const start = now + (activeCue ? 0.009 : 0)
+          fadeCue()
           const oscillator = context.createOscillator()
-          const filterNode = context.createBiquadFilter()
-          const gain = context.createGain()
-          oscillator.type = type
-          oscillator.frequency.setValueAtTime(frequency, now)
-          if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), now + duration)
-          filterNode.type = 'lowpass'
-          filterNode.frequency.setValueAtTime(filter, now)
-          filterNode.Q.setValueAtTime(0.5, now)
-          gain.gain.setValueAtTime(0.0001, now)
-          gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.018, duration * 0.25))
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-          oscillator.connect(filterNode)
-          filterNode.connect(gain)
-          gain.connect(context.destination)
-          oscillator.start(now)
-          oscillator.stop(now + duration + 0.04)
-        } catch {}
-      }
-
-      function playCasinoChord(notes, level, eventId) {
-        playAudioOnce(eventId, () => {
-          notes.forEach((note) => {
-            playCasinoTone({
-              frequency: note.frequency,
-              endFrequency: note.endFrequency,
-              startTime: note.startTime || 0,
-              duration: note.duration,
-              type: note.type || 'triangle',
-              volume: audioVolume(level) * (note.volumeScale || 1),
-              filter: note.filter || 4600,
-            })
-          })
-        })
-      }
-
-      function createClickNoiseBuffer(context, duration) {
-        const sampleCount = Math.max(1, Math.floor(context.sampleRate * duration))
-        const buffer = context.createBuffer(1, sampleCount, context.sampleRate)
-        const data = buffer.getChannelData(0)
-        for (let index = 0; index < sampleCount; index += 1) {
-          const decay = 1 - index / sampleCount
-          data[index] = (Math.random() * 2 - 1) * decay * decay
+          const envelope = context.createGain()
+          oscillator.type = 'sine'
+          oscillator.frequency.setValueAtTime(from, start)
+          oscillator.frequency.exponentialRampToValueAtTime(to, start + duration * 0.8)
+          envelope.gain.setValueAtTime(0, start)
+          envelope.gain.linearRampToValueAtTime(level, start + (tick ? 0.005 : 0.012))
+          envelope.gain.exponentialRampToValueAtTime(0.001, start + duration)
+          oscillator.connect(envelope)
+          envelope.connect(masterGain)
+          activeCue = { oscillator, envelope, start, from }
+          oscillator.onended = () => {
+            oscillator.disconnect()
+            envelope.disconnect()
+            if (activeCue?.oscillator === oscillator) activeCue = null
+            if (!activeCue) applyMasterVolume()
+          }
+          oscillator.start(start)
+          oscillator.stop(start + duration + 0.002)
+        } catch {
+          // Unavailable audio must never stop a turn or the wheel.
         }
-        return buffer
       }
 
-      function randomRange(min, max) {
-        return min + Math.random() * (max - min)
-      }
-
-      function connectWheelClickFilterChain(context, source, destination, now) {
-        const highPass = context.createBiquadFilter()
-        const lowMidCut = context.createBiquadFilter()
-        const presencePeak = context.createBiquadFilter()
-        const lowPass = context.createBiquadFilter()
-
-        highPass.type = 'highpass'
-        highPass.frequency.setValueAtTime(160, now)
-        highPass.Q.setValueAtTime(0.7, now)
-        lowMidCut.type = 'peaking'
-        lowMidCut.frequency.setValueAtTime(320, now)
-        lowMidCut.gain.setValueAtTime(-1.5, now)
-        lowMidCut.Q.setValueAtTime(1.0, now)
-        presencePeak.type = 'peaking'
-        presencePeak.frequency.setValueAtTime(1100, now)
-        presencePeak.gain.setValueAtTime(2, now)
-        presencePeak.Q.setValueAtTime(0.8, now)
-        lowPass.type = 'lowpass'
-        lowPass.frequency.setValueAtTime(3500, now)
-
-        source.connect(highPass)
-        highPass.connect(lowMidCut)
-        lowMidCut.connect(presencePeak)
-        presencePeak.connect(lowPass)
-        lowPass.connect(destination)
-      }
-
-      function playMechanicalWheelClick(variant = 0, finalClick = false) {
-        const context = getAudioContext()
-        if (!context) return
-        try {
-          const now = context.currentTime
-          const noise = context.createBufferSource()
-          const noiseHighPass = context.createBiquadFilter()
-          const noiseLowPass = context.createBiquadFilter()
-          const noiseGain = context.createGain()
-          const body = context.createOscillator()
-          const bodyGain = context.createGain()
-          const outputGain = context.createGain()
-          const noiseDuration = 0.018
-          const bodyDuration = finalClick ? 0.075 : 0.038
-          const attack = finalClick ? 0.002 : 0.001
-          const decay = finalClick ? 0.070 : 0.035
-          const bodyStartFrequency = finalClick ? 320 : 430
-          const bodyEndFrequency = finalClick ? 250 : 280
-          const level = audioVolume(finalClick ? WHEEL_AUDIO_LEVELS.finalClick : WHEEL_AUDIO_LEVELS.click)
-          const playbackRate = finalClick ? randomRange(0.94, 0.99) : randomRange(0.98, 1.07)
-
-          noise.buffer = createClickNoiseBuffer(context, noiseDuration)
-          noise.playbackRate.setValueAtTime(playbackRate, now)
-          noiseHighPass.type = 'highpass'
-          noiseHighPass.frequency.setValueAtTime(400, now)
-          noiseLowPass.type = 'lowpass'
-          noiseLowPass.frequency.setValueAtTime(4000, now)
-          noiseGain.gain.setValueAtTime(0.0001, now)
-          noiseGain.gain.linearRampToValueAtTime(level * 0.55, now + attack)
-          noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
-
-          body.type = 'triangle'
-          body.frequency.setValueAtTime(bodyStartFrequency, now)
-          body.frequency.exponentialRampToValueAtTime(bodyEndFrequency, now + bodyDuration)
-          bodyGain.gain.setValueAtTime(0.0001, now)
-          bodyGain.gain.linearRampToValueAtTime(level * 0.8, now + attack)
-          bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
-          outputGain.gain.setValueAtTime(1, now)
-
-          noise.connect(noiseHighPass)
-          noiseHighPass.connect(noiseLowPass)
-          noiseLowPass.connect(noiseGain)
-          noiseGain.connect(outputGain)
-          body.connect(bodyGain)
-          bodyGain.connect(outputGain)
-          connectWheelClickFilterChain(context, outputGain, context.destination, now)
-          noise.start(now)
-          noise.stop(now + noiseDuration + 0.01)
-          body.start(now)
-          body.stop(now + bodyDuration + 0.02)
-        } catch {}
+      function playMechanicalWheelClick(variant) {
+        playCue(null, 365 + 8 * variant, 215, 0.044, 0.20, true)
       }
 
       function playSpinStop(eventId) {
-        playAudioOnce(eventId, () => playMechanicalWheelClick(0, true))
+        playCue(eventId, 340, 180, 0.105, 0.72)
       }
 
       function scheduleWheelTicks(spinResult) {
         const step = 360 / wheelSegments.length
         const travel = spinResult.finalRotationDegrees - spinStart
         const timers = []
-        // Invert the wheel's cubic ease-out so each click matches a passing stud.
+        let previous = -Infinity
+        // Invert the cubic ease-out. Skip some studs at high speed to prevent a buzz.
         for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
           const fraction = (angle - spinStart) / travel
           const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
+          if (time - previous < 78) continue
+          previous = time
           const variant = timers.length % 3
           timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
         }
@@ -3039,151 +3049,43 @@
       }
 
       function playWheelSpin(spinResult) {
-        stopWheelSpin()
-        if (!getAudioContext()) return
-        wheelSpinAudio = {
-          spinId: spinResult?.spinId,
-          playedFinalStop: false,
-          tickTimers: scheduleWheelTicks(spinResult),
-        }
+        stopAllSounds()
+        getAudioContext()
+        wheelSpinAudio = scheduleWheelTicks(spinResult)
       }
 
       function stopWheelSpin() {
-        if (!wheelSpinAudio) return
-        try {
-          wheelSpinAudio.tickTimers?.forEach((timerId) => window.clearTimeout(timerId))
-        } catch {}
+        wheelSpinAudio?.forEach((timerId) => window.clearTimeout(timerId))
         wheelSpinAudio = null
-      }
-
-      function playWheelStop() {
-        playSpinStop(`spin-stop-${displayedSpinResult?.spinId || pendingSpinResult?.spinId || Date.now()}`)
-      }
-
-      function playCorrectLetter(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.11, volumeScale: 0.75 },
-          { frequency: 659, startTime: 0.09, duration: 0.12, volumeScale: 0.82 },
-          { frequency: 784, startTime: 0.19, duration: 0.16, volumeScale: 0.9 },
-        ], AUDIO_LEVELS.correctLetter, eventId)
-      }
-
-      function playWrongLetter(eventId) {
-        playCasinoChord([
-          { frequency: 330, endFrequency: 294, duration: 0.16, type: 'triangle', volumeScale: 0.8, filter: 2600 },
-          { frequency: 262, endFrequency: 196, startTime: 0.16, duration: 0.20, type: 'triangle', volumeScale: 0.9, filter: 2400 },
-        ], AUDIO_LEVELS.wrongLetter, eventId)
-      }
-
-      function playScoreWin(eventId) {
-        playCasinoChord([
-          { frequency: 988, duration: 0.07, type: 'square', volumeScale: 0.45, filter: 3200 },
-          { frequency: 1319, startTime: 0.07, duration: 0.09, type: 'triangle', volumeScale: 0.75 },
-        ], AUDIO_LEVELS.scoreWin, eventId)
-      }
-
-      function playBankrupt(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 294, duration: 0.30, type: 'triangle', volumeScale: 0.85, filter: 2600 },
-          { frequency: 294, endFrequency: 247, startTime: 0.22, duration: 0.28, type: 'triangle', volumeScale: 0.9, filter: 2200 },
-          { frequency: 147, startTime: 0.54, duration: 0.20, type: 'triangle', volumeScale: 1.05, filter: 1600 },
-        ], AUDIO_LEVELS.specialResult, eventId)
-      }
-
-      function playPassSound(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 330, duration: 0.16, type: 'triangle', volumeScale: 0.7, filter: 2400 },
-          { frequency: 262, startTime: 0.15, duration: 0.18, type: 'triangle', volumeScale: 0.75, filter: 2200 },
-        ], AUDIO_LEVELS.specialResult * 0.75, eventId)
-      }
-
-      function playDouble(eventId) {
-        playCasinoChord([
-          { frequency: 659, duration: 0.12, volumeScale: 0.75 },
-          { frequency: 988, startTime: 0.10, duration: 0.16, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.25, duration: 0.18, volumeScale: 0.9 },
-        ], AUDIO_LEVELS.specialResult, eventId)
-      }
-
-      function playFreeLetter(eventId) {
-        playCasinoChord([
-          { frequency: 740, duration: 0.15, volumeScale: 0.62 },
-          { frequency: 1175, startTime: 0.13, duration: 0.20, volumeScale: 0.82 },
-          { frequency: 1568, startTime: 0.30, duration: 0.18, type: 'triangle', volumeScale: 0.65 },
-        ], AUDIO_LEVELS.specialResult * 0.88, eventId)
-      }
-
-      function playSpinAgain(eventId) {
-        playCasinoChord([
-          { frequency: 440, endFrequency: 784, duration: 0.22, volumeScale: 0.78 },
-          { frequency: 988, startTime: 0.22, duration: 0.16, type: 'square', volumeScale: 0.32, filter: 3200 },
-        ], AUDIO_LEVELS.specialResult * 0.9, eventId)
-      }
-
-      function playStealPoints(eventId) {
-        playCasinoChord([
-          { frequency: 880, endFrequency: 622, duration: 0.16, type: 'triangle', volumeScale: 0.65 },
-          { frequency: 784, endFrequency: 1175, startTime: 0.16, duration: 0.24, type: 'triangle', volumeScale: 0.9 },
-          { frequency: 1568, startTime: 0.36, duration: 0.10, type: 'square', volumeScale: 0.24, filter: 3400 },
-        ], AUDIO_LEVELS.specialResult * 0.85, eventId)
-      }
-
-      function playCorrectAnswer(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.16, volumeScale: 0.7 },
-          { frequency: 659, startTime: 0.14, duration: 0.16, volumeScale: 0.76 },
-          { frequency: 784, startTime: 0.28, duration: 0.18, volumeScale: 0.84 },
-          { frequency: 1047, startTime: 0.44, duration: 0.24, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.66, duration: 0.34, volumeScale: 0.72 },
-        ], AUDIO_LEVELS.roundWin, eventId)
-      }
-
-      function playWrongAnswer(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 330, duration: 0.22, volumeScale: 0.86, filter: 2600 },
-          { frequency: 294, endFrequency: 220, startTime: 0.20, duration: 0.30, volumeScale: 0.92, filter: 2200 },
-        ], AUDIO_LEVELS.wrongLetter, eventId)
-      }
-
-      function playTimerTick(eventId) {
-        playCasinoChord([
-          { frequency: 1047, duration: 0.045, type: 'square', volumeScale: 0.35, filter: 3000 },
-        ], AUDIO_LEVELS.timer, eventId)
-      }
-
-      function playTimerExpired(eventId) {
-        playCasinoChord([
-          { frequency: 659, endFrequency: 523, duration: 0.18, volumeScale: 0.72, filter: 2600 },
-          { frequency: 392, endFrequency: 262, startTime: 0.18, duration: 0.30, volumeScale: 0.84, filter: 2200 },
-        ], AUDIO_LEVELS.timer * 1.12, eventId)
-      }
-
-      function playRoundWin(eventId) {
-        playCorrectAnswer(eventId)
-      }
-
-      function playGameWin(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.18, volumeScale: 0.72 },
-          { frequency: 659, startTime: 0.16, duration: 0.18, volumeScale: 0.78 },
-          { frequency: 784, startTime: 0.32, duration: 0.18, volumeScale: 0.84 },
-          { frequency: 1047, startTime: 0.50, duration: 0.26, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.76, duration: 0.32, volumeScale: 0.86 },
-          { frequency: 1568, startTime: 1.06, duration: 0.42, volumeScale: 0.78 },
-        ], AUDIO_LEVELS.gameWin, eventId)
       }
 
       function stopAllSounds() {
         stopWheelSpin()
+        fadeCue()
       }
 
+      function playCorrectLetter(id) { playCue(id, 455, 605, 0.13, 0.72) }
+      function playWrongLetter(id) { playCue(id, 315, 205, 0.16, 0.74) }
+      function playScoreWin(id) { playCue(id, 450, 770, 0.17, 0.76) }
+      function playBankrupt(id) { playCue(id, 275, 115, 0.26, 0.84) }
+      function playPassSound(id) { playCue(id, 390, 290, 0.13, 0.72) }
+      function playDouble(id) { playCue(id, 335, 720, 0.19, 0.78) }
+      function playFreeLetter(id) { playCue(id, 570, 790, 0.15, 0.67) }
+      function playSpinAgain(id) { playCue(id, 280, 490, 0.15, 0.75) }
+      function playStealPoints(id) { playCue(id, 655, 310, 0.17, 0.72) }
+      function playCorrectAnswer(id) { playCue(id, 365, 830, 0.27, 0.85) }
+      function playWrongAnswer(id) { playCue(id, 345, 185, 0.23, 0.76) }
+      function playTimerTick(id) { playCue(id, 570, 510, 0.055, 0.36) }
+      function playTimerExpired(id) { playCue(id, 495, 230, 0.22, 0.72) }
+      function playRoundWin(id) { playCorrectAnswer(id) }
+      function playGameWin(id) { playCue(id, 395, 900, 0.29, 0.85) }
+
       function playSegmentResultSound(segment, spinId) {
-        if (segment.kind === 'bankrupt') playBankrupt(`bankrupt-sound-${spinId}`)
-        if (segment.kind === 'pass') playPassSound(`pass-sound-${spinId}`)
-        if (segment.kind === 'double') playDouble(`double-sound-${spinId}`)
-        if (segment.kind === 'free') playFreeLetter(`free-sound-${spinId}`)
-        if (segment.kind === 'again') playSpinAgain(`again-sound-${spinId}`)
-        if (segment.kind === 'steal') playStealPoints(`steal-spin-sound-${spinId}`)
+        const effects = {
+          points: playSpinStop, bankrupt: playBankrupt, pass: playPassSound,
+          double: playDouble, free: playFreeLetter, again: playSpinAgain, steal: playStealPoints,
+        }
+        effects[segment.kind]?.(`wheel-result-${spinId}`)
       }
 
       function timerClass() {
@@ -3622,7 +3524,7 @@
         if (isSpinning()) return
         if (scores.some(({ round, total }) => round || total) &&
           !confirm('Yeni oyun tüm puanları sıfırlar. Devam edilsin mi? Mevcut tura dönmek için üstteki Oyun bağlantısını kullanın.')) return
-        stopWheelSpin()
+        stopAllSounds()
         const rawPlayerCount = document.querySelector('#player-count-select').value
         const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
         setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
@@ -3715,7 +3617,6 @@
           const segment = wheelSegments[visualSegmentIndex]
           Object.assign(pendingSpinResult, { segment, segmentIndex: visualSegmentIndex, segmentLabel: segment.label, segmentValue: segment.value })
         }
-        playWheelStop()
         playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
         lastWheelLabel = segmentResultText(pendingSpinResult.segment)
         const overlay = document.querySelector('.spin-overlay')
@@ -3859,8 +3760,10 @@
           const gained = earnsPoints ? currentSegment.value * occurrenceCount * multiplier : 0
           scores[activePlayer].round += gained
           eventMessage = gained > 0 ? `${contestants[activePlayer]} +${gained} puan aldı.` : `${contestants[activePlayer]} doğru harf söyledi.`
-          playCorrectLetter(`correct-letter-${playerName}-${letter}-${Date.now()}`)
-          if (gained > 0) playScoreWin(`score-win-${playerName}-${letter}-${Date.now()}`)
+          if (!isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) {
+            const cue = gained > 0 ? playScoreWin : playCorrectLetter
+            cue(`letter-${activeSpinId}-${letter}`)
+          }
           addRoundLogEvent({
             id: `letter-${letter}-${Date.now()}`,
             type: vowel ? 'vowel_correct' : 'letter_correct',
@@ -3916,7 +3819,7 @@
         displayedSpinResult = null
         timerRemaining = 30
         eventMessage = `${contestants[activePlayer]} turu kazandı.`
-        playRoundWin(`round-win-auto-${currentPuzzle().id || Date.now()}`)
+        playRoundWin(`round-win-auto-${Date.now()}`)
         addRoundLogEvent({
           id: `auto-solve-${currentPuzzle().id || Date.now()}`,
           type: 'solve_correct',
@@ -3968,7 +3871,7 @@
         const revealedLetter = remaining[Math.floor(Math.random() * remaining.length)]
         guessed.push(revealedLetter)
         eventMessage = 'Harf açıldı.'
-        playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+        if (remaining.length > 1) playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
         addRoundLogEvent({
           id: `host-reveal-${revealedLetter}-${Date.now()}`,
           type: 'host_action',
@@ -4051,7 +3954,7 @@
       }
 
       function prepareNextPuzzle() {
-        stopWheelSpin()
+        stopAllSounds()
         const previousPuzzle = currentPuzzle()
         activeRoundPuzzle = null
         if (previousPuzzle) puzzleHistory.push(previousPuzzle)
@@ -4214,6 +4117,7 @@
         }
         if (isSpinning() && document.querySelector('.spin-overlay')) return
         if (setup && currentView === 'game') {
+          stopAllSounds()
           clearTimer()
           // Pool edits in setup must not change the answer under an active turn.
           if (awaitingLetter || guessed.length || wrongLetters.length || puzzleSolved || scores.some((score) => score.round)) {
@@ -4226,6 +4130,7 @@
         renderGame()
       }
 
+      document.querySelector('nav .brand').insertAdjacentHTML('afterend', soundControls())
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
       })
