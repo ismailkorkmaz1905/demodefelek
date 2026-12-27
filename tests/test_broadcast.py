@@ -904,6 +904,29 @@ class Broadcast(unittest.TestCase):
         self.assertEqual(self.loc("#custom-difficulty").input_value(),"medium")
         self.assertNotRegex(self.loc("main").text_content(), r"\b(Host|Timer|spin|puzzle|easy|medium|hard|verified|reviewed)\b")
 
+    def test_one_primary_action_with_turn_and_solve(self):
+        self.custom_game("Kek ve çay")
+        expect(self.loc("[data-next-action]")).to_have_text("Çarkı Çevir")
+        self.page.evaluate("""() => {
+            const rand = Math.random
+            Math.random = () => { Math.random=rand; return 0 }
+        }""")
+        self.click("Çarkı Çevir")
+        expect(self.loc("[data-next-action]")).to_have_count(0)
+        self.loc(".wheel-face").evaluate("e => e.getAnimations()[0].finish()")
+        expect(self.loc(".spin-overlay")).to_have_count(0)
+        expect(self.loc(".keyboard[data-next-action]")).to_be_visible()
+        expect(self.loc(".letter-prompt")).to_have_text("Harf seç")
+        self.click("K")
+        expect(self.loc("[data-next-action]")).to_have_text("Çarkı Çevir")
+        expect(self.loc(".status-line")).to_contain_text("cevabı")
+        self.solve("Kek ve çay")
+        expect(self.loc("[data-next-action]")).to_have_text("Yeni Bulmaca")
+        expect(self.page.get_by_role("button",name="Yeni Bulmaca",exact=True)).to_have_count(1)
+        self.click("Yeni Bulmaca")
+        expect(self.loc("[data-next-action]")).to_have_text("Çarkı Çevir")
+        expect(self.loc(".score-value").first).to_have_text("700")
+
     def test_no_hidden_scroll_under_obs_controls(self):
         self.page.add_style_tag(content="nav [data-fullscreen] { min-height:39px }")
         self.assertEqual(self.page.evaluate("document.documentElement.scrollHeight"),1080)

@@ -212,9 +212,39 @@
         padding: 0 26px;
       }
 
-      .primary-spin-button:not(:disabled) {
-        animation: spinButtonPulse 1.8s ease-in-out infinite;
+      .primary-spin-button[data-next-action] {
+        background: linear-gradient(#ffdf83, #efbc38);
+        color: #072f48;
+        border-color: #ae7612;
+        box-shadow: 0 3px 0 #9d721f;
       }
+      .primary-spin-button:disabled {
+        background: #588291;
+        box-shadow: none;
+      }
+      .keyboard[data-next-action] {
+        outline: 3px solid #d9a329;
+        outline-offset: 3px;
+        border-radius: 8px;
+      }
+      .keyboard[data-next-action] button:enabled {
+        background: #064c68;
+        border-color: #013e58;
+        color: #fff4d8;
+      }
+      .keyboard[data-next-action] button:enabled:is(:hover,:focus-visible) {
+        background: #ffdb78;
+        color: #062d42;
+      }
+      .puzzle-panel:has(.keyboard[data-next-action]) .letter-prompt {
+        color: #063b53;
+        font-weight: 950;
+      }
+      .host-shell:has(.keyboard[data-next-action]) .timer-box {
+        background: #ffecb8;
+        border-color: #bd891b;
+      }
+      .solve-row:focus-within { outline: 2px solid #0a7494; outline-offset: 2px; border-radius: 10px; }
 
       .secondary-action {
         background: rgb(246 238 218 / 44%);
@@ -222,14 +252,6 @@
         font-size: 14px;
         min-height: 42px;
         padding: 8px 12px;
-      }
-
-      @keyframes spinButtonPulse {
-        50% {
-          box-shadow:
-            0 0 0 3px rgb(34 184 207 / 18%),
-            0 0 24px rgb(244 196 48 / 24%);
-        }
       }
 
       .wheel {
@@ -1741,7 +1763,6 @@
         .spin-overlay[open],
         .wheel-panel .spin-overlay .wheel,
         .spin-overlay.has-result b,
-        .primary-spin-button:not(:disabled),
         .timer.danger,
         .timer-box:has(.timer.danger) .timer-progress span,
         .status-chip.is-spinning::before {
