@@ -70,10 +70,12 @@ https://ismailkorkmaz1905.github.io/demodefelek/
 Test URL:
 
 ```text
-https://ismailkorkmaz1905.github.io/demodefelek-test/
+https://ismailkorkmaz1905.github.io/demodefelek/test/
 ```
 
-Test adresi 404 dönerse izole profil ile yerel `docs/` önizlemesini kullan. GitHub Pages üzerindeki iki yol aynı origin altında olduğundan aynı tarayıcı profilinde aynı localStorage kayıtlarına erişir.
+Test ekranında üstte **Demodefelek · Test** yazar. Bu sayfa kayıtları `demodefelek.test.` önekiyle ayırır. Canlı oyundaki soruları ve oyuncu adlarını değiştirmez.
+
+Tek dosyalık test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut yalnızca `docs/test/index.html` dosyasını üretir. Test yayını için ayrı bir dalda sadece bu dosyayı içeren PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
 
 ## Tarayıcı testleri
 
@@ -92,14 +94,10 @@ Testler yerel bir HTTP sunucusu başlatır ve her senaryo için yeni bir tarayı
 1. Değişiklikleri `static-demo/` içinde yap.
 2. `docs/` çıktısını `static-demo/` ile senkron tut.
 3. Local `docs` preview ile kontrol et.
-4. Önce test remote'a pushla.
+4. Önce test sayfasını güncelle ve doğrudan test adresinde kontrol et.
 5. Kullanıcı açıkça "Production'a pushla" demeden production remote'a push yapma.
 
-Test deploy:
-
-```bash
-git push test main:main
-```
+Test için ayrı bir uzak depo gerekmez.
 
 Production deploy:
 

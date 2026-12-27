@@ -5,8 +5,9 @@
         --background-2: #0b6f92;
         --stage-top: #0c4e78;
         --stage-bottom: #118a95;
-        --panel: #d8e3e8;
-        --panel-raised: #c9d7dd;
+        --panel: #cbd7d7;
+        --panel-raised: #bdcecf;
+        --paper: #f1ebda;
         --panel-border-color: #8fb8c6;
         --cyan: #22b8cf;
         --cyan-dark: #167c9a;
@@ -47,7 +48,7 @@
 
       body {
         background:
-          radial-gradient(circle at 18% 7%, rgb(244 247 251 / 16%), transparent 28rem),
+          radial-gradient(circle at 18% 7%, rgb(246 238 218 / 16%), transparent 28rem),
           radial-gradient(circle at 86% 10%, rgb(34 184 207 / 18%), transparent 26rem),
           radial-gradient(circle at 50% 110%, rgb(244 196 48 / 10%), transparent 30rem),
           linear-gradient(155deg, var(--stage-top) 0%, var(--background) 46%, var(--stage-bottom) 100%);
@@ -62,7 +63,7 @@
       nav {
         align-items: center;
         background: linear-gradient(90deg, var(--stage-top), var(--background), var(--background-2));
-        border-bottom: 1px solid rgb(244 247 251 / 24%);
+        border-bottom: 1px solid rgb(246 238 218 / 24%);
         box-shadow: 0 10px 28px rgb(31 79 90 / 18%);
         display: flex;
         justify-content: space-between;
@@ -123,7 +124,7 @@
 
       .panel {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 38%), rgb(244 247 251 / 14%)),
+          linear-gradient(180deg, rgb(246 238 218 / 38%), rgb(246 238 218 / 14%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: var(--radius);
@@ -202,7 +203,7 @@
       .primary-spin-button {
         box-shadow:
           var(--cyan-glow),
-          0 0 0 1px rgb(244 247 251 / 30%);
+          0 0 0 1px rgb(246 238 218 / 30%);
         font-size: 19px;
         font-weight: 800;
         min-height: 52px;
@@ -214,7 +215,7 @@
       }
 
       .secondary-action {
-        background: rgb(244 247 251 / 44%);
+        background: rgb(246 238 218 / 44%);
         box-shadow: none;
         font-size: 14px;
         min-height: 42px;
@@ -274,7 +275,7 @@
       }
 
       .wheel.is-spinning .wheel-face {
-        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.12, .72, .18, 1) forwards;
+        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.333333, 1, .666667, 1) both;
       }
 
       .wheel b {
@@ -317,7 +318,7 @@
       }
 
       .wheel-segment {
-        stroke: rgb(244 247 251 / 26%);
+        stroke: rgb(246 238 218 / 26%);
         stroke-linejoin: round;
         stroke-width: .35px;
       }
@@ -345,7 +346,7 @@
 
       .wheel-label.label-on-light {
         fill: var(--text);
-        stroke: rgb(244 247 251 / 54%);
+        stroke: rgb(246 238 218 / 54%);
       }
 
       .wheel-label.label-on-dark {
@@ -372,7 +373,7 @@
       .turn-box,
       .timer-box {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: var(--radius);
         display: flex;
@@ -466,12 +467,6 @@
         from {
           transform: rotate(var(--wheel-start, 0deg));
         }
-        78% {
-          transform: rotate(calc(var(--wheel-end, 0deg) - 14deg));
-        }
-        88% {
-          transform: rotate(calc(var(--wheel-end, 0deg) + 6deg));
-        }
         to {
           transform: rotate(var(--wheel-end, 0deg));
         }
@@ -491,7 +486,7 @@
 
       .player {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 42%), rgb(244 247 251 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 42%), rgb(246 238 218 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--accent);
         border-radius: var(--radius);
@@ -662,7 +657,7 @@
         grid-template-columns: minmax(0, 1fr);
         align-content: center;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 62%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 62%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border: var(--panel-border);
         border-radius: var(--radius);
@@ -695,8 +690,8 @@
       .tile {
         align-items: center;
         background:
-          linear-gradient(180deg, #ffffff, #eaf7fa);
-        border: 2px solid rgb(244 247 251 / 88%);
+          linear-gradient(180deg, #f3efdf, #e9e3d4);
+        border: 2px solid rgb(246 238 218 / 88%);
         box-shadow:
           inset 0 -8px 14px rgb(0 0 0 / 13%),
           0 8px 14px rgb(0 0 0 / 18%);
@@ -723,7 +718,7 @@
 
       .tile.revealed {
         animation: revealPop 360ms ease-out;
-        background: #eaf7fa;
+        background: var(--paper);
         border-color: #c9f7ff;
         box-shadow:
           0 5px 12px rgb(15 110 142 / 22%),
@@ -864,7 +859,7 @@
       }
 
       input {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -875,7 +870,7 @@
       }
 
       select {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -886,7 +881,7 @@
       }
 
       .puzzle-table-wrapper {
-        background: rgb(244 247 251 / 38%);
+        background: rgb(246 238 218 / 38%);
         border: var(--panel-border);
         border-radius: var(--radius);
         max-height: 420px;
@@ -1001,7 +996,7 @@
       }
 
       .setup-details {
-        background: rgb(244 247 251 / 42%);
+        background: rgb(246 238 218 / 42%);
         border: var(--panel-border);
         border-radius: var(--radius);
         margin: 0 0 10px;
@@ -1034,7 +1029,7 @@
 
       .setup-summary-grid span,
       .category-summary-list span {
-        background: rgb(255 255 255 / 62%);
+        background: rgb(241 235 218 / 65%);
         border: var(--panel-border);
         border-radius: 10px;
         color: var(--muted);
@@ -1133,7 +1128,7 @@
 
       .info-chip {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: 8px;
         display: flex;
@@ -1168,7 +1163,7 @@
 
       .status-chip {
         align-items: center;
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-radius: 999px;
         display: inline-flex;
@@ -1219,7 +1214,7 @@
       .wheel-panel {
         align-self: start;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 32%), rgb(34 184 207 / 8%)),
+          linear-gradient(180deg, rgb(246 238 218 / 32%), rgb(34 184 207 / 8%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: 18px;
@@ -1253,16 +1248,104 @@
       }
 
       .wheel-status-note {
-        color: var(--muted);
-        font-size: 13px;
-        font-weight: 800;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 5px;
+        background: rgb(241 235 218 / 60%);
+        border-radius: 10px;
+        color: var(--text);
+        padding: 8px;
+        font-size: 16px;
+        font-weight: 700;
         margin: 0;
         text-align: center;
       }
 
+      .wheel-status-note strong {
+        font-family: var(--font-heading);
+        font-size: 23px;
+        color: var(--stage-top);
+      }
+
+      .spin-overlay[open] {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(ellipse at center, rgb(30 184 190 / 44%), transparent 67%),
+          linear-gradient(160deg, rgb(4 46 76 / 97%), rgb(4 25 45 / 98%));
+        overflow: hidden;
+        overscroll-behavior: contain;
+        opacity: 1;
+        animation: overlayIn 240ms ease-out;
+        transition: opacity var(--fade-ms) ease-in-out;
+      }
+
+      .spin-overlay::backdrop { background: transparent; }
+      .spin-overlay.is-closing { opacity: 0; }
+      .wheel-panel .wheel-placeholder { visibility: hidden; }
+      .wheel-panel .spin-overlay .wheel {
+        width: 91vmin;
+        width: 91dvmin;
+        margin: 0;
+        border: 1.15vmin solid #288faa;
+        box-shadow:
+          0 0 0 .32vmin #ffe197,
+          0 0 0 1.1vmin #10547a,
+          0 0 0 1.3vmin #33a3b2,
+          0 0 9vmin rgb(34 184 207 / 54%),
+          0 3vmin 8vmin rgb(0 0 0 / 55%);
+        animation: wheelEnter 320ms ease-out;
+      }
+
+      .spin-overlay .wheel-face { inset: 1.1%; }
+      .spin-overlay .wheel::before {
+        width: 7vmin;
+        height: 8.2vmin;
+        left: 50%;
+        transform: translateX(-50%);
+        top: -4.6vmin;
+        border: 0;
+        background: linear-gradient(130deg, #fff5c2, #ffca35 48%, #ea901b 52%, #ffc755);
+      }
+
+      .spin-overlay .wheel b {
+        width: 32vmin;
+        height: 32vmin;
+        max-width: none;
+        border: .5vmin solid #5ccbd5;
+        font: 800 4.2vmin/1 var(--font-heading);
+        padding: 2vmin;
+        color: #f3ebda;
+      }
+
+      .spin-overlay.has-result b {
+        background: radial-gradient(circle at 50% 30%, #245979, #052d50);
+        border-color: #ffda70;
+        color: #ffde79;
+        box-shadow: 0 0 4vmin rgb(255 202 53 / 54%);
+        font-size: 5.6vmin;
+        animation: resultIn 230ms ease-out;
+      }
+
+      .selected-segment { stroke: #ffe9a5; stroke-width: .85px; }
+      @keyframes overlayIn { from { opacity: 0; } }
+      @keyframes wheelEnter { from { transform: scale(.88); } }
+      @keyframes resultIn { from { transform: scale(.9); } }
+
       .event {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 64%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 64%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--cyan);
         color: var(--text);
@@ -1313,7 +1396,7 @@
       }
 
       .round-flow-item {
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-left: 4px solid var(--cyan);
         border-radius: 10px;
@@ -1532,6 +1615,9 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .spin-overlay[open],
+        .wheel-panel .spin-overlay .wheel,
+        .spin-overlay.has-result b,
         .primary-spin-button:not(:disabled),
         .timer.danger,
         .timer-box:has(.timer.danger) .timer-progress span,

@@ -111,7 +111,7 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".wheel-spin-action")).to_be_disabled()
         if not actual:
             self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
-        expect(self.loc(".wheel.is-spinning")).to_have_count(0, timeout=11500)
+        expect(self.loc(".wheel.is-spinning")).to_have_count(0, timeout=13000)
 
     def test_published_files_match(self):
         for name in ("index.html", "styles.css"):
@@ -358,9 +358,11 @@ class Broadcast(unittest.TestCase):
         self.page.clock.install()
         self.page.add_style_tag(content=".wheel-face { animation: none !important }")
         self.click("Çarkı Çevir")
-        self.loc('nav [data-view="setup"]').click()
+        # The modal now intercepts pointer clicks. Test browser hash navigation as well.
+        self.page.evaluate("location.hash = '#setup'")
+        self.page.wait_for_function("location.hash === '#game'")
         expect(self.loc(".wheel.is-spinning")).to_have_count(1)
-        self.page.clock.run_for(11000)
+        self.page.clock.run_for(13000)
         expect(self.loc(".wheel.is-spinning")).to_have_count(0)
         # Use a deterministic point sector for the timer test.
         self.page.reload()
@@ -472,6 +474,69 @@ class Broadcast(unittest.TestCase):
             return [pool.length, bad]
         }"""), [30, []])
         self.page.evaluate("() => document.exitFullscreen()")
+
+    def test_overlay_decelerates_lands_once_and_keeps_result(self):
+        self.page.evaluate("""() => {
+            const rand = Math.random
+            Math.random = () => { Math.random = rand; return 9.1 / 24 }
+        }""")
+        self.loc(".wheel-spin-action").press("Enter")
+        overlay = self.loc(".spin-overlay")
+        expect(overlay).to_be_visible()
+        wheel = self.loc(".spin-overlay .wheel")
+        wheel.evaluate("e => Promise.all(e.getAnimations().map(a => a.finished))")
+        self.assertGreaterEqual(wheel.bounding_box()["width"], 960)
+        self.page.evaluate("() => { spin(); spin() }")
+        self.assertEqual(self.page.evaluate("activeSpinId"), 1)
+        angles = self.loc(".wheel-face").evaluate("""face => {
+            const spin = face.getAnimations()[0]
+            spin.pause()
+            const ms = spin.effect.getTiming().duration
+            return Array.from({length: 101}, (_, i) => {
+                spin.currentTime = i * ms / 100
+                const m = new DOMMatrix(getComputedStyle(face).transform)
+                return Math.atan2(m.b, m.a) * 180 / Math.PI
+            })
+        }""")
+        steps = [(b - a + 180) % 360 - 180 for a, b in zip(angles, angles[1:])]
+        self.assertTrue(all(-0.01 <= b <= a + 0.02 for a, b in zip(steps, steps[1:])))
+        self.assertLess(steps[-1], 0.05)
+        self.assertAlmostEqual(angles[-1] % 360, 217.5, places=2)
+        self.loc(".wheel-face").evaluate("e => e.getAnimations()[0].finish()")
+        expect(overlay).to_contain_text("400 puan")
+        expect(self.loc("#solve-input")).to_be_disabled()
+        self.page.evaluate("() => { completeSpin(activeSpinId); spin() }")
+        expect(overlay).to_have_count(0)
+        expect(self.loc(".wheel-status-note")).to_have_text("Son çark: 400 puan")
+        self.assertEqual(self.page.evaluate("roundLogEvents.filter(e => e.type === 'spin').length"), 1)
+        self.click("Pas")
+        expect(self.loc(".wheel-status-note")).to_have_text("Son çark: 400 puan")
+        self.spin(6)
+        expect(self.loc(".wheel-status-note")).to_have_text("Son çark: PAS")
+        self.click("Yeni Bulmaca")
+        expect(self.loc(".wheel-status-note")).not_to_contain_text("PAS")
+
+    def test_touch_overlay_mobile_bounds_and_keyboard_lock(self):
+        phone = self.browser.new_page(viewport={"width": 360, "height": 780}, has_touch=True, is_mobile=True)
+        self.addCleanup(phone.context.close)
+        phone.on("pageerror", lambda e: self.errors.append(str(e)))
+        phone.route("https://**/*", lambda r: r.fulfill(content_type="text/css", body=""))
+        phone.goto(self.base)
+        phone.locator(".wheel-spin-action").tap()
+        overlay = phone.locator(".spin-overlay")
+        expect(overlay).to_be_visible()
+        phone.keyboard.press("Escape")
+        phone.keyboard.press("Space")
+        expect(overlay).to_be_visible()
+        phone.locator(".spin-overlay .wheel").evaluate("e => Promise.all(e.getAnimations().map(a => a.finished))")
+        rect = phone.locator(".spin-overlay .wheel").bounding_box()
+        self.assertTrue(300 <= rect["width"] <= 360)
+        self.assertTrue(0 <= rect["x"] <= 360 - rect["width"])
+        self.assertEqual(phone.evaluate("document.documentElement.scrollWidth"), 360)
+        phone.locator(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
+        expect(overlay).to_have_count(0)
+        self.assertEqual(phone.evaluate("activeSpinId"), 1)
+        expect(phone.locator(".wheel-status-note")).to_contain_text("Son çark:")
 
     def test_all_24_wheel_positions_match_the_pointer(self):
         self.assertTrue(self.page.evaluate("""() => {

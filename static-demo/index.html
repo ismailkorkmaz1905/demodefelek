@@ -82,6 +82,9 @@
       let activeSpinId = 0
       let pendingSpinResult = null
       let displayedSpinResult = null
+      let lastWheelLabel = ''
+      const RESULT_HOLD_MS = 1200
+      const OVERLAY_FADE_MS = 320
       let puzzleHistory = []
       let puzzleSolved = false
       let roundLogEvents = []
@@ -852,7 +855,7 @@
       }
 
       function startNameEdit(index) {
-        if (savePendingPlayer !== null) return
+        if (isSpinning() || savePendingPlayer !== null) return
         editingPlayer = index
         editDraft = contestants[index]
         editError = ''
@@ -975,6 +978,10 @@
         return 36
       }
 
+      function segmentResultText(segment) {
+        return segment.kind === 'points' ? `${formatPoints(segment.value)} puan` : segment.label
+      }
+
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
@@ -990,17 +997,24 @@
           const point = polarPoint(index * angle, 49)
           return `<circle class="wheel-stud" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="1.15"></circle>`
         }).join('')
-        return `
-          <div class="wheel ${wheelState === 'spinning' ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
+        const face = `
+          <div class="wheel ${isSpinning() ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
             <svg class="wheel-face" viewBox="0 0 100 100" aria-hidden="true" onanimationend="completeSpin(${activeSpinId})">
               <g>${segments}</g>
               <g>${labels}</g>
               <g>${studs}</g>
             </svg>
-            <b>${visibleWheelResult()}</b>
-          </div>
+            <b aria-live="polite">${visibleWheelResult()}</b>
+          </div>`
+        return `
+          ${isSpinning() ? `
+            <div class="wheel wheel-placeholder" aria-hidden="true"></div>
+            <dialog class="spin-overlay" aria-label="Çark sonucu" oncancel="event.preventDefault()"
+              style="--fade-ms:${OVERLAY_FADE_MS}ms">
+              ${face}
+            </dialog>` : face}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
-          <p class="wheel-status-note">${wheelState === 'spinning' ? 'Çark dönüyor...' : visibleWheelResult()}</p>
+          <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${lastWheelLabel}</strong>` : 'Çark hazır'}</p>
         `
       }
 
@@ -1382,39 +1396,17 @@
       }
 
       function scheduleWheelTicks(spinResult) {
-        const durationMs = Math.max(MIN_SPIN_DURATION_MS, Math.min(MAX_SPIN_DURATION_MS, spinResult?.spinDurationMs || MIN_SPIN_DURATION_MS))
-        const segmentAngle = 360 / wheelSegments.length
-        const startBoundary = Math.floor(spinStart / segmentAngle)
-        let lastBoundary = startBoundary
-        const playedBoundaries = new Set()
-        const tickTimers = []
-        const sampleCount = Math.max(120, Math.round(durationMs / 16))
-
-        for (let sample = 1; sample <= sampleCount; sample += 1) {
-          const timeRatio = sample / sampleCount
-          let animationProgress = timeRatio
-          if (timeRatio <= 0.78) {
-            animationProgress = (timeRatio / 0.78) * ((spinResult.finalRotationDegrees - 14 - spinStart) / (spinResult.finalRotationDegrees - spinStart))
-          } else if (timeRatio <= 0.88) {
-            animationProgress = ((spinResult.finalRotationDegrees - 14 - spinStart) + ((timeRatio - 0.78) / 0.10) * 20) / (spinResult.finalRotationDegrees - spinStart)
-          }
-          const easedProgress = Math.max(0, Math.min(1, 0.04 * animationProgress + 0.96 * Math.pow(animationProgress, 1.72)))
-          const currentRotation = spinStart + (spinResult.finalRotationDegrees - spinStart) * easedProgress
-          const currentBoundary = Math.floor(currentRotation / segmentAngle)
-          if (currentBoundary !== lastBoundary) {
-            const step = currentBoundary > lastBoundary ? 1 : -1
-            for (let boundary = lastBoundary + step; step > 0 ? boundary <= currentBoundary : boundary >= currentBoundary; boundary += step) {
-              if (playedBoundaries.has(boundary)) continue
-              playedBoundaries.add(boundary)
-              const variant = playedBoundaries.size % 3
-              const timerId = window.setTimeout(() => playMechanicalWheelClick(variant, false), Math.max(20, durationMs * timeRatio - 20))
-              tickTimers.push(timerId)
-            }
-            lastBoundary = currentBoundary
-          }
+        const step = 360 / wheelSegments.length
+        const travel = spinResult.finalRotationDegrees - spinStart
+        const timers = []
+        // Invert the wheel's cubic ease-out so each click matches a passing stud.
+        for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
+          const fraction = (angle - spinStart) / travel
+          const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
+          const variant = timers.length % 3
+          timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
         }
-
-        return tickTimers
+        return timers
       }
 
       function playWheelSpin(spinResult) {
@@ -2019,6 +2011,7 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
         roundLogEvents = []
         puzzleHistory = []
         puzzleSolved = false
@@ -2075,28 +2068,45 @@
         rotation = spinEnd
         wheelState = 'spinning'
         eventMessage = `${contestants[activePlayer]} çarkı çeviriyor...`
-        // A hidden browser source may skip the CSS animationend event.
-        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
-        playWheelSpin(pendingSpinResult)
         route()
+        const overlay = document.querySelector('.spin-overlay')
+        overlay.showModal()
+        playWheelSpin(pendingSpinResult)
+        // A hidden browser source can miss animationend. Never restart a pending spin.
+        window.setTimeout(() => completeSpin(spinId), spinDurationMs + 250)
       }
 
       function completeSpin(completedSpinId) {
-        if (completedSpinId !== activeSpinId || !pendingSpinResult) return
+        if (completedSpinId !== activeSpinId || !pendingSpinResult || pendingSpinResult.stopped) return
+        pendingSpinResult.stopped = true
         stopWheelSpin()
         const visualSegmentIndex = getSegmentIndexAtPointer(pendingSpinResult.finalRotationDegrees, wheelSegments.length)
         if (visualSegmentIndex !== pendingSpinResult.segmentIndex) {
-          console.warn('Wheel alignment mismatch', { visualSegmentIndex, spin: pendingSpinResult })
-          return
+          // If segment definitions change mid-spin, the visible pointer wins.
+          const segment = wheelSegments[visualSegmentIndex]
+          Object.assign(pendingSpinResult, { segment, segmentIndex: visualSegmentIndex, segmentLabel: segment.label, segmentValue: segment.value })
         }
         playWheelStop()
+        playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
+        lastWheelLabel = segmentResultText(pendingSpinResult.segment)
+        const overlay = document.querySelector('.spin-overlay')
+        overlay.querySelector('b').textContent = lastWheelLabel
+        overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
+        overlay.classList.add('has-result')
+        // The board and the turn clock stay locked until the result fades out.
+        window.setTimeout(() => {
+          overlay.classList.add('is-closing')
+          window.setTimeout(() => settleSpin(completedSpinId), OVERLAY_FADE_MS)
+        }, RESULT_HOLD_MS)
+      }
 
+      function settleSpin(completedSpinId) {
+        if (completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
         displayedSpinResult = pendingSpinResult
         pendingSpinResult = null
         wheelState = 'settled'
         currentSegment = displayedSpinResult.segment
         wheel = displayedSpinResult.segmentLabel
-        playSegmentResultSound(currentSegment, displayedSpinResult.spinId)
         eventMessage = `${displayedSpinResult.playerName} çarkı çevirdi: ${displayedSpinResult.segmentLabel}`
         addRoundLogEvent({
           id: `spin-${displayedSpinResult.spinId}`,
@@ -2424,6 +2434,7 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
         puzzleSolved = false
         roundLogEvents = []
         const nextPuzzleItem = currentPuzzle()
@@ -2572,6 +2583,7 @@
           updateHashForView('game')
           return
         }
+        if (isSpinning() && document.querySelector('.spin-overlay')) return
         if (setup && currentView === 'game') {
           clearTimer()
           // Pool edits in setup must not change the answer under an active turn.

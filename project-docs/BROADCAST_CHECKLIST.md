@@ -2,7 +2,7 @@
 
 ## Yayından önce
 
-- [ ] Ayrı bir tarayıcı profili veya yerel önizleme ile prova yap. Aynı GitHub Pages alan adındaki farklı yollar aynı tarayıcı kayıtlarını paylaşır.
+- [ ] [Test sayfasında](https://ismailkorkmaz1905.github.io/demodefelek/test/) veya ayrı bir yerel profilde prova yap. Test sayfası canlı oyundan ayrı kayıtlar kullanır.
 - [ ] Kullanılacak ekranda **Kurulum** bölümünü aç. OBS Browser Source kullanıyorsan **Etkileşim** üzerinden ayarla. Ayrı tarayıcı sekmesi veya cihaz başka bir oyun çalıştırır.
 - [ ] **Özel Soruları Dışa Aktar** ile JSON yedeğini al. Bu yedek yalnızca özel havuzu içerir. CSV kaynağını ve hazır listede yaptığın değişiklikleri ayrıca sakla.
 - [ ] Cevapları kaydet. Özel soruların görünmesi için havuzu etkinleştir. Sadece kendi sorularınla oynamak için hazır havuzu kapatıp **Havuz Ayarlarını Kaydet** seçeneğini kullan.
