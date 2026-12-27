@@ -301,13 +301,13 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
         expect(self.loc(".round-score").first).to_have_text("0")
         self.click("Pas")
-        expect(self.loc(".round-flow-list")).to_contain_text("Host sırayı")
+        expect(self.loc(".round-flow-list")).to_contain_text("pas geçti. Sıra BERKE")
         self.accept = False
         self.click("Temizle")
         expect(self.loc(".round-flow-item.is-bad")).to_have_count(1)
         self.accept = True
         self.click("Temizle")
-        expect(self.loc(".round-flow-list")).to_contain_text("Henüz tur olayı yok")
+        expect(self.loc(".round-flow-list")).to_contain_text("Tur henüz başlamadı")
 
     def test_real_wheel_animation_and_audio_then_solve(self):
         self.custom_game("Kek, kek!")
@@ -378,7 +378,7 @@ class Broadcast(unittest.TestCase):
         self.page.get_by_role("link", name="Oyun").click()
         expect(self.loc(".timer").first).to_have_text(before)
         self.page.clock.run_for(31000)
-        expect(self.loc(".round-flow-list")).to_contain_text("süresi doldu")
+        expect(self.loc(".round-flow-list")).to_contain_text("süre doldu")
         expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
 
     def test_name_edit_refresh_and_score_reset_boundary(self):
@@ -718,6 +718,7 @@ class Broadcast(unittest.TestCase):
     def test_gear_keyboard_outside_close_and_no_layout_shift(self):
         popup = self.loc("#host-controls")
         gear = self.loc("nav [data-settings]")
+        self.page.evaluate("document.fonts.ready")
         before = self.loc(".board").bounding_box()
         expect(popup).to_be_hidden()
         gear.press("Enter")
@@ -882,6 +883,26 @@ class Broadcast(unittest.TestCase):
         self.assertEqual(len(set(seen)),3)
         self.assertNotEqual(self.page.evaluate("currentPuzzle().answer"),seen[-1])
         self.assertEqual(self.page.evaluate("puzzleHistory.length"),0)
+
+    def test_turkish_board_copy_and_legacy_clues_preserve_data(self):
+        self.assertTrue(self.page.evaluate("""() => {
+            const pool = currentPuzzlePool()
+            const before = JSON.stringify(pool)
+            for (const item of pool) {
+                activeRoundPuzzle = {...item,clue:item.contentType==='idiom'?'Saf Türk deyimi':'Saf Türk atasözü'}
+                renderGame()
+                const text = document.querySelector('.puzzle-panel').innerText
+                if (text.includes('Saf Türk') || !text.includes(item.category)) return false
+            }
+            activeRoundPuzzle=null
+            return before === JSON.stringify(currentPuzzlePool())
+        }"""))
+        self.click("Yeni Bulmaca")
+        expect(self.loc(".event")).to_have_text("Yeni bulmaca. Sıra RONVISLY.")
+        self.setup_view()
+        self.assertEqual(self.loc("#custom-difficulty option").all_text_contents(),["Kolay","Orta","Zor"])
+        self.assertEqual(self.loc("#custom-difficulty").input_value(),"medium")
+        self.assertNotRegex(self.loc("main").text_content(), r"\b(Host|Timer|spin|puzzle|easy|medium|hard|verified|reviewed)\b")
 
     def test_no_hidden_scroll_under_obs_controls(self):
         self.page.add_style_tag(content="nav [data-fullscreen] { min-height:39px }")

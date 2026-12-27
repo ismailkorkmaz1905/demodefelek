@@ -50,9 +50,9 @@
         return normalizeTurkish(value).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').replaceAll('ğ', 'g').replaceAll('ü', 'u').replaceAll('ş', 's').replaceAll('ö', 'o').replaceAll('ç', 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
       }
       const puzzles = [
-        ...proverbAnswers.map((answer) => ({ id: `atasozu-${puzzleSlug(answer)}`, topic: 'culture', category: 'Atasözü', speaker: 'Türk Atasözü', contentType: 'proverb', clue: 'Saf Türk atasözü', context: 'Yaygın Türk atasözü.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'easy', popularityScore: 80 })),
-        ...idiomAnswers.map((answer) => ({ id: `deyim-${puzzleSlug(answer)}`, topic: 'culture', category: 'Deyim', speaker: 'Türk Deyimi', contentType: 'idiom', clue: 'Saf Türk deyimi', context: 'Yaygın Türk deyimi.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'medium', popularityScore: 80 })),
-        ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Onaylı modern söz adayı', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
+        ...proverbAnswers.map((answer) => ({ id: `atasozu-${puzzleSlug(answer)}`, topic: 'culture', category: 'Atasözü', speaker: 'Türk Atasözü', contentType: 'proverb', clue: 'Atasözü', context: 'Yaygın Türk atasözü.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'easy', popularityScore: 80 })),
+        ...idiomAnswers.map((answer) => ({ id: `deyim-${puzzleSlug(answer)}`, topic: 'culture', category: 'Deyim', speaker: 'Türk Deyimi', contentType: 'idiom', clue: 'Deyim', context: 'Yaygın Türk deyimi.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'medium', popularityScore: 80 })),
+        ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Modern Söz', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
       ]
       let puzzleEditorNotice = ''
       let managedPuzzles = loadManagedPuzzles()
@@ -73,7 +73,7 @@
       let wrongLetters = []
       let wheel = 'Hazır'
       let currentSegment = null
-      let eventMessage = 'Oda hazır.'
+      let eventMessage = 'Oyun hazır.'
       let activePlayer = 0
       let startingPlayer = 0
       let awaitingLetter = false
@@ -473,7 +473,7 @@
           seen.add(normalized)
           if (puzzle.enabled && puzzle.reviewed && puzzle.verified) enabledCount += 1
         }
-        if (enabledCount < 1) return 'En az 1 aktif ve onaylı puzzle kalmalı.'
+        if (enabledCount < 1) return 'En az bir onaylı soruyu açık bırakın.'
         return ''
       }
 
@@ -510,7 +510,7 @@
             isManagedCustom: true,
           },
         ]
-        puzzleEditorNotice = 'Yeni cevap satırı eklendi. Düzenleyip Cevapları Kaydet butonuna basın.'
+        puzzleEditorNotice = 'Yeni satıra cevabı yazıp Cevapları Kaydet’e basın.'
         renderConfig({ rows })
         document.querySelector('tr:last-child [data-puzzle-answer]').focus()
       }
@@ -524,7 +524,7 @@
         if (target) {
           const next = remove(managedPuzzles)
           if (!next.some(isPuzzleSelectable)) {
-            puzzleEditorNotice = 'En az 1 aktif ve onaylı puzzle kalmalı.'
+            puzzleEditorNotice = 'En az bir onaylı soruyu açık bırakın.'
             renderConfig()
             return
           }
@@ -927,6 +927,17 @@
           .replaceAll("'", '&#39;')
       }
 
+      function puzzleHeading(puzzle) {
+        // Old lists and saved rounds can contain the original placeholder clues.
+        // Keep user-entered clues and sources, and show a category only once.
+        const legacy = { 'Saf Türk atasözü': 'Atasözü', 'Saf Türk deyimi': 'Deyim', 'Onaylı modern söz adayı': 'Modern Söz' }
+        const clue = Object.hasOwn(legacy, puzzle.clue) ? legacy[puzzle.clue] : puzzle.clue
+        const source = puzzle.speaker
+        const showSource = source && source !== 'Host' && (puzzle.isCustom || !['Türk Atasözü', 'Türk Deyimi', 'Anonim'].includes(source))
+        return `${showSource ? `<p class="eyebrow">${escapeHtml(source)}</p>` : ''}
+          ${clue && clue !== puzzle.category ? `<h2>${escapeHtml(clue)}</h2>` : ''}`
+      }
+
       function puzzlePanel(host = false) {
         const locked = isGameActionLocked()
         const keyboard = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'
@@ -937,8 +948,7 @@
               <span>${escapeHtml(currentPuzzle().category)}</span>
               <span>${[...normalizeTurkish(currentPuzzle().answer)].filter(isGuessableLetter).length} harf</span>
             </div>
-            <p class="eyebrow">${escapeHtml(currentPuzzle().speaker)}</p>
-            <h2>${escapeHtml(currentPuzzle().clue)}</h2>
+            ${puzzleHeading(currentPuzzle())}
             <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
@@ -1017,11 +1027,11 @@
 
       function visibleExpectedAction() {
         if (wheelState === 'spinning') return 'Çark dönüyor.'
-        if (puzzleSolved) return 'Tur tamamlandı. Yeni bulmaca başlatın.'
-        if (awaitingLetter) return 'Host harf seçmeli.'
+        if (puzzleSolved) return 'Tur bitti. Yeni bulmacaya geçin.'
+        if (awaitingLetter) return 'Bir harf seçin.'
         if (displayedSpinResult?.needsRespin) return 'Tekrar çevir.'
         if (displayedSpinResult?.segment.kind === 'again') return 'Tekrar çevir.'
-        return 'Çark çevrilmeye hazır.'
+        return 'Çarkı çevirin.'
       }
 
       function statusChipClass() {
@@ -1068,7 +1078,7 @@
               <button onclick="clearRoundFlow()">Temizle</button>
             </div>
             <div class="round-flow-list">
-              ${sortedEvents.length ? sortedEvents.map(roundFlowItem).join('') : '<article class="round-flow-item"><time>--:--</time><span>Henüz tur olayı yok.</span></article>'}
+              ${sortedEvents.length ? sortedEvents.map(roundFlowItem).join('') : '<article class="round-flow-item"><time>--:--</time><span>Tur henüz başlamadı.</span></article>'}
             </div>
           </section>
         `
@@ -1632,9 +1642,9 @@
               <label>
                 Zorluk
                 <select id="edit-difficulty-${escapeHtml(puzzle.id)}">
-                  <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
-                  <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
-                  <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                  <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>Kolay</option>
+                  <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>Orta</option>
+                  <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>Zor</option>
                 </select>
               </label>
               <label>
@@ -1678,7 +1688,7 @@
         return `
           <details class="setup-details" open>
             <summary>İçerik Özeti</summary>
-            <p>Bu listede oyunda kullanılabilecek cevaplar bulunur. Aktif, doğrulanmış ve onaylanmış cevaplar rastgele bulmaca havuzuna girer. Pasif veya doğrulanmamış cevaplar Kurulum ekranında görünür ama oyunda seçilmez.</p>
+            <p>Oyuna yalnızca açık, kaynağı doğrulanmış ve onaylanmış sorular girer. Diğer sorular listede kalır.</p>
             <div class="setup-summary-grid">
               <span><strong>${summary.total}</strong>Toplam cevap</span>
               <span><strong>${summary.active}</strong>Aktif cevap</span>
@@ -1701,23 +1711,12 @@
           <details class="setup-details">
             <summary>Oyun Kuralları</summary>
             <ul class="setup-rule-list">
-              <li>Demodefelek host kontrollü bir kelime-çark oyunudur.</li>
-              <li>Yarışmacılar uygulamaya bağlanmaz; host bütün işlemleri aktif yarışmacı adına yapar.</li>
-              <li>Her turda bir cevap bulunur ve oyuncular sırayla çark çevirir.</li>
-              <li>Çark sonucu puan veya 2X ise host harf seçer.</li>
-              <li>Doğru sessiz harfte oyuncu tur puanı kazanır ve sıra kendisinde kalır.</li>
-              <li>Yanlış harfte, yanlış sesli harfte veya süre dolduğunda sıra sonraki oyuncuya geçer.</li>
-              <li>Sesli harf 200 tur puanı karşılığında alınabilir.</li>
-              <li>Tam cevap doğru bilindiğinde veya son harf açıldığında tur tamamlanır.</li>
-              <li>Yeni bulmaca başladığında tur puanları sıfırlanır ve başlangıç oyuncusu aktif yarışmacılar arasında sırayla kayar.</li>
-            </ul>
-            <h3>Tur Tamamlanınca</h3>
-            <ul class="setup-rule-list">
-              <li>Timer durur.</li>
-              <li>Eski bulmaca üzerinde yeni harf seçilemez.</li>
-              <li>Eski bulmaca üzerinde yeni spin başlatılamaz.</li>
-              <li>Yeni Bulmaca ile yeni puzzle hazırlanır.</li>
-              <li>Yeni puzzle hazırlandıktan sonra host tekrar Çarkı Çevir'e basar.</li>
+              <li>Sunucu oyunu yönetir. Yarışmacılar sırayla çarkı çevirir.</li>
+              <li>Puan, 2X veya Serbest Harf gelince harf seçmek için 30 saniyeniz var.</li>
+              <li>Doğru harfte sıra sizde kalır. Yanlış harf, yanlış cevap veya süre sonu sırayı değiştirir.</li>
+              <li>Sesli harf çarkı çevirdikten sonra 200 tur puanına alınır. Serbest Harf gelirse ücret alınmaz.</li>
+              <li>Sıra sizdeyken çarkı çevirmeden önce veya çark durduktan sonra cevap verebilirsiniz.</li>
+              <li>Son harf açılınca veya doğru cevap verilince tur biter. Yeni Bulmaca ile sıradaki yarışmacı başlar.</li>
             </ul>
           </details>
         `
@@ -1730,7 +1729,7 @@
             <ul class="setup-rule-list">
               <li>Her oyuncunun Tur puanı ve Toplam puanı vardır.</li>
               <li>Tur puanı mevcut turda kazanılan geçici puandır.</li>
-              <li>Toplam puan bankalanmış puan ile mevcut tur puanının toplamı olarak gösterilir.</li>
+              <li>Toplam, önceki turlardan kazanılan puanları ve bu turun geçici puanını gösterir.</li>
               <li>Sessiz harfte puan: çark değeri x bulunan harf sayısı.</li>
               <li>Örnek: 400 x 3 = 1.200 tur puanı.</li>
               <li>2X diliminde o seçimdeki doğru sessiz harf başına 300 × 2 puan kazanılır.</li>
@@ -1739,9 +1738,9 @@
               <li>Serbest Harf ücretsiz harf hakkı verir, puan kazandırmaz.</li>
               <li>Yanlış tam cevapta oyuncunun tur puanından en fazla 250 düşer.</li>
               <li>Puan 0 altına inmez.</li>
-              <li>İflas yalnızca mevcut tur puanını sıfırlar; bankalanmış puan korunur.</li>
-              <li>Tam cevap veya son harf turu bitirir. Yalnızca kazananın tur puanı bankalanır ve 500 bonus eklenir. Diğer oyuncuların geçici tur puanları silinir. Önceki toplamları korunur.</li>
-              <li>Harf Aç ücretsizdir. Son harfi de açarsa bonus sıradaki yarışmacıya gider.</li>
+              <li>İflas sadece o turdaki puanı siler. Önceki turların puanları korunur.</li>
+              <li>Doğru cevap veya son harf turu bitirir. Kazanan bu turdaki puanını ve 500 bonusu alır. Diğer yarışmacıların sadece bu turdaki puanları silinir.</li>
+              <li>Harf Aç ücretsizdir. Sunucu son harfi açarsa o anda oynayan yarışmacı turu kazanır.</li>
               <li>Yanlış sesli harfin ücreti geri verilmez. Yetersiz bakiyede harf hakkı ve sıra korunur.</li>
             </ul>
           </details>
@@ -1756,12 +1755,12 @@
 
         return `
           <details class="setup-details">
-            <summary>Çark Segmentleri</summary>
-            <h3>Puan Segmentleri</h3>
+            <summary>Çark Dilimleri</summary>
+            <h3>Puan Dilimleri</h3>
             <p>${pointValues}</p>
             <ul class="setup-rule-list">
               <li>Sessiz harf doğruysa çark değeri bulunan harf sayısıyla çarpılır.</li>
-              <li>İFLAS: Aktif oyuncunun mevcut tur puanı sıfırlanır, bankalanmış puan korunur ve sıra sonraki oyuncuya geçer.</li>
+              <li>İFLAS: Yarışmacı bu turdaki puanını ve sırasını kaybeder.</li>
               <li>PAS: Puan değişmez ve sıra sonraki oyuncuya geçer.</li>
               <li>2X: Bu seçimde doğru sessiz harf başına 600 puan verir.</li>
               <li>SERBEST HARF: Oyuncuya ücretsiz harf hakkı verir ve puan kazandırmaz.</li>
@@ -1803,9 +1802,9 @@
                       <td data-label="Cevap"><textarea aria-label="Cevap" class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
                       <td data-label="Zorluk">
                         <select aria-label="Zorluk" data-puzzle-difficulty>
-                          <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
-                          <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
-                          <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                          <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>Kolay</option>
+                          <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>Orta</option>
+                          <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>Zor</option>
                         </select>
                       </td>
                       <td data-label="Kaynak"><input aria-label="Kaynak" data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
@@ -1993,14 +1992,14 @@
               </div>
             </header>
             <section class="stage-main">
-              <section class="panel wheel-panel"><h2>Çark Kontrol</h2>${wheelPanel()}</section>
+              <section class="panel wheel-panel"><h2>Çark</h2>${wheelPanel()}</section>
               ${puzzlePanel(true)}
               <section class="panel control-panel">
-                <h2>Tur Kontrolü</h2>
+                <h2>Tur Bilgisi</h2>
                 ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
                 <p class="eyebrow">Son Olay</p>
                 <p class="event">${escapeHtml(visibleLastEvent())}</p>
-                <p class="eyebrow">Beklenen Aksiyon</p>
+                <p class="eyebrow">Sıradaki Adım</p>
                 <p class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
                 <div class="control-stats">
                   <div class="info-chip"><span>Süre</span><strong><span class="timer ${timerClass()}">${timerRemaining}</span> sn</strong></div>
@@ -2034,7 +2033,7 @@
         app.innerHTML = `
           <section class="config-screen">
             <section class="panel">
-              <p class="eyebrow">Host Kurulum</p>
+              <p class="eyebrow">Yarışma ayarları</p>
               <h1>Oyunu Ayarla</h1>
               ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
               ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
@@ -2069,7 +2068,7 @@
             ${renderManagedPuzzleEditor(rows)}
             <section class="panel">
               <p class="eyebrow">Kendi Sorularını Yükle</p>
-              <h2>Manuel Soru Ekle</h2>
+              <h2>Soru Yaz</h2>
               ${customPuzzleNotice ? `<p>${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="config-grid">
                 <label>
@@ -2086,14 +2085,14 @@
                 </label>
                 <label>
                   Konuşmacı / Kaynak
-                  <input id="custom-speaker" maxlength="60" placeholder="Host" />
+                  <input id="custom-speaker" maxlength="60" placeholder="Sunucu" />
                 </label>
                 <label>
                   Zorluk
                   <select id="custom-difficulty">
-                    <option value="easy">easy</option>
-                    <option value="medium" selected>medium</option>
-                    <option value="hard">hard</option>
+                    <option value="easy">Kolay</option>
+                    <option value="medium" selected>Orta</option>
+                    <option value="hard">Zor</option>
                   </select>
                 </label>
                 <label>
@@ -2104,12 +2103,12 @@
               <button class="primary" onclick="addManualCustomPuzzle()">Soru Ekle</button>
             </section>
             <section class="panel">
-              <h2>CSV Import</h2>
+              <h2>Dosyadan Soru Yükle</h2>
               <p>Kendi sorularınızı CSV dosyasıyla yükleyebilirsiniz.</p>
               <p>CSV yükleme mevcut özel soru havuzunu tamamen değiştirir.</p>
-              <p>CSV kolonları: answer, category, title, speaker, difficulty. Türkçe: cevap, kategori, başlık, ipucu, konuşmacı, zorluk.</p>
+              <p>Sütun adları için cevap, kategori, başlık, konuşmacı ve zorluk kullanabilirsiniz. İngilizce başlıklar da geçerlidir.</p>
               <p>Excel kullanıyorsanız dosyanızı CSV olarak kaydedip yükleyin.</p>
-              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka cihazda kullanmak için özel soru havuzunu dışa aktarın.</p>
+              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka bir cihaza geçecekseniz CSV dosyanızı saklayın.</p>
               <input id="custom-csv-file" type="file" accept=".csv,text/csv" />
               <button class="primary" onclick="importCustomCsvFile()">CSV Yükle</button>
               ${customPuzzleImportSummary ? `<p>${escapeHtml(customPuzzleImportSummary)}</p>` : ''}
@@ -2140,7 +2139,7 @@
             <section class="panel">
               <h2>Yayın ekranı</h2>
               <p>Sayfayı aynı sekmede yenilersen son tur ve puanlar geri yüklenir. Kaynağı veya sekmeyi kapatmak bu kaydı silebilir.</p>
-              <p>Yarışmacılara ayrı sayfa yok. Host tek oyun ekranını paylaşır; yayın düzeni OBS tarafında yapılır.</p>
+              <p>Sunucu oyunu tek ekrandan yönetir. Yarışmacıların ayrıca giriş yapması gerekmez.</p>
             </section>
           </section>
         `
@@ -2251,7 +2250,7 @@
           return
         }
         if (awaitingLetter) {
-          eventMessage = 'Önce harf seçilmeli.'
+          eventMessage = 'Önce bir harf seçin.'
           route()
           return
         }
@@ -2321,7 +2320,7 @@
         wheelState = 'settled'
         currentSegment = displayedSpinResult.segment
         wheel = displayedSpinResult.segmentLabel
-        eventMessage = `${displayedSpinResult.playerName} çarkı çevirdi: ${displayedSpinResult.segmentLabel}`
+        eventMessage = `${displayedSpinResult.playerName} • ${segmentResultText(currentSegment)}`
         addRoundLogEvent({
           id: `spin-${displayedSpinResult.spinId}`,
           type: 'spin',
@@ -2346,7 +2345,7 @@
             type: 'bankrupt',
             playerName,
             pointsChange: -erasedPoints,
-            message: `${playerName} İFLAS etti. ${formatPoints(erasedPoints)} tur puanı silindi. Toplam puanı korunuyor. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} iflas etti. ${formatPoints(erasedPoints)} tur puanı silindi. Sıra ${contestants[activePlayer]}.`,
           })
           return
         }
@@ -2356,7 +2355,7 @@
             id: `pass-${displayedSpinResult.spinId}`,
             type: 'pass',
             playerName,
-            message: `${playerName} PAS geçti. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} pas geçti. Sıra ${contestants[activePlayer]}.`,
           })
           return
         }
@@ -2369,7 +2368,7 @@
             id: `double-${displayedSpinResult.spinId}`,
             type: 'double',
             playerName,
-            message: `${playerName}, 2X hakkı kazandı. Bir sonraki doğru sessiz harf puanı iki kat olacak.`,
+            message: `${playerName} 2X kazandı. Bu seçimde doğru sessiz harf başına 600 puan.`,
           })
         }
         if (segment.kind === 'free') {
@@ -2385,7 +2384,7 @@
             id: `again-${displayedSpinResult.spinId}`,
             type: 'spin_again',
             playerName,
-            message: `${playerName} TEKRAR ÇEVİR hakkı kazandı. Sıra değişmeden yeniden çark çevirecek.`,
+            message: `${playerName} çarkı yeniden çeviriyor.`,
           })
           return
         }
@@ -2404,7 +2403,7 @@
       function guess(letter) {
         if (isGameActionLocked()) return
         if (!awaitingLetter) {
-          eventMessage = 'Önce çark çevrilmeli.'
+          eventMessage = 'Önce çarkı çevirin.'
           route()
           return
         }
@@ -2460,7 +2459,7 @@
             pointsChange: vowel && !freeLetter ? -200 : gained,
             roundScore: scores[activePlayer].round,
             message: vowel
-              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra ${playerName}'de kaldı.`
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra yine ${playerName}.`
               : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 || multiplier > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount}${multiplier > 1 ? ' x 2' : ''} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
           })
           awaitingLetter = false
@@ -2480,8 +2479,8 @@
             letter,
             pointsChange: vowel && !freeLetter ? -200 : 0,
             message: vowel
-              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`
-              : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`,
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}.`
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}.`,
           })
         }
         route()
@@ -2544,7 +2543,7 @@
           id: `host-turn-${Date.now()}`,
           type: 'host_action',
           playerName: contestants[activePlayer],
-          message: `Host sırayı ${previousPlayer}'den ${contestants[activePlayer]}'e verdi.`,
+          message: `${previousPlayer} pas geçti. Sıra ${contestants[activePlayer]}.`,
         })
         route()
       }
@@ -2565,7 +2564,7 @@
           id: `host-reveal-${revealedLetter}-${Date.now()}`,
           type: 'host_action',
           letter: revealedLetter,
-          message: `Host "${revealedLetter}" harfini açtı.`,
+          message: `Sunucu “${revealedLetter}” harfini açtı.`,
         })
         finalizePuzzleIfSolved(contestants[activePlayer])
         route()
@@ -2605,7 +2604,7 @@
             pointsBefore: previousRoundScore,
             pointsAfter: nextRoundScore,
             pointsChange: -Math.min(250, previousRoundScore),
-            message: `${playerName}'in cevabı yanlış. ${formatPoints(Math.min(250, previousRoundScore))} tur puanı düşüldü. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} yanlış cevap verdi. ${formatPoints(Math.min(250, previousRoundScore))} tur puanı düştü. Sıra ${contestants[activePlayer]}.`,
           })
         }
         route()
@@ -2632,16 +2631,13 @@
         lastWheelLabel = ''
         puzzleSolved = false
         roundLogEvents = []
-        const nextPuzzleItem = currentPuzzle()
         startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
         activePlayer = startingPlayer
-        eventMessage = nextPuzzleItem && ['proverb', 'anonymous_saying', 'idiom'].includes(nextPuzzleItem.contentType)
-          ? `Yeni bir klasik Türk sözü başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
-          : `Yeni bir doğrulanmış modern söz başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
+        eventMessage = `Yeni bulmaca. Sıra ${contestants[activePlayer]}.`
         addRoundLogEvent({
           id: `puzzle-start-${Date.now()}`,
           type: 'host_action',
-          message: `Yeni bulmaca başladı. Sıradaki başlangıç oyuncusu ${contestants[activePlayer]}.`,
+          message: eventMessage,
         })
         resetActiveRoundScores()
         awaitingLetter = false
@@ -2664,14 +2660,14 @@
             const expiredPlayer = contestants[activePlayer]
             clearTimer()
             awaitingLetter = false
-            eventMessage = 'Süre bitti. Sıra değişti.'
+            eventMessage = 'Süre doldu.'
             playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
             nextTurn(false)
             addRoundLogEvent({
               id: `timeout-${Date.now()}`,
               type: 'timeout',
               playerName: expiredPlayer,
-              message: `${expiredPlayer}'ün süresi doldu. Sıra ${contestants[activePlayer]}'e geçti.`,
+              message: `${expiredPlayer} için süre doldu. Sıra ${contestants[activePlayer]}.`,
             })
             route()
             return
