@@ -71,7 +71,7 @@
 
       nav {
         align-items: center;
-        background: linear-gradient(90deg, var(--stage-top), var(--background), var(--background-2));
+        background: transparent;
         border-bottom: 1px solid rgb(246 238 218 / 24%);
         box-shadow: 0 10px 28px rgb(31 79 90 / 18%);
         display: flex;
@@ -1917,20 +1917,6 @@
         .control-panel .control-stats .info-chip:not(:last-child) { display:none; }
         .control-panel .round-flow-list { max-height:clamp(68px,calc(100vh - 596px),132px); }
       }
-      @media(min-width:901px) {
-        .compact-stage .stage-main { grid-template-columns:30% minmax(0,1fr); align-items:stretch; }
-        .compact-stage .room-head > div:first-child, .compact-stage .wheel-panel h2,
-        .compact-stage .control-panel > :is(h2,.eyebrow,.control-stats,.round-flow),
-        .compact-stage .score-dock h2, .compact-stage .connection-state { display:none; }
-        .compact-stage .control-panel { grid-column:1; grid-row:2; padding:6px; align-content:center; }
-        .compact-stage .control-panel .event, .compact-stage .status-chip { padding:5px 9px; margin:0; }
-        .compact-stage .puzzle-panel { grid-column:2; grid-row:1/3; align-content:center; }
-        .compact-stage .board { --tile-size:min(var(--answer-size),3.4vw); min-height:20vh; }
-        .compact-stage .wheel-panel { justify-content:center; padding:8px; gap:4px; }
-        .compact-stage .wheel-panel > .wheel { width:min(100%,32vh); margin-block:3px; }
-        .compact-stage .wheel-spin-action { min-height:43px; margin:0; }
-        .compact-stage .wheel-panel > .wheel-result { padding:5px; }
-      }
       @media(max-width:599px) {
         .puzzle-panel { grid-row:1; }
         .room-head > div:first-child, .wheel-panel h2, .control-stats { display:none; }
@@ -1957,20 +1943,133 @@
       .score-window .score-cards { align-items:start; }
       @media(min-width:901px) and (max-height:700px) {
         .compact-stage .board { min-height:17vh; }
-        .compact-stage .wheel-panel > .wheel { width:min(100%,29vh); }
         .compact-stage .puzzle-panel h2 { font-size:17px; }
         .control-panel .event { font-size:14px; }
+      }
+
+      /* Keep the broadcast controls in one menu, outside the document flow. */
+      nav:not([hidden]) {
+        position:absolute; top:18px; right:24px; z-index:60; padding:0; background:none;
+        box-shadow:none; border:0; width:auto;
+      }
+      nav [data-settings] { background:#0b516d; border-radius:10px; }
+      nav [data-settings]:hover, nav [data-settings][aria-expanded="true"] { background:#083750; }
+      .room-head { padding-right:66px; min-height:62px; }
+      .host-links,.version-line {
+        grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px;
+      }
+      .host-links a {
+        flex:1; text-align:center; padding:10px 4px; margin:0; font-size:15px;
+        background:#186587; border-radius:8px; line-height:1.4;
+      }
+      .host-links small { display:block; font:600 12px var(--font-body); color:#f4da91; }
+      .host-links a:first-child { align-self:stretch; display:grid; place-items:center; }
+      .version-line small { color:#cfddd9; }
+      .settings-popup { gap:8px; max-height:calc(100dvh - 86px); }
+      .roster { display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr)); margin:14px 0; }
+      .roster label { display:grid; gap:5px; min-width:0; }
+      .roster input { min-width:0; width:100%; }
+      .roster label[hidden], #answer-editors[hidden] { display:none; }
+      #answer-editors:not([hidden]) { display:grid; min-width:0; gap:16px; }
+      .answer-curtain { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px; }
+      .answer-curtain > * { margin:0; }
+      #toggle-answers { grid-column:2; grid-row:1/3; }
+      .plan-actions .primary { background:#115774; color:#fff5dc; }
+      .player.active-player::before { content:none; }
+      .player,.player.active-player { padding:9px 11px; min-height:0; }
+      .player-meta { grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; }
+      .player .player-name { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .player .connection-state { display:block; color:#47616a; font-size:12px; text-align:right; }
+      .active-player .connection-state { color:#ffebad; background:#0b6076; padding:4px 8px; border-radius:8px; }
+      .player .score-row,.player .name-editor { grid-column:1/-1; }
+      .score-dock .contestants { grid-template-columns:repeat(var(--player-count),minmax(0,1fr)); }
+      .control-panel { min-width:0; overflow-wrap:anywhere; }
+      .wheel-panel > .wheel { width:90%; margin-block:10px 6px; }
+      .wheel-panel .wheel-spin-action { width:100%; margin:0 auto; }
+      .wheel-panel h2,.score-dock h2 { display:none; }
+      .wheel-panel { gap:10px; }
+      @media(min-width:901px) {
+        .stage-main { grid-template-columns:min(26%,49vh) minmax(0,1fr) min(22%,330px); }
+        .compact-stage .stage-main { grid-template-columns:min(24%,46vh) minmax(0,1fr) min(21%,295px); }
+        .compact-stage .control-panel { gap:6px; padding:10px; }
+        .compact-stage .control-stats .info-chip:not(:last-child) { display:none; }
+        .compact-stage .room-head > div:first-child { display:none; }
+        .compact-stage .board { min-height:21vh; }
+        .control-panel .round-flow-list { max-height:clamp(72px,calc(100vh - 612px),208px); }
+        .player .score-value { font-size:clamp(21px,1.8vw,32px); }
+        .player .round-score { font-size:clamp(19px,1.55vw,28px); }
+      }
+      @media(min-width:901px) and (max-height:950px) {
+        :root { --panel-padding:11px; --gap:8px; }
+        .room-head > div:first-child,.control-stats .info-chip:not(:last-child) { display:none; }
+        .control-panel { gap:6px; }
+        .panel.wheel-panel { padding:10px; gap:6px; }
+        .wheel-status-note { padding:5px; gap:4px; font-size:15px; }
+        .wheel-status-note strong { font-size:18px; }
+        .player,.player.active-player { padding-block:6px; }
+        .score-dock { padding:7px; }
+        .control-panel .round-flow-list { max-height:clamp(74px,calc(100vh - 599px),148px); }
+        .info-chip { padding-inline:6px; }
+        .info-chip strong { min-width:0; text-align:right; }
+        .puzzle-panel .board { margin-block:6px; }
+      }
+      @media(min-width:901px) and (max-height:735px) {
+        .puzzle-panel .board { min-height:16vh; }
+        .control-panel,.compact-stage .control-panel { gap:4px; padding:8px; }
+        .wheel-panel > .wheel { width:91%; }
+        .wheel-panel .wheel-spin-action { min-height:42px; padding-block:6px; }
+        .control-panel .event,.status-chip { font-size:14px; padding:5px 7px; }
+        .control-panel .round-flow-list { max-height:clamp(65px,calc(100vh - 582px),130px); }
+        .control-panel .info-chip { display:none; }
+        .wheel-status-note { font-size:14px; }
+        .wheel-status-note strong { font-size:16px; }
+      }
+      @media(min-width:600px) and (max-width:1100px) and (orientation:portrait) {
+        .wheel-panel { padding:9px; gap:5px; }
+        .wheel-panel > .wheel { width:min(88%,26vh); }
+        .room-head { padding-right:62px; }
+        .player,.player.active-player { padding:6px; }
+        .player-meta { gap:4px; }
+        .player .connection-state { font-size:10px; padding:3px; }
+        .player .score-label { font-size:10px; }
+        .player .score-value,.player .round-score { font-size:17px; }
+        .control-panel .round-flow-list { max-height:clamp(65px,calc(100vh - 960px),160px); }
+      }
+      @media(max-width:900px) {
+        .roster { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .config-screen h1 { padding-right:45px; }
+      }
+      @media(max-width:599px) {
+        nav:not([hidden]) { top:14px; right:19px; }
+        .room-head { padding-right:52px; }
+        .room-head > div:last-child { width:100%; justify-content:space-between; }
+        .score-dock .contestants { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+        .player,.player.active-player { padding:6px; }
+        .player .connection-state { font-size:10px; padding:3px; }
+        .player .score-label { font-size:10px; }
+        .player .round-score,.player .score-value { font-size:16px; }
+        .player-meta { gap:4px; }
+        .wheel-panel > .wheel { width:min(87%,305px); }
+        .settings-popup { width:min(354px,calc(100vw - 36px)); }
+        .answer-curtain { display:block; }
+      }
+      .setup-build { color:#386075; font:700 14px var(--font-body); margin:3px 0; }
+      .turn-box strong { overflow-wrap:anywhere; }
+      .category-strip > span:first-child { overflow-wrap:anywhere; }
+      @media(min-width:1101px) and (min-height:951px) {
+        body:has(.host-shell):not(.compact-stage) nav { top:46px; }
+      }
+      @media(max-width:599px) {
+        .header-status { display:grid; grid-template-columns:minmax(0,1fr) auto; width:100%; }
+        .room-head .turn-box { min-width:0; padding:6px; flex-wrap:wrap; gap:3px; }
+        .room-head .timer-box { min-width:88px; gap:3px; padding:5px; }
+        .room-head .timer { font-size:22px; }
+        .room-head > div:last-child { justify-content:start; gap:2px; }
       }
     </style>
   </head>
   <body>
-    <nav>
-      <a class="brand" href="#game" data-view="game">Demodefelek · Test</a>
-      <div class="nav-actions">
-        <a href="#game" data-view="game">Oyun</a>
-        <a href="#setup" data-view="setup">Kurulum</a>
-      </div>
-    </nav>
+    <nav aria-label="Sunucu menüsü"><div class="nav-actions"></div></nav>
     <main id="app"></main>
     <script>
       const app = document.getElementById('app')
@@ -2196,7 +2295,7 @@
         { category: 'Futbol', clue: 'Yabancı futbolcu',
           easy: [
             ["Ricardo Quaresma", "Avrupa’nın farklı liglerinde forma giymiş bir kanat oyuncusu."],
-            ["Mauro Icardi", "İtalya liginde de gol krallığı yarışı vermiş bir santrfor."],
+            ["Mauro Icardi", "İtalya’da da forma giymiş bir santrfor."],
             ["Lionel Messi", "Genç yaşta İspanya’da dikkat çeken bir hücum oyuncusu."],
             ["Cristiano Ronaldo", "Hem İngiltere’de hem İspanya’da kupa kaldırdı."],
             ["Mario Gomez", "Avrupa’da birkaç farklı ligde oynayan golcü."],
@@ -2241,31 +2340,31 @@
         },
         { category: 'Futbol', clue: 'Futbol tarihinden',
           easy: [
-            ["Metin Ali Feyyaz", "Aynı dönemde birlikte sahaya çıkan hücum oyuncuları."],
+            ["Metin Ali Feyyaz", "Lig tarihinden, aynı dönemde iz bırakmış isimler."],
             ["Altın gol", "Bir dönemin eleme maçlarında sonucu belirleyen uygulama."],
             ["Namağlup şampiyonluk", "Bir sezonun sonunda tarih kitaplarına geçme yollarından."],
-            ["İstanbul mucizesi", "Avrupa finallerinden birinde yaşanan geri dönüşün adı."],
+            ["İstanbul mucizesi", "Avrupa kupalarında uzun süre konuşulan bir final gecesi."],
             ["Dünya üçüncülüğü", "Uluslararası bir turnuvanın son haftasına kalanların hedeflerinden."],
           ],
           medium: [
             ["Gümüş gol", "Uzatmalarda bir dönem uygulanan yöntemlerden."],
             ["Tanju Çolak", "Seksenlerin gol yarışlarında öne çıkan yerli bir santrfor."],
-            ["Taçsız Kral", "Yeşilçam’a da yolu düşen eski kuşak bir futbolcunun lakabı."],
-            ["Asrın golü", "Dünya Kupası arşivlerinden unutulmaz bir pozisyona verilen ad."],
-            ["Tanrının Eli", "Yıllar sonra bile hakem kararının tartışıldığı bir pozisyon."],
+            ["Taçsız Kral", "Siyah beyaz görüntülerden hatırlanan bir golcünün lakabı."],
+            ["Asrın golü", "Uluslararası bir turnuvada uzun süre konuşulan bir hücum anı."],
+            ["Tanrının Eli", "Bir turnuvada yaşanan tartışmalı anlardan biri."],
             ["Balkan Kupası", "Uluslararası takvimde artık yer almayan bir organizasyon."],
             ["Kupa Galipleri Kupası", "Geçmişte Avrupa’da düzenlenen bir kulüp turnuvası."],
           ],
           hard: [
-            ["Bosman kararı", "Avrupa’da transfer düzenini değiştiren bir gelişme."],
-            ["Futbolun beşiği", "Oyunun geçmişinden söz ederken kullanılan bir benzetme."],
+            ["Bosman kararı", "Avrupa’da kulüplerin kadro planlarını etkileyen bir değişiklik."],
+            ["Baba Hakkı", "Eski İstanbul derbilerinde öne çıkmış bir futbolcunun lakabı."],
             ["Rıza Çalımbay", "Uzun yıllar aynı formayı taşıyan eski bir kaptan."],
           ],
         },
         { category: 'Futbol', clue: 'Stadyum veya turnuva',
           easy: [
             ["İnönü Stadı", "Yıllarca hem lig hem millî maçlara ev sahipliği yaptı."],
-            ["Dünya Kupası", "Millî takımların kıtaları aşan mücadelesi."],
+            ["Dünya Kupası", "Millî takımların uzun hazırlık dönemlerinden sonra katıldığı bir turnuva."],
             ["Şampiyonlar Ligi", "Sezon boyunca Avrupa kulüplerinin yarıştığı bir organizasyon."],
             ["Türkiye Kupası", "Alt liglerden ekiplerin de sürpriz yapabildiği bir turnuva."],
             ["Wembley", "Büyük finallere ev sahipliği yapan Avrupa’daki bir saha."],
@@ -2277,7 +2376,7 @@
             ["San Siro", "Derbi günlerinde dolup taşan bir Avrupa futbol mabedi."],
             ["Avrupa Ligi", "Kıtada farklı ülkelerden kulüplerin buluştuğu bir turnuva."],
             ["Afrika Uluslar Kupası", "Millî formayla kıta şampiyonluğu aranan bir turnuva."],
-            ["Marakana", "Dünya futbolunun tarihi karşılaşmalarına sahne olan yer."],
+            ["Anfield", "Avrupa kupalarında maç atmosferiyle tanınan bir stat."],
           ],
           hard: [
             ["Santiago Bernabeu", "Bir başkentin futbol hafızasında özel yeri var."],
@@ -2300,7 +2399,7 @@
             ["Alan savunması", "Duran toplarda da uygulanan bir yerleşim tercihi."],
             ["Çapraz koşu", "Topsuz oyuncunun arkadaşına boşluk yaratma yollarından."],
             ["Adam adama markaj", "Rakibin üretkenliğini sınırlamayı amaçlayan bir yöntem."],
-            ["Kontrollü pres", "Top rakipteyken takım hâlinde uygulanan taktiklerden."],
+            ["Duran top organizasyonu", "Antrenmanda tekrar tekrar çalışılan bir hücum planı."],
           ],
           hard: [
             ["Kademeye girmek", "Savunmadaki bir arkadaşına destek olmanın yollarından."],
@@ -2310,13 +2409,13 @@
         },
         { category: 'Futbol', clue: 'Futbol kültürü ve ödüller',
           easy: [
-            ["Altın Ayakkabı", "Bir sezonluk hücum performansını ödüllendirir."],
-            ["Altın Top", "Dünyanın önde gelen oyuncularının aday gösterildiği ödül."],
-            ["On ikinci adam", "Takımın sahadaki gücüne katkı sağlayanlar için söylenir."],
+            ["Altın Ayakkabı", "Kulüp performansıyla kazanılabilen bireysel bir ödül."],
+            ["Altın Top", "Uluslararası alanda bireysel başarıyı öne çıkarır."],
+            ["On ikinci adam", "Futbol sohbetlerinde maçın havasını anlatırken duyulabilir."],
           ],
           medium: [
             ["Tribün koreografisi", "Büyük maçlardan önce günlerce hazırlık gerektirebilir."],
-            ["Jübile maçı", "Sahada rekabetten çok vefa duygusu öne çıkar."],
+            ["Jübile maçı", "Skordan çok duygusal yönüyle hatırlanabilir."],
             ["Gol krallığı", "Lig boyunca takip edilen bireysel bir yarış."],
             ["Fair Play ödülü", "Skor tabelasına yansımayan davranışlarla kazanılabilir."],
             ["Hat-trick", "Bir oyuncunun tek karşılaşmada erişebileceği başarılardan."],
@@ -2331,7 +2430,7 @@
             ["Psikolog", "Çalışırken çoğu zaman önce karşısındakini dinler."],
             ["Ses teknisyeni", "Film ekibinde çalışır ama genellikle kadraja girmez."],
             ["Mimar", "Bir proje daha başlamadan çizimleri masaya yatırır."],
-            ["Diş hekimi", "Muayene sırasında küçük el aletlerinden yararlanır."],
+            ["Diş hekimi", "Hastalarla bire bir çalışan bir sağlık mesleği."],
             ["İtfaiyeci", "Acil durumlarda koruyucu kıyafetle sahaya çıkar."],
             ["Avukat", "Bir dosyaya farklı açılardan bakması beklenir."],
             ["Veteriner hekim", "Çalışma yeri şehir merkezi de olabilir, çiftlik de."],
@@ -2366,9 +2465,9 @@
         },
         { category: 'Yer', clue: 'Yer',
           easy: [
-            ["Ortaköy", "Vapurdan da görebileceğiniz tarihî bir İstanbul semti."],
+            ["Kuzguncuk", "Vapurdan da görebileceğiniz tarihî bir İstanbul semti."],
             ["Safranbolu", "Eski evleriyle gezginlerin ilgisini çeken bir ilçe."],
-            ["Alanya", "Yazın nüfusu artan bir Akdeniz ilçesi."],
+            ["Ölüdeniz", "Muğla’da yaz aylarında kalabalıklaşan bir tatil beldesi."],
             ["Eskişehir", "Üniversite öğrencilerinin kent yaşamına renk kattığı bir il."],
             ["Kapadokya", "Doğal oluşumlarıyla öne çıkan bir Anadolu bölgesi."],
             ["Karadeniz", "Birden fazla ülkenin kıyılarını paylaşmasıyla bilinir."],
@@ -2404,9 +2503,9 @@
         },
         { category: 'Yemek', clue: 'Yemek',
           easy: [
-            ["İskender kebap", "Masaya geldiğinde üzerine kızgın tereyağı gezdirilebilir."],
+            ["İskender kebabı", "Masaya geldiğinde üzerine kızgın tereyağı gezdirilebilir."],
             ["Lahmacun", "Yanına bol yeşillik ve limon yakışır."],
-            ["Mantı", "Üzerine sarımsaklı yoğurt konan hamur işlerinden."],
+            ["Çıtır mantı", "Yoğurtla servis edilen kızarmış hamur işlerinden."],
             ["Mercimek çorbası", "Esnaf lokantasında güne başlarken de istenir."],
             ["Kuru fasulye", "Pilavla aynı tabakta sıkça karşınıza çıkar."],
             ["İçli köfte", "Şekil verirken el becerisi isteyen bir lezzet."],
@@ -2442,16 +2541,16 @@
         },
         { category: 'Hayvan ve doğa', clue: 'Hayvan ve doğa',
           easy: [
-            ["Penguen", "Karada ağır, suda ise oldukça çeviktir."],
-            ["Zürafa", "Afrika’da sürüler hâlinde görülen bir otçul."],
+            ["Penguen", "Besinini çoğunlukla suda arayan bir kuş."],
+            ["Afrika fili", "Sürüler hâlinde yaşayan iri bir otçul."],
             ["Kelebek", "Büyürken görünümü ciddi ölçüde değişir."],
-            ["Yunus", "Sosyal gruplar hâlinde yaşayan bir deniz memelisi."],
+            ["Şişe burunlu yunus", "Grup hâlinde hareket eden bir deniz memelisi."],
             ["Kutup ayısı", "Soğuk bölgelerde avlanmaya uyum sağlamıştır."],
             ["Deniz kaplumbağası", "Üreme döneminde kıyıya dönen canlılardan."],
             ["Ayçiçeği", "Geniş tarlalarda yetiştirilen yağ bitkilerinden."],
             ["Gökkuşağı", "Gökyüzünde renklerin öne çıktığı bir doğa olayı."],
-            ["Şelale", "Yakınına gelmeden sesini duyabilirsiniz."],
-            ["Kanguru", "Avustralya’nın kendine özgü memelilerinden."],
+            ["Şimşek", "Fırtına sırasında gökyüzünde fark edilen bir olay."],
+            ["Kanguru", "Okyanusya’nın yerli memeli türlerinden."],
           ],
           medium: [
             ["Uğur böceği", "Bahçıvanların bitkiler üzerinde görmekten hoşlandığı bir canlı."],
@@ -2460,7 +2559,7 @@
             ["Su aygırı", "Afrika’da nehir kıyısında görülebilen iri bir memeli."],
             ["Deniz yıldızı", "Sığ sularda kayaların üzerinde rastlanabilir."],
             ["Ağaçkakan", "Ormanda varlığını çoğu zaman sesiyle belli eder."],
-            ["Yusufçuk", "Göletlerin çevresinde uçarken görebilirsiniz."],
+            ["Yusufçuk", "Göl kıyısında hareketliliğiyle dikkat çeken bir böcek."],
             ["Kar leoparı", "Asya’nın yüksek kesimlerinde yaşayan bir yırtıcı."],
             ["Güneş tutulması", "Gözlem için gökyüzünün açık olması beklenir."],
             ["Kuzey ışıkları", "Fotoğrafçılar gecenin karanlığında peşine düşer."],
@@ -2471,7 +2570,7 @@
           ],
           hard: [
             ["Kırmızı panda", "Asya ormanlarında dallara tırmanan küçük bir memeli."],
-            ["Sinek kuşu", "Çiçeklerden beslenirken havada kalabilir."],
+            ["Sinek kuşu", "Beslenmek için çiçeklere uğrayan küçük bir canlı."],
             ["Ateş böceği", "Yaz akşamları kırsalda dikkat çeken küçük bir canlı."],
             ["Mercan resifi", "Su altında çok sayıda türe barınak sağlar."],
             ["Salkım söğüt", "Dere kenarlarında gölgesinden yararlanılan bir ağaç."],
@@ -2484,7 +2583,7 @@
             ["Kahve fincanı", "Misafir gelince takım hâlinde çıkarılır."],
             ["Çamaşır makinesi", "Çalışırken farklı programlar arasında seçim yapılır."],
             ["Kulaklık", "Toplu taşımada başkalarını rahatsız etmemek için kullanılır."],
-            ["Şemsiye", "Hava durumuna bakıp yanınıza alabilirsiniz."],
+            ["Yağmur çizmesi", "Hava bozduğunda dolaptan çıkan bir çift eşya."],
             ["Diş fırçası", "Seyahatte unutulursa yenisi alınan kişisel bakım eşyası."],
             ["Çaydanlık", "Kalabalık kahvaltılarda sık sık yeniden doldurulur."],
             ["Kitaplık", "Taşınırken içini boşaltmak uzun sürebilir."],
@@ -2501,11 +2600,11 @@
             ["Kol saati", "Hem işlevi hem görünüşü için seçilen bir aksesuar."],
             ["Pusula", "Doğa yürüyüşünde rota belirlerken işe yarar."],
             ["Masa lambası", "Gece çalışırken odadakileri uyandırmadan kullanılabilir."],
-            ["Uzaktan kumanda", "Salonda kaybolunca minderlerin arasına da bakılır."],
+            ["Uzaktan kumanda", "Salonda sık sık el değiştiren küçük bir eşya."],
             ["Pikap", "Müzik meraklılarının evinde nostaljik bir köşe yaratabilir."],
             ["Gazoz açacağı", "Eski bakkal tezgâhlarının üzerinde sıkça görülürdü."],
             ["Sırt çantası", "Günübirlik bir gezide ihtiyaçlarınızı taşırsınız."],
-            ["Çalar saat", "Telefon yaygınlaşmadan önce başucunda dururdu."],
+            ["Çalar saat", "Elektronik cihazlar yaygınlaşmadan önce başucunda dururdu."],
           ],
           hard: [
             ["Projeksiyon cihazı", "Kalabalık bir gruba sunum yapılırken kullanılır."],
@@ -2572,7 +2671,7 @@
             ["Selvi Boylum Al Yazmalım", "Bir edebiyat eserinden uyarlanan yerli aşk hikâyesi."],
             ["Babam ve Oğlum", "Geçmişle hesaplaşmanın öne çıktığı bir aile dramı."],
             ["Eşkıya", "Doksanlarda yerli sinemaya seyirci çeken yapımlardan."],
-            ["Vizontele", "Taşra hayatını hem güldürerek hem hüzünlendirerek anlatır."],
+            ["Vizontele", "Anadolu’da geçen, kalabalık kadrolu bir film."],
             ["Kış Uykusu", "Yurt dışında festival başarısı kazanmış yerli bir dram."],
             ["Leyla ile Mecnun", "Mahalle hayatını gerçeküstü olaylarla harmanlayan bir dizi."],
             ["İkinci Bahar", "İstanbul’da esnafın gündelik hayatına konuk olduğumuz bir yapım."],
@@ -2598,10 +2697,10 @@
             ["Afiyet olsun", "Sofrada başkalarına yöneltilen bir iyi dilek."],
             ["Kolay gelsin", "İşinin başındaki birine seslenirken kullanılır."],
             ["Geçmiş olsun", "Tatsız bir olayın ardından destek vermek için söylenir."],
-            ["Hoş geldiniz", "Kapıyı açtığınızda misafirlerinize söyleyebilirsiniz."],
-            ["İyi akşamlar", "Günün ilerleyen saatlerinde sohbete giriş sözlerinden."],
-            ["Görüşürüz", "Arkadaşlar ayrılırken söylenen kısa bir söz."],
-            ["Teşekkür ederim", "Küçük bir iyiliğin ardından verilebilecek bir karşılık."],
+            ["Ne iyi ettin de geldin", "Sevilen biri kapıda göründüğünde söylenebilir."],
+            ["Aklıma gelmişken", "Sohbette başka bir konuya geçerken duyabilirsiniz."],
+            ["Haberleşiriz", "Bir sonraki buluşmanın tarihi belirsizken söylenebilir."],
+            ["Zahmet verdik", "Misafirlerin ev sahibine söylerken mahcup olabildiği bir söz."],
             ["Hayırlı olsun", "Yeni bir başlangıcı kutlarken söylenir."],
             ["İyi yolculuklar", "Otogarda vedalaşırken duyulabilecek bir dilek."],
           ],
@@ -2612,20 +2711,20 @@
             ["Çaylar benden", "Arkadaş masasında ikram sırasını üstlenirken söylenir."],
             ["Kapıyı çeker misin", "Evden en son çıkan kişiden istenebilecek bir şey."],
             ["Gözün aydın", "Beklenen haber sonunda geldiğinde söylenebilir."],
-            ["Rica ederim", "Birine yardımcı olduktan sonra verilen nazik bir karşılık."],
-            ["İyi ki doğdun", "Kutlama sırasında sevdiklerinize söylediğiniz bir söz."],
+            ["Lafı mı olur", "Bir dostun minnetine samimi bir karşılık."],
+            ["İyi ki doğdun", "Sevdiklerimizle bir araya geldiğimiz özel günlerde söylenir."],
             ["Yolun açık olsun", "Yeni bir maceraya atılan birine söylenebilir."],
             ["Bir dakika bekler misin", "Telefon konuşmasında kısa bir ara isterken söylenir."],
             ["Bir kahvenizi içerim", "Misafirlikte ikram teklifine verilen bir yanıt."],
-            ["Hoşça kal", "Birinden ayrılırken ona yöneltilen bir dilek."],
+            ["Benden selam söyle", "Ortak bir tanıdığınızın yanına gidecek kişiden istenir."],
             ["Memnun oldum", "İlk kez tanıştığınız kişiye söylenebilir."],
             ["Kendine iyi bak", "Sevdiklerinizle vedalaşırken son sözünüz olabilir."],
           ],
           hard: [
             ["Ağzına sağlık", "Birinin anlattıklarını beğendiğinizde söylenebilir."],
             ["Bereket versin", "Çarşıda alışverişin ardından duyulabilecek bir dilek."],
-            ["Hesabı alabilir miyiz", "Restoranda kalkmaya hazırlanırken sorulabilir."],
-            ["Müsait bir yerde inecek var", "Toplu taşımada şoföre seslenirken kullanılır."],
+            ["Hesabı alabilir miyiz", "Masadakiler adına garsona yöneltilen bir soru."],
+            ["Müsait bir yerde inecek var", "Şehir içinde yolculuk ederken yüksek sesle söylenebilir."],
             ["Darısı başına", "Bir sevincin yakın çevrede de yaşanmasını dilerken söylenir."],
             ["Sağlıcakla kal", "Mektubun sonuna yazılabilecek bir veda sözü."],
           ],
@@ -2651,6 +2750,8 @@
       let customPuzzleImportSummary = ''
       let customPuzzleImportErrors = []
       let setupNotice = ''
+      let answersVisible = false
+      const buildLabel = 'Test · 28.12.2026 · 2'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -2725,7 +2826,7 @@
         { label: '300', kind: 'points', value: 300, color: '#7C3AED' },
         { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
         { label: '350', kind: 'points', value: 350, color: '#22C55E' },
-        { label: '2X', kind: 'double', value: 300, color: '#F59E0B' },
+        { label: '600 PUAN', kind: 'double', value: 300, color: '#F59E0B' },
         { label: '400', kind: 'points', value: 400, color: '#1593B1' },
         { label: `RAKİPTEN ${STEAL_LIMIT}`, kind: 'steal', value: STEAL_LIMIT, color: '#F97316' },
         { label: '450', kind: 'points', value: 450, color: '#F4C430' },
@@ -2817,7 +2918,17 @@
           const other = available.filter(index => pool[index].category !== previous)
           if (other.length) available = other
         }
-        return available[Math.floor(Math.random() * available.length)]
+        // Uniform among eligible categories, then among unseen answers in that category.
+        // A 100-question category must not crowd out a 30-question category.
+        const groups = new Map()
+        for (const index of available) {
+          const {category} = pool[index]
+          if (!groups.has(category)) groups.set(category, [])
+          groups.get(category).push(index)
+        }
+        const options = [...groups.values()]
+        const group = options[Math.floor(Math.random() * options.length)]
+        return group[Math.floor(Math.random() * group.length)]
       }
 
       function board() {
@@ -2892,9 +3003,9 @@
           <article class="player ${index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA'][index]}">
             <div class="player-meta">
               ${playerNameControl(index, name)}
-              <span class="connection-state">Çevrimiçi</span>
+              <span class="connection-state">${index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
               <div class="score-row">
-                <span><small class="score-label">Tur</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
+                <span><small class="score-label">Tur puanı</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
                 <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
               </div>
             </div>
@@ -3625,7 +3736,7 @@
             return lost ? `Tur puanı sıfırlanır • ${formatPoints(lost)} puan silindi` : 'Tur puanı sıfırlanır • Puan kaybı yok'
           }
           case 'pass': return activePlayerCount() === 1 ? 'Puan korunur, yeniden çevir' : 'Sıra değişir, puan korunur'
-          case 'free': return 'Ücretsiz harf seçimi puan kazandırmaz'
+          case 'free': return 'Ücretsiz harf • Sesli de seçebilirsin, puan verilmez'
           case 'again': return 'Aynı oyuncu yeniden çevirir'
           case 'steal': {
             const { amount } = transferPlan()
@@ -3845,6 +3956,7 @@
       }
 
       function splitWheelLabel(label) {
+        if (label === '600 PUAN') return ['600', 'PUAN']
         if (label === 'SERBEST HARF') return ['SERBEST', 'HARF']
         if (label === 'TEKRAR ÇEVİR') return ['TEKRAR', 'ÇEVİR']
         if (label === 'RAKİPTEN 250') return ['RAKİPTEN', '250']
@@ -3937,6 +4049,10 @@
           </button>
           <div id="${id}" class="settings-popup" role="group" aria-label="Yayın ayarları" hidden>
             ${compact ? '' : `
+              <div class="host-links">
+                <a href="#game" data-view="game">Oyun</a>
+                <a href="#setup" data-view="setup">Yeni Oyun <small>Kurulum</small></a>
+              </div>
               <button type="button" data-fullscreen>
                 <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
               </button>
@@ -3966,7 +4082,9 @@
                 <button type="button" id="pause-play" onclick="togglePause()">Sohbet molası</button>
                 <button type="button" id="end-game" onclick="finishGame()">Oyunu Bitir</button>
                 <button type="button" id="restart-round" onclick="restartRound()">Turu Yeniden Başlat</button>
-                <button type="button" onclick="newGame()">Yeni Oyun</button>
+              </div>
+              <div class="version-line"><small>${buildLabel}</small>
+                <button type="button" id="update-build" onclick="updateBuild()">Sürümü güncelle</button>
               </div>`}
           </div>
         </div>`
@@ -4115,7 +4233,7 @@
       const effects = {
         bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
         pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
-        double: ['2X', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
+        double: ['600 puan', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
         steal: ['Rakipten 250', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
         free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
         again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
@@ -4458,7 +4576,7 @@
               <li>Son turdan sonra kalıcı puanlar sıralanır. Eşit puanda derece paylaşılır. Erken bitirirseniz açık turun puanları eklenmez.</li>
               <li>Kolaydan zora seçeneğinde ilk üçte birde kolay, son turda zor ve arada orta sorular önceliklidir. Uygun soru kalmazsa seçili kategorilerden farklı zorlukta soru gelir.</li>
               <li>Sunucu oyunu yönetir. Yarışmacılar sırayla çarkı çevirir.</li>
-              <li>Puan, 2X veya Serbest Harf gelince harf seçmek için 30 saniyeniz var.</li>
+              <li>Puan veya Serbest Harf gelince harf seçmek için 30 saniyeniz var.</li>
               <li>Doğru harfte sıra sizde kalır. Yanlış harf, yanlış cevap veya süre sonu sırayı değiştirir.</li>
               <li>Sesli harf çarkı çevirdikten sonra 200 tur puanına alınır. Serbest Harf gelirse ücret alınmaz.</li>
               <li>Sıra sizdeyken çarkı çevirmeden önce veya çark durduktan sonra cevap verebilirsiniz.</li>
@@ -4478,7 +4596,7 @@
               <li>Toplam, önceki turlardan kazanılan puanları ve bu turun geçici puanını gösterir.</li>
               <li>Sessiz harfte puan: çark değeri x bulunan harf sayısı.</li>
               <li>Örnek: 400 x 3 = 1.200 tur puanı.</li>
-              <li>2X diliminde o seçimdeki doğru sessiz harf başına 300 × 2 puan kazanılır.</li>
+              <li>Turuncu 600 PUAN dilimi her doğru sessiz harf için 600 puan verir.</li>
               <li>Örnek: 300 x 3 x 2 = 1.800 tur puanı.</li>
               <li>Sesli harf 200 tur puanı karşılığında alınır.</li>
               <li>Serbest Harf ücretsiz harf hakkı verir, puan kazandırmaz.</li>
@@ -4508,8 +4626,8 @@
               <li>Sessiz harf doğruysa çark değeri bulunan harf sayısıyla çarpılır.</li>
               <li>İFLAS: Yarışmacı bu turdaki puanını ve sırasını kaybeder.</li>
               <li>PAS: Puan değişmez ve sıra sonraki oyuncuya geçer.</li>
-              <li>2X: Bu seçimde doğru sessiz harf başına 600 puan verir.</li>
-              <li>SERBEST HARF: Oyuncuya ücretsiz harf hakkı verir ve puan kazandırmaz.</li>
+              <li>600 PUAN dilimi her doğru sessiz harf için 600 puan verir.</li>
+              <li>SERBEST HARF ile sesli ya da sessiz harf ücretsiz seçilir. Puan verilmez.</li>
               <li>TEKRAR ÇEVİR: Sıra değişmeden aktif oyuncu tekrar çark çevirir.</li>
               <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Eşitlikte oturma sırasındaki ilk rakip seçilir. Alınabilecek puan yoksa aynı oyuncu tekrar çevirir.</li>
             </ul>
@@ -4656,8 +4774,8 @@
         try {
           lastBackup = localStorage.getItem(backupKey)
           if (!lastBackup) return null
-          const data = JSON.parse(lastBackup)
-          if (!validRound(data) || data.initial) throw Error()
+          const data = savedRound(lastBackup)
+          if (data.initial) throw Error()
           return data
         } catch {
           roundWarning = 'Oyun yedeği okunamadı. Bu cihazda puanları ayrıca not edin.'
@@ -4665,22 +4783,59 @@
         }
       }
 
+      const updateKey = roundStorageKey + '.update'
+      function updateBuild() {
+        if (isSpinning() || scoreOnly || savePendingPlayer !== null) return
+        if (!confirm('Yayımlanan sürüm yeniden yüklensin mi? Kaydedilen oyun korunur. Kaydedilmemiş düzenlemeler ve yazdığın tahmin kaybolur. Yeni sürüm henüz dağıtılmadıysa aynı sürüm açılabilir.')) return
+        try {
+          if (!recovery && currentView === 'game') saveRound()
+          if ((roundWarning && !roundStarted) || localStorage.getItem(backupKey) !== lastBackup ||
+              (roundStarted && !recovery && (!lastBackup || sessionStorage.getItem(roundStorageKey) !== lastBackup))) {
+            alert('Oyun kaydı doğrulanamadı. Güncelleme yapılmadı. Bu sekmeyi açık tutun.')
+            return
+          }
+          const url = new URL(location.href)
+          const stamp = String(Date.now())
+          url.searchParams.set('v', stamp)
+          sessionStorage.setItem(updateKey, stamp)
+          location.replace(url.href)
+        } catch {
+          alert('Tarayıcı kaydı doğrulanamadı. Sayfa yenilenmedi.')
+        }
+      }
+
+      function savedRound(raw) {
+        const data = JSON.parse(raw)
+        if (!validRound(data)) throw Error('Invalid round')
+        // Compatible v1 snapshots keep the original segment index, turn and balance.
+        if (data.lastWheelLabel === '2X') data.lastWheelLabel = '600 PUAN'
+        if (typeof data.eventMessage === 'string') data.eventMessage = data.eventMessage.replace(/^2X •/, '600 PUAN •')
+        return data
+      }
+
       function restoreRound() {
         const backup = readBackup()
         try {
           const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
-          const raw = reload && sessionStorage.getItem(roundStorageKey)
+          const update = sessionStorage.getItem(updateKey)
+          sessionStorage.removeItem(updateKey)
+          const sameTab = reload || (update && update === new URLSearchParams(location.search).get('v'))
+          const raw = sameTab && sessionStorage.getItem(roundStorageKey)
           if (raw) {
-            const data = JSON.parse(raw)
-            if (!validRound(data)) throw Error()
+            const data = savedRound(raw)
             if (!backup || raw === lastBackup) return applySnapshot(data)
           }
           sessionStorage.removeItem(roundStorageKey)
         } catch {
           roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
-          return
+          // Only the validated same-origin backup can replace a broken tab snapshot.
+          if (backup) return applySnapshot(backup)
         }
         recovery = backup
+        if (backup) {
+          settings = {...defaultSettings, ...backup.settings}
+          if (backup.playerNames) contestants = backup.playerNames.map(normalizeSavedName)
+        }
       }
 
       function continueSaved() {
@@ -4775,7 +4930,6 @@
           <div class="end-buttons">
             <button class="primary" onclick="continueSaved()">${recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
             <button onclick="newGame()">Yeni Oyun</button>
-            <button onclick="goToConfig()">Kurulum</button>
           </div>
           <small>Yeni oyun onaylanana kadar bu kayıt korunur.</small>
         </article></section>`
@@ -4809,7 +4963,7 @@
             </ol>
             ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
             <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
-              <button onclick="newGame()">Aynı ayarlarla oyna</button></div>
+              <button onclick="replayGame()">Aynı ayarlarla oyna</button></div>
           </article>${confetti()}
         </section>`
       }
@@ -4864,7 +5018,7 @@
         }
         const gameActionLocked = isGameActionLocked()
         const newPuzzleLocked = isSpinning() || paused
-        const configLocked = isSpinning()
+
         if (!currentPuzzle()) {
           app.innerHTML = `
             <section class="config-screen">
@@ -4901,7 +5055,6 @@
                 <button class="secondary-action" onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
                 <button class="secondary-action" onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
                 ${puzzleSolved ? '' : `<button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
-                <button class="secondary-action" onclick="goToConfig()" ${configLocked ? 'disabled' : ''}>Kurulum</button>
               </div>
             </header>
             <section class="stage-main">
@@ -5003,6 +5156,8 @@
 
       function updatePlan() {
         const { roundCount, count, message } = planValues()
+        const seats = normalizePlayerCount(document.querySelector('#player-count-select').value)
+        document.querySelectorAll('.roster label').forEach((el,i) => { el.hidden = i >= seats })
         const plan = document.querySelector('#plan-summary')
         // Approx. 10s per wheel, 7–10 spins, 11–16s per decision, plus 40–65s for hosting.
         const low = Math.round(roundCount * (7 * 21 + 40) / 60)
@@ -5013,7 +5168,7 @@
       }
 
       function addThemeQuestions() {
-        const rows = readPuzzleEditorRows()
+        const rows = document.querySelector('.puzzle-table-wrapper') ? readPuzzleEditorRows() : managedPuzzles
         const known = new Set(rows.map(p => answerKey(p.answer)))
         const ids = new Set(rows.map(p => p.id))
         const additions = themePuzzles.filter(p => !ids.has(p.id) && !known.has(answerKey(p.answer)))
@@ -5023,6 +5178,17 @@
         if (!additions.length || !confirm(`${additions.length} yeni soru eklenecek. Hazır listedeki düzenlemelerinizle birlikte kaydedilsin mi?`)) return
         if (!saveManagedPuzzles(merged)) return
         renderConfig({reset: puzzleListStorageKey})
+      }
+
+      function toggleAnswers() {
+        if (!answersVisible && !confirm('Tüm sorular ve cevaplar ekranda görünecek. Yayın sahnesini değiştirdiniz mi?')) return
+        answersVisible = !answersVisible
+        if (answersVisible && !document.querySelector('.puzzle-table-wrapper')) renderConfig()
+        const button = document.getElementById('toggle-answers')
+        document.getElementById('answer-editors').hidden = !answersVisible
+        button.textContent = answersVisible ? 'Gizle' : 'Göster'
+        button.setAttribute('aria-expanded',String(answersVisible))
+        button.focus({preventScroll:true})
       }
 
       function renderConfig({ rows, reset, clearManual } = {}) {
@@ -5048,6 +5214,7 @@
             <section class="panel">
               <p class="eyebrow">Yarışma ayarları</p>
               <h1>Oyunu Ayarla</h1>
+              <p class="setup-build">${buildLabel}</p>
               <p class="plan-note">Herkes son tura kadar oynar. Eşit puanlı yarışmacılar aynı sırayı paylaşır.</p>
               ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
               ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
@@ -5063,12 +5230,16 @@
                 </label>
                 ${planFields()}
               </div>
+              <div class="roster">${contestants.map((name,i)=>`
+                <label>${i+1}. yarışmacı<input id="setup-name-${i}" maxlength="24" autocomplete="off" value="${escapeHtml(name)}" /></label>`).join('')}
+              </div>
               ${categoryPicker()}
               ${!managedPuzzles.some(p=>p.contentType === 'theme') ? '<button onclick="addThemeQuestions()">Yeni kategorileri listeme ekle</button>' : ''}
               <div class="plan-actions">
                 <div><strong id="plan-summary" role="status"></strong>
                 <small>Tur başına 7–10 çevirme ve sunucu konuşması varsayılır. Molalar süreyi uzatabilir.</small></div>
-                <button class="primary" onclick="applyConfig()">Oyunu Aç</button>
+                ${recovery || roundStarted ? `<button onclick="${recovery ? 'continueSaved()' : 'showGameView()'}">${(recovery?.gameEnded || gameEnded) ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>` : ''}
+                <button class="primary" onclick="applyConfig()">Başlat</button>
               </div>
             </section>
             <section class="panel">
@@ -5077,7 +5248,13 @@
               ${renderScoringRulesInfo()}
               ${renderWheelSegmentsInfo()}
             </section>
-            ${renderManagedPuzzleEditor(rows)}
+            <section class="panel answer-curtain">
+              <h2>Sorular ve cevaplar</h2>
+              <p>Yayında yanlışlıkla açılmasını önler. Hazır cevaplar sitenin kaynak kodunda görülebilir.</p>
+              <button id="toggle-answers" aria-expanded="${answersVisible}" aria-controls="answer-editors" onclick="toggleAnswers()">${answersVisible ? 'Gizle' : 'Göster'}</button>
+            </section>
+            <div id="answer-editors" ${answersVisible ? '' : 'hidden'}>
+            ${answersVisible || table ? renderManagedPuzzleEditor(rows) : ''}
             <section class="panel">
               <p class="eyebrow">Kendi Sorularını Yükle</p>
               <h2>Soru Yaz</h2>
@@ -5148,6 +5325,7 @@
                 <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Özel Soruları Dışa Aktar</button>
               </div>
             </section>
+            </div>
             <section class="panel">
               <h2>Yayın ekranı</h2>
               <p>F5 aynı sekmede oyunu sürdürür. Aynı tarayıcı profilinde yeniden açınca kayıtlı oyuna dönebilirsiniz. Gizli pencerede veya site verileri silinirse kayıt kalmayabilir.</p>
@@ -5221,34 +5399,46 @@
 
       function confirmNewGame(fromSetup) {
         const note = fromSetup
-          ? 'Seçili kurulum ayarları uygulanacak. Tura dönmek için iptal edip üstteki Oyun bağlantısını kullanın.'
+          ? 'Yeni isimler ve seçili ayarlar uygulanacak. İptal ederseniz mevcut oyun korunur.'
           : 'Mevcut oyun ayarları korunacak.'
-        return confirm(`Yeni oyun başlatılsın mı? Mevcut tur, tüm puanlar ve oyun geçmişi silinecek. Kayıtlı sorular ve oyuncu adları korunacak. ${note}`)
+        return confirm(`Yeni oyun başlatılsın mı? Mevcut tur, tüm puanlar ve oyun geçmişi silinecek. Kayıtlı soru listeleri korunacak. ${note}`)
       }
 
       function newGame() {
         if (currentView !== 'game' || isSpinning()) return
-        if (recovery) {
-          if (!uniqueSelectablePuzzles(recovery.settings.categories).length) return goToConfig()
-          if (!confirmNewGame(false)) return
-          settings = { ...defaultSettings, ...recovery.settings }
-          if (recovery.playerNames) contestants = recovery.playerNames.map(normalizeSavedName)
-          beginGame(recovery.puzzle.answer)
-          return
-        }
+        showSetupView()
+      }
+
+      function replayGame() {
+        if (currentView !== 'game' || !gameEnded || isSpinning()) return
         if (!currentPuzzlePool().length) return goToConfig()
-        if (!confirmNewGame(false)) return
-        beginGame()
+        if (confirmNewGame(false)) beginGame()
       }
 
       function applyConfig() {
         if (currentView !== 'setup' || isSpinning()) return
         const plan = planValues()
         if (plan.message) { updatePlan(); document.querySelector('#plan-summary').scrollIntoView({block:'nearest'}); return }
-        if ((roundStarted || recovery) && !confirmNewGame(true)) return
-        const oldAnswer = roundStarted ? currentPuzzle()?.answer : ''
         const rawPlayerCount = document.querySelector('#player-count-select').value
         const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
+        const names = contestants.slice()
+        const seen = new Set()
+        for (let i=0; i<normalizedPlayerCount; i++) {
+          const field = document.querySelector('#setup-name-'+i)
+          const name = field.value.trim()
+          const key = name.normalize('NFC').toLocaleUpperCase('tr-TR')
+          if (!name || name.length > 24 || seen.has(key)) {
+            field.focus()
+            alert('Her yarışmacı için 1–24 karakterlik farklı bir ad girin.')
+            return
+          }
+          seen.add(key)
+          names[i] = name
+        }
+        if ((roundStarted || recovery) && !confirmNewGame(true)) return
+        if (names.some((name,i)=>name!==contestants[i]) && !writeSaved(contestantStorageKey,names)) return
+        const oldAnswer = recovery?.puzzle.answer || (roundStarted ? currentPuzzle()?.answer : '')
+        contestants = names
         setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
         settings = {
           topic: 'mixed', categories: plan.categories, roundCount: plan.roundCount,
@@ -5280,6 +5470,10 @@
         showGameView()
       }
 
+      function drawSector() {
+        return Math.floor(Math.random() * wheelSegments.length)
+      }
+
       function spin() {
         if (gameEnded || recovery || paused) return
         if (isSpinning()) {
@@ -5295,7 +5489,7 @@
           return
         }
         closeSettings()
-        const index = Math.floor(Math.random() * wheelSegments.length)
+        const index = drawSector()
         const segment = wheelSegments[index]
         const spinId = activeSpinId + 1
         const finalRotationDegrees = calculateFinalRotationDegrees(rotation, index, wheelSegments.length)
@@ -5426,7 +5620,7 @@
             id: `double-${displayedSpinResult.spinId}`,
             type: 'double',
             playerName,
-            message: `${playerName} 2X kazandı. Bu seçimde doğru sessiz harf başına 600 puan.`,
+            message: `${playerName} doğru sessiz harf başına 600 puan kazanabilir.`,
           })
         }
         if (segment.kind === 'free') {
@@ -5434,7 +5628,7 @@
             id: `free-${displayedSpinResult.spinId}`,
             type: 'free_letter',
             playerName,
-            message: `${playerName} SERBEST HARF hakkı kazandı. Bir harfi ücretsiz seçebilir.`,
+            message: `${playerName} bir harfi ücretsiz seçebilir. Sesli harf de serbest.`,
           })
         }
         if (segment.kind === 'again') {
@@ -5841,8 +6035,13 @@
 
       function handleNavClick(event) {
         event.preventDefault()
+        closeSettings()
         const view = event.currentTarget.dataset.view
         if (view === 'setup') {
+          if (currentView === 'setup') {
+            window.scrollTo(0,0)
+            return
+          }
           showSetupView()
           return
         }
@@ -5856,7 +6055,11 @@
           return
         }
         if (isSpinning() && document.querySelector('.spin-overlay')) return
-        if (setup !== (currentView === 'setup')) closeSettings()
+        if (setup !== (currentView === 'setup')) {
+          closeSettings()
+          answersVisible = false
+          window.scrollTo(0,0)
+        }
         if (setup && currentView === 'game') {
           stopAllSounds()
           clearTimer()
@@ -5874,6 +6077,22 @@
         renderGame()
       }
 
+      function keyboardLetter(event) {
+        if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            currentView !== 'game' || !awaitingLetter || isGameActionLocked() ||
+            editingPlayer !== null || savePendingPlayer !== null ||
+            document.querySelector('dialog[open], [aria-modal="true"], [data-settings][aria-expanded="true"]')) return
+        const target = event.target
+        if (target.isContentEditable || target.closest?.('textarea,input,select,[role="textbox"],.host-settings')) return
+        if (!/^[a-zA-ZÇĞİÖŞÜçğıöşü]$/.test(event.key)) return
+        const letter = normalizeTurkish(event.key)
+        const key = [...document.querySelectorAll('.keyboard button')].find(b => b.textContent === letter)
+        if (!key || key.disabled) return
+        event.preventDefault()
+        key.click()
+      }
+
       if (scoreOnly) {
         renderScoreWindow()
         window.addEventListener('storage', event => {
@@ -5886,6 +6105,7 @@
         document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
         document.addEventListener('pointerdown', dismissOutside)
         document.addEventListener('focusin', dismissOutside)
+        document.addEventListener('keydown', keyboardLetter)
         document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
         document.addEventListener('fullscreenchange', syncFullscreen)
         // Desktop browsers may reserve Escape. Handle it when delivered to the page.
