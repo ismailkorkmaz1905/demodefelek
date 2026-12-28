@@ -2382,8 +2382,8 @@
       </section>
       <section>
         <h3>Çarkta ne var?</h3>
-        <p><b>İflas</b> sadece bu turdaki puanını siler. <b>Pas</b> puanını korur. İkisinde de sıra geçer.</p>
-        <p><b>Rakipten 250</b> gelirse bu turda en çok puanı olan rakibinden en fazla 250 puan alırsın. Puanlar eşitse listede önce gelen rakipten alırsın. Puan yoksa tekrar çevir.</p>
+        <p>24 eşit dilimde <b>2 İflas</b> ve <b>1 Pas</b> var. İflas tur puanını siler, Pas korur. İkisinde de sıra geçer.</p>
+        <p><b>Rakipten 300</b> ile tur lideri rakipten en fazla 300 alırsın. Eşitlikte iki rakipten 150’şer, üçünden 100’er alırsın. Herkes en fazla tur puanı kadar verir. Puan yoksa tekrar çevir.</p>
         <p><b>Serbest Harf</b> ile istediğin harfi ücretsiz seçersin. Puan kazanmazsın.</p>
         <p><b>Tekrar Çevir</b> gelirse çarkı yine sen çevirirsin.</p>
       </section>
@@ -3094,7 +3094,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 3'
+      const buildLabel = 'Test · 29.12.2026 · 4'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3169,7 +3169,7 @@
       const POINTER_ANGLE_DEG = -90
       const SEGMENT_START_OFFSET_DEG = -90
       const EXTRA_FULL_TURNS = 5
-      const STEAL_LIMIT = 250
+      const STEAL_LIMIT = 300
       const MIN_SPIN_DURATION_MS = 5000
       const MAX_SPIN_DURATION_MS = 10000
       const wheelSegments = [
@@ -3193,7 +3193,7 @@
         { label: '750', kind: 'points', value: 750, color: '#22C55E' },
         { label: '100', kind: 'points', value: 100, color: '#F4C430' },
         { label: '250', kind: 'points', value: 250, color: '#22B8CF' },
-        { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
+        { label: '750', kind: 'points', value: 750, color: '#22C55E' },
         { label: '1000', kind: 'points', value: 1000, color: '#F59E0B' },
         { label: '400', kind: 'points', value: 400, color: '#1593B1' },
         { label: '500', kind: 'points', value: 500, color: '#F97316' },
@@ -4154,9 +4154,10 @@
           case 'free': return 'Sesli harf de ücretsiz. Harf puanı yok.'
           case 'again': return `${contestants[activePlayer]} bir kez daha çevirecek.`
           case 'steal': {
-            const { target, amount } = transferPlan()
-            return amount ? `${contestants[target.index]} → ${contestants[activePlayer]} • ${amount} tur puanı`
-              : 'Alınacak puan yok. Tekrar çevirin.'
+            const { targets, each, amount } = transferPlan(segment.value)
+            if (!amount) return 'Alınacak puan yok. Tekrar çevirin.'
+            const from = targets.length === 1 ? contestants[targets[0].index] : `${targets.length} eşit rakip × ${each}`
+            return `${from} → ${contestants[activePlayer]} • ${amount} tur puanı`
           }
           default: return ''
         }
@@ -4386,7 +4387,7 @@
       function splitWheelLabel(label) {
         if (label === 'SERBEST HARF') return ['SERBEST', 'HARF']
         if (label === 'TEKRAR ÇEVİR') return ['TEKRAR', 'ÇEVİR']
-        if (label === 'RAKİPTEN 250') return ['RAKİPTEN', '250']
+        if (label.startsWith('RAKİPTEN ')) return label.split(' ')
         return [label]
       }
 
@@ -4753,7 +4754,7 @@
         bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
         pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
         double: ['600 puan', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
-        steal: ['Rakipten 250', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
+        steal: [`Rakipten ${STEAL_LIMIT}`, 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
         free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
         again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
         ratchet: ['Çark tıkı', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
@@ -5087,7 +5088,8 @@
       }
 
       const reminders = [
-        'Çark 600’de durduysa cevapta iki S bulmak 1.200 puan kazandırır.',
+        'Çarkta iki 750 var. 750 gelirse iki S bulmak 1.500 puan kazandırır.',
+        'Rakipten 300’de iki eşit liderden en fazla 150’şer, üçünden 100’er puan gelir.',
         'Sesli harf için 200 tur puanı ödersin. Yanlışsa geri alamazsın.',
         'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
@@ -5277,7 +5279,7 @@
           history: puzzleHistory.map((item) => item.answer),
           events: roundLogEvents.slice(-100),
           rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
-          segmentIndex: spin?.segmentIndex ?? null,
+          wheelVersion: 2, segmentIndex: spin?.segmentIndex ?? null,
           pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
         })
         let tabSaved = false
@@ -5403,6 +5405,11 @@
       function savedRound(raw) {
         const data = JSON.parse(raw)
         if (!validRound(data)) throw Error('Invalid round')
+        // Preserve old PAS draws, including spins still pending at reload.
+        if (data.wheelVersion === undefined && data.segmentIndex === 20) {
+          data.segmentIndex = wheelSegments.findIndex(segment => segment.kind === 'pass')
+          data.rotation = normalizeDegrees(calculateFinalRotationDegrees(0, data.segmentIndex, wheelSegments.length))
+        }
         // Games saved before round counts were configurable used eight rounds.
         data.settings.roundCount ??= 8
         // Compatible v1 snapshots keep the original segment index, turn and balance.
@@ -5498,7 +5505,11 @@
         activeSpinId = data.activeSpinId
         lastWheelLabel = data.lastWheelLabel
         if (data.segmentIndex !== null) {
-          const segment = wheelSegments[data.segmentIndex]
+          let segment = wheelSegments[data.segmentIndex]
+          // An already drawn transfer must settle under the original limit and tie rule.
+          if (data.pending && data.wheelVersion === undefined && segment.kind === 'steal') {
+            segment = { ...segment, label: 'RAKİPTEN 250', value: 250 }
+          }
           const spin = {
             spinId: activeSpinId, segment, segmentIndex: data.segmentIndex, segmentLabel: segment.label,
             segmentValue: segment.value, playerName: contestants[activePlayer], needsRespin: data.needsRespin,
@@ -6715,19 +6726,20 @@
         return [...answer].filter(char => letterKey(char, foreign) === target).length
       }
 
-      function transferPlan() {
-        const target = scores
-          .slice(0, activePlayerCount())
+      function transferPlan(limit) {
+        const rivals = scores.slice(0, activePlayerCount())
           .map((score, index) => ({ score, index }))
-          .filter((player) => player.index !== activePlayer)
-          .sort((a, b) => b.score.round - a.score.round || a.index - b.index)
-          .at(0)
-        return { target, amount: Math.min(STEAL_LIMIT, target?.score.round || 0) }
+          .filter(player => player.index !== activePlayer && player.score.round > 0)
+        const highest = Math.max(0, ...rivals.map(player => player.score.round))
+        const targets = rivals.filter(player => player.score.round === highest)
+        if (limit === 250 && targets.length > 1) targets.length = 1
+        const each = targets.length ? Math.min(highest, limit / targets.length) : 0
+        return { targets, each, amount: each * targets.length }
       }
 
       function stealFromLeader() {
         const playerCount = activePlayerCount()
-        const { target, amount } = transferPlan()
+        const { targets, each, amount } = transferPlan(currentSegment.value)
         lastWheelLabel = amount ? `Rakipten ${amount} puan` : 'Puan alınamadı'
         if (!amount) {
           awaitingLetter = false
@@ -6742,10 +6754,8 @@
           })
           return
         }
-        const targetName = contestants[target.index]
-        const activeRoundBefore = scores[activePlayer].round
-        const targetRoundBefore = target.score.round
-        target.score.round -= amount
+        const targetName = targets.map(player => contestants[player.index]).join(', ')
+        for (const target of targets) target.score.round -= each
         scores[activePlayer].round += amount
         addRoundLogEvent({
           id: `steal-${displayedSpinResult?.spinId || Date.now()}`,
@@ -6755,7 +6765,7 @@
           pointsChange: amount,
           roundScore: scores[activePlayer].round,
           totalScore: displayedTotalScore(scores[activePlayer]),
-          message: `${contestants[activePlayer]}, ${targetName}'den ${formatPoints(amount)} tur puanı aldı. ${contestants[activePlayer]} tur puanı: ${formatPoints(activeRoundBefore)} -> ${formatPoints(scores[activePlayer].round)}. ${targetName} tur puanı: ${formatPoints(targetRoundBefore)} -> ${formatPoints(target.score.round)}.`,
+          message: `${targetName} → ${contestants[activePlayer]} • ${targets.length} × ${each} = ${amount} tur puanı`,
         })
       }
 
