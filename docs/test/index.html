@@ -6024,7 +6024,7 @@
         }
         if ((roundStarted || recovery || lastBackup) && !confirmNewGame(true)) return
         if (names.some((name,i)=>name!==contestants[i]) && !writeSaved(contestantStorageKey,names)) return
-        const oldAnswer = recovery?.puzzle.answer || (roundStarted ? currentPuzzle()?.answer : '')
+        const oldAnswer = recovery?.puzzle.answer || currentPuzzle()?.answer || ''
         contestants = names
         setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
         settings = {
