@@ -37,10 +37,11 @@ def check(pw, profile, url):
 
     errors = []
     page = open_game()
+    click("Ayarlar")
     page.locator('nav [data-view=setup]').click()
     page.get_by_text("Yalnız futbol", exact=True).click()
     page.locator("#round-count").select_option("5")
-    page.get_by_text("Oyunu Aç",exact=True).click()
+    page.get_by_text("Başlat",exact=True).click()
     click("Ayarlar")
     click("Kompakt görünüm")
     click("Ayarlar")

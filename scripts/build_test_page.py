@@ -10,7 +10,7 @@ def build():
     replacements = {
         '<link rel="stylesheet" href="./styles.css?v=20261228">': '<style>\n' + css + '    </style>',
         '<title>Demodefelek</title>': '<title>Demodefelek · Test</title>\n    <meta name="robots" content="noindex" />',
-        'data-view="game">Demodefelek</a>': 'data-view="game">Demodefelek · Test</a>',
+        "const buildLabel = 'Demodefelek · ": "const buildLabel = 'Test · ",
         "'carkifelek-contestant-names-v2'": "'demodefelek.test.contestantNames.v2'",
         **{f"'demodefelek.{key}.v1'": f"'demodefelek.test.{key}.v1'"
            for key in ("customPuzzles", "customPuzzleSettings", "puzzleList", "sound", "round")},

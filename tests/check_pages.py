@@ -96,6 +96,13 @@ class Published(Broadcast):
 
 if __name__ == "__main__":
     cases = [
+        'test_protected_editors_and_clean_air',
+        'test_host_names_last_confirm_only',
+        'test_physical_keyboard_and_hint_boundaries',
+        'test_update_nonce_cancel_and_resume',
+        'test_legacy_double_resume_and_menu_upgrade',
+        'test_distribution_and_no_coupling',
+        'test_air_dimensions_at_all_breakpoints',
         'test_four_player_show_and_shared_final',
         'test_live_scores_popup_and_manual_end',
         'test_compact_capture_and_popup_preference',
