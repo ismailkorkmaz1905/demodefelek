@@ -1607,9 +1607,18 @@ class Broadcast(unittest.TestCase):
         self.spin(8)
         self.page.dispatch_event("body","keydown",{"key":"ı"})
         self.assertTrue(self.page.evaluate("awaitingLetter && !scores[0].round"))
+        # Simulate the first keystroke in the click task. A delayed focus
+        # would drop an immediate Escape and leave the shortcut lock active.
+        self.assertTrue(self.page.evaluate("""() => {
+            document.querySelector('.player-name').click()
+            const active=document.activeElement
+            active.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+            return active.id==='player-name-input-0' && editingPlayer===null
+        }"""))
         self.loc(".player-name").first.click()
         self.page.keyboard.press('k')
         self.page.keyboard.press("Escape")
+        expect(self.loc('#player-name-input-0')).to_have_count(0)
         self.loc(".board").click()
         self.assertTrue(self.page.evaluate("awaitingLetter && !scores[0].round"))
         self.page.keyboard.press('k')
