@@ -5,8 +5,9 @@
         --background-2: #0b6f92;
         --stage-top: #0c4e78;
         --stage-bottom: #118a95;
-        --panel: #d8e3e8;
-        --panel-raised: #c9d7dd;
+        --panel: #cbd7d7;
+        --panel-raised: #bdcecf;
+        --paper: #f1ebda;
         --panel-border-color: #8fb8c6;
         --cyan: #22b8cf;
         --cyan-dark: #167c9a;
@@ -47,7 +48,7 @@
 
       body {
         background:
-          radial-gradient(circle at 18% 7%, rgb(244 247 251 / 16%), transparent 28rem),
+          radial-gradient(circle at 18% 7%, rgb(246 238 218 / 16%), transparent 28rem),
           radial-gradient(circle at 86% 10%, rgb(34 184 207 / 18%), transparent 26rem),
           radial-gradient(circle at 50% 110%, rgb(244 196 48 / 10%), transparent 30rem),
           linear-gradient(155deg, var(--stage-top) 0%, var(--background) 46%, var(--stage-bottom) 100%);
@@ -62,7 +63,7 @@
       nav {
         align-items: center;
         background: linear-gradient(90deg, var(--stage-top), var(--background), var(--background-2));
-        border-bottom: 1px solid rgb(244 247 251 / 24%);
+        border-bottom: 1px solid rgb(246 238 218 / 24%);
         box-shadow: 0 10px 28px rgb(31 79 90 / 18%);
         display: flex;
         justify-content: space-between;
@@ -123,7 +124,7 @@
 
       .panel {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 38%), rgb(244 247 251 / 14%)),
+          linear-gradient(180deg, rgb(246 238 218 / 38%), rgb(246 238 218 / 14%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: var(--radius);
@@ -150,6 +151,8 @@
         min-width: 0;
       }
 
+      /* Avoid empty scroll space when the fullscreen glyph changes nav height. */
+      main:has(.host-shell), .host-shell { min-height: 0; }
       .room-head {
         align-items: center;
         display: flex;
@@ -202,31 +205,53 @@
       .primary-spin-button {
         box-shadow:
           var(--cyan-glow),
-          0 0 0 1px rgb(244 247 251 / 30%);
+          0 0 0 1px rgb(246 238 218 / 30%);
         font-size: 19px;
         font-weight: 800;
         min-height: 52px;
         padding: 0 26px;
       }
 
-      .primary-spin-button:not(:disabled) {
-        animation: spinButtonPulse 1.8s ease-in-out infinite;
+      .primary-spin-button[data-next-action] {
+        background: linear-gradient(#ffdf83, #efbc38);
+        color: #072f48;
+        border-color: #ae7612;
+        box-shadow: 0 3px 0 #9d721f;
       }
+      .primary-spin-button:disabled {
+        background: #588291;
+        box-shadow: none;
+      }
+      .keyboard[data-next-action] {
+        outline: 3px solid #d9a329;
+        outline-offset: 3px;
+        border-radius: 8px;
+      }
+      .keyboard[data-next-action] button:enabled {
+        background: #064c68;
+        border-color: #013e58;
+        color: #fff4d8;
+      }
+      .keyboard[data-next-action] button:enabled:is(:hover,:focus-visible) {
+        background: #ffdb78;
+        color: #062d42;
+      }
+      .puzzle-panel:has(.keyboard[data-next-action]) .letter-prompt {
+        color: #063b53;
+        font-weight: 950;
+      }
+      .host-shell:has(.keyboard[data-next-action]) .timer-box {
+        background: #ffecb8;
+        border-color: #bd891b;
+      }
+      .solve-row:focus-within { outline: 2px solid #0a7494; outline-offset: 2px; border-radius: 10px; }
 
       .secondary-action {
-        background: rgb(244 247 251 / 44%);
+        background: rgb(246 238 218 / 44%);
         box-shadow: none;
         font-size: 14px;
         min-height: 42px;
         padding: 8px 12px;
-      }
-
-      @keyframes spinButtonPulse {
-        50% {
-          box-shadow:
-            0 0 0 3px rgb(34 184 207 / 18%),
-            0 0 24px rgb(244 196 48 / 24%);
-        }
       }
 
       .wheel {
@@ -247,7 +272,7 @@
         overflow: visible;
         place-items: center;
         position: relative;
-        width: clamp(280px, 18vw, 320px);
+        width: min(100%, clamp(280px, 18vw, 320px));
       }
 
       .wheel::after {
@@ -274,7 +299,7 @@
       }
 
       .wheel.is-spinning .wheel-face {
-        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.12, .72, .18, 1) forwards;
+        animation: wheelSpin var(--spin-duration-ms, 5000ms) cubic-bezier(.333333, 1, .666667, 1) both;
       }
 
       .wheel b {
@@ -317,7 +342,7 @@
       }
 
       .wheel-segment {
-        stroke: rgb(244 247 251 / 26%);
+        stroke: rgb(246 238 218 / 26%);
         stroke-linejoin: round;
         stroke-width: .35px;
       }
@@ -345,7 +370,7 @@
 
       .wheel-label.label-on-light {
         fill: var(--text);
-        stroke: rgb(244 247 251 / 54%);
+        stroke: rgb(246 238 218 / 54%);
       }
 
       .wheel-label.label-on-dark {
@@ -372,7 +397,7 @@
       .turn-box,
       .timer-box {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: var(--radius);
         display: flex;
@@ -466,12 +491,6 @@
         from {
           transform: rotate(var(--wheel-start, 0deg));
         }
-        78% {
-          transform: rotate(calc(var(--wheel-end, 0deg) - 14deg));
-        }
-        88% {
-          transform: rotate(calc(var(--wheel-end, 0deg) + 6deg));
-        }
         to {
           transform: rotate(var(--wheel-end, 0deg));
         }
@@ -491,7 +510,7 @@
 
       .player {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 42%), rgb(244 247 251 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 42%), rgb(246 238 218 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--accent);
         border-radius: var(--radius);
@@ -658,14 +677,16 @@
       }
 
       .board {
+        --tile-size: min(var(--answer-size), 3.2vw);
+        grid-template-columns: minmax(0, 1fr);
         align-content: center;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 62%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 62%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border: var(--panel-border);
         border-radius: var(--radius);
         display: grid;
-        gap: 14px;
+        gap: 8px;
         margin: var(--space-3) 0;
         min-height: 240px;
         padding: var(--space-4);
@@ -677,22 +698,24 @@
       .word-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 20px;
+        gap: 8px 18px;
         justify-content: center;
       }
 
       .word {
         display: inline-flex;
-        flex-wrap: nowrap;
-        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+        gap: 6px;
         margin: 2px 0;
       }
 
       .tile {
         align-items: center;
         background:
-          linear-gradient(180deg, #ffffff, #eaf7fa);
-        border: 2px solid rgb(244 247 251 / 88%);
+          linear-gradient(180deg, #f3efdf, #e9e3d4);
+        border: 2px solid rgb(246 238 218 / 88%);
         box-shadow:
           inset 0 -8px 14px rgb(0 0 0 / 13%),
           0 8px 14px rgb(0 0 0 / 18%);
@@ -719,7 +742,7 @@
 
       .tile.revealed {
         animation: revealPop 360ms ease-out;
-        background: #eaf7fa;
+        background: var(--paper);
         border-color: #c9f7ff;
         box-shadow:
           0 5px 12px rgb(15 110 142 / 22%),
@@ -800,7 +823,7 @@
       .solve-row {
         display: grid;
         gap: var(--space-3);
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         margin: var(--space-3) 0 var(--space-4);
       }
 
@@ -818,13 +841,38 @@
         display: grid;
         gap: 18px;
         margin: 6vh auto 0;
-        max-width: 760px;
+        max-width: 1160px;
+        grid-template-columns: minmax(0, 1fr);
+        overflow-wrap: anywhere;
+      }
+
+      .config-screen .panel,
+      .config-grid label,
+      .solve-row input,
+      .config-screen input,
+      .config-screen select,
+      .player-name,
+      .name-editor,
+      .name-editor input {
+        min-width: 0;
+      }
+
+      .config-screen input[type="file"] {
+        max-width: 100%;
+      }
+
+      .player-name,
+      .event,
+      .turn-box,
+      .puzzle-panel {
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       .config-grid {
         display: grid;
         gap: 14px;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       label {
@@ -835,7 +883,7 @@
       }
 
       input {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -846,7 +894,7 @@
       }
 
       select {
-        background: var(--text-light);
+        background: var(--paper);
         border: var(--panel-border);
         border-radius: var(--radius);
         color: var(--text);
@@ -857,7 +905,7 @@
       }
 
       .puzzle-table-wrapper {
-        background: rgb(244 247 251 / 38%);
+        background: rgb(246 238 218 / 38%);
         border: var(--panel-border);
         border-radius: var(--radius);
         max-height: 420px;
@@ -914,6 +962,7 @@
         max-height: 80px;
         min-height: 32px;
         resize: vertical;
+        field-sizing: content;
       }
 
       .puzzle-table .puzzle-order-input {
@@ -971,7 +1020,7 @@
       }
 
       .setup-details {
-        background: rgb(244 247 251 / 42%);
+        background: rgb(246 238 218 / 42%);
         border: var(--panel-border);
         border-radius: var(--radius);
         margin: 0 0 10px;
@@ -1004,7 +1053,7 @@
 
       .setup-summary-grid span,
       .category-summary-list span {
-        background: rgb(255 255 255 / 62%);
+        background: rgb(241 235 218 / 65%);
         border: var(--panel-border);
         border-radius: 10px;
         color: var(--muted);
@@ -1103,7 +1152,7 @@
 
       .info-chip {
         align-items: center;
-        background: rgb(244 247 251 / 54%);
+        background: rgb(246 238 218 / 54%);
         border: var(--panel-border);
         border-radius: 8px;
         display: flex;
@@ -1138,7 +1187,7 @@
 
       .status-chip {
         align-items: center;
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-radius: 999px;
         display: inline-flex;
@@ -1189,7 +1238,7 @@
       .wheel-panel {
         align-self: start;
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 32%), rgb(34 184 207 / 8%)),
+          linear-gradient(180deg, rgb(246 238 218 / 32%), rgb(34 184 207 / 8%)),
           var(--panel);
         border: var(--panel-border);
         border-radius: 18px;
@@ -1223,16 +1272,127 @@
       }
 
       .wheel-status-note {
-        color: var(--muted);
-        font-size: 13px;
-        font-weight: 800;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 5px;
+        background: rgb(241 235 218 / 60%);
+        border-radius: 10px;
+        color: var(--text);
+        padding: 8px;
+        font-size: 16px;
+        font-weight: 700;
         margin: 0;
         text-align: center;
       }
 
+      .wheel-status-note strong {
+        font-family: var(--font-heading);
+        font-size: 23px;
+        color: var(--stage-top);
+      }
+
+      .spin-overlay[open] {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(ellipse at center, rgb(30 184 190 / 44%), transparent 67%),
+          linear-gradient(160deg, rgb(4 46 76 / 97%), rgb(4 25 45 / 98%));
+        overflow: hidden;
+        overscroll-behavior: contain;
+        opacity: 1;
+        animation: overlayIn 240ms ease-out;
+        transition: opacity var(--fade-ms) ease-in-out;
+      }
+
+      .spin-overlay::backdrop { background: transparent; }
+      .spin-overlay.is-closing { opacity: 0; }
+      .wheel-panel .wheel-placeholder { visibility: hidden; }
+      .wheel-panel .spin-overlay .wheel {
+        width: 91vmin;
+        width: 91dvmin;
+        margin: 0;
+        border: 1.15vmin solid #288faa;
+        box-shadow:
+          0 0 0 .32vmin #ffe197,
+          0 0 0 1.1vmin #10547a,
+          0 0 0 1.3vmin #33a3b2,
+          0 0 9vmin rgb(34 184 207 / 54%),
+          0 3vmin 8vmin rgb(0 0 0 / 55%);
+        animation: wheelEnter 320ms ease-out;
+      }
+
+      .spin-overlay .wheel-face { inset: 1.1%; }
+      .spin-overlay .wheel::before {
+        width: 7vmin;
+        height: 8.2vmin;
+        left: 50%;
+        transform: translateX(-50%);
+        top: -4.6vmin;
+        border: 0;
+        background: linear-gradient(130deg, #fff5c2, #ffca35 48%, #ea901b 52%, #ffc755);
+      }
+
+      .spin-overlay .wheel b {
+        width: 32vmin;
+        height: 32vmin;
+        max-width: none;
+        border: .5vmin solid #5ccbd5;
+        font: 800 4.2vmin/1 var(--font-heading);
+        padding: 2vmin;
+        color: #f3ebda;
+      }
+
+      .spin-overlay.has-result b {
+        background: radial-gradient(circle at 50% 30%, #245979, #052d50);
+        border-color: #ffda70;
+        color: #ffde79;
+        box-shadow: 0 0 4vmin rgb(255 202 53 / 54%);
+        font-size: 5.6vmin;
+        animation: resultIn 230ms ease-out;
+      }
+
+      .wheel-panel > .wheel b.long-result { font-size: 15px; }
+      .spin-overlay.has-result b.long-result { font-size: 4.5vmin; }
+      .spin-rule:empty { display: none; }
+      .spin-rule {
+        position: absolute;
+        z-index: 6;
+        top: calc(50% + 18vmin);
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 90vw;
+        padding: .45em .9em;
+        border: 2px solid #ffda70;
+        border-radius: .6em;
+        background: #082e4c;
+        color: #fff2d6;
+        font: 800 clamp(16px, 3.2vmin, 42px)/1.2 var(--font-heading);
+        text-align: center;
+        text-wrap: balance;
+        box-shadow: 0 .3em .9em #041a2c66;
+        pointer-events: none;
+      }
+
+      .selected-segment { stroke: #ffe9a5; stroke-width: .85px; }
+      @keyframes overlayIn { from { opacity: 0; } }
+      @keyframes wheelEnter { from { transform: scale(.88); } }
+      @keyframes resultIn { from { transform: scale(.9); } }
+
       .event {
         background:
-          linear-gradient(180deg, rgb(244 247 251 / 64%), rgb(34 184 207 / 10%)),
+          linear-gradient(180deg, rgb(246 238 218 / 64%), rgb(34 184 207 / 10%)),
           var(--panel-raised);
         border-left: 5px solid var(--cyan);
         color: var(--text);
@@ -1268,7 +1428,7 @@
       .round-flow-list {
         display: grid;
         gap: 7px;
-        max-height: 260px;
+        max-height: 188px;
         overflow-y: auto;
         padding-right: 4px;
       }
@@ -1283,7 +1443,7 @@
       }
 
       .round-flow-item {
-        background: rgb(244 247 251 / 58%);
+        background: rgb(246 238 218 / 58%);
         border: var(--panel-border);
         border-left: 4px solid var(--cyan);
         border-radius: 10px;
@@ -1374,11 +1534,44 @@
         }
       }
 
-      @media (min-width: 1200px) {
-          .tile {
-            height: var(--tile-size, 64px);
-            width: var(--tile-size, 64px);
-          }
+      @media (min-width: 901px) and (max-height: 900px),
+             (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) {
+        :root {
+          --gap: 8px;
+          --panel-padding: 10px;
+        }
+
+        nav { padding-block: 4px; }
+        main { padding-block: 6px; }
+        .room-head { padding-block: 4px; }
+        .room-head h1 { font-size: 32px; }
+        .room-head .eyebrow, .puzzle-panel .eyebrow { margin-block: 5px; }
+        .board { min-height: 140px; padding: 8px; --tile-size: min(var(--answer-size), 2.2vw); }
+        .word { gap: 4px; }
+        .keyboard { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+        .keyboard button { min-height: 30px; padding-block: 2px; }
+        .category-strip { padding-block: 4px; margin-bottom: 4px; }
+        .control-panel { gap: 5px; }
+        .round-flow-list { max-height: clamp(60px, calc(100vh - 690px), 128px); }
+        .control-panel h2, .puzzle-panel h2 { margin-bottom: 2px; }
+        .control-stats { gap: 4px; }
+        .info-chip { min-height: 32px; padding-block: 4px; }
+        .long-answer {
+          --tile-size: 20px;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 3px 9px;
+        }
+        .long-answer .word-row { display: contents; }
+        .long-answer .word { gap: 2px; }
+        .solve-row { margin-block: 8px; }
+        .player { min-height: 75px; padding-block: 6px; }
+        .player.active-player { padding-top: 6px; }
+        .player-meta { gap: 4px; }
+        .score-dock { padding-block: 6px; }
+        .wheel-panel { gap: 6px; }
+        .wheel-panel .wheel { width: min(100%, 30vh); }
       }
 
       @media (max-width: 1000px) {
@@ -1388,8 +1581,16 @@
       }
 
       @media (max-width: 900px) {
+        .board {
+          --tile-size: clamp(19px, 6vw, 38px);
+          padding: 8px;
+        }
+
+        .word { gap: 4px; }
+        .room-head > div, .header-status, .turn-box { max-width: 100%; }
+        .stage-main { grid-template-columns: minmax(0, 1fr); }
+
         .hero,
-        .stage-main,
         .stage-layout,
         .stage .contestants {
           grid-template-columns: 1fr;
@@ -1418,6 +1619,39 @@
       }
 
       @media (max-width: 640px) {
+        .config-grid { grid-template-columns: minmax(0, 1fr); }
+        .config-screen { margin-top: 0; }
+        .config-screen button { white-space: normal; }
+        .room-head h1, .config-screen h1 { font-size: 38px; }
+        nav { padding-inline: 10px; }
+        nav .brand { margin-left: 0; }
+        .puzzle-table, .puzzle-table tbody {
+          display: block;
+          min-width: 0;
+        }
+        .puzzle-table thead { display: none; }
+        .puzzle-table tr {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          align-items: center;
+          border-bottom: 2px solid var(--panel-border-color);
+          padding: 6px;
+        }
+        .puzzle-table td {
+          padding: 4px;
+          border: none;
+        }
+        .puzzle-table td::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 12px;
+          margin-bottom: 4px;
+        }
+        .puzzle-table td:has(textarea) { grid-column: 1 / -1; }
+        .puzzle-table td:has([data-puzzle-speaker]) { grid-column: span 2; }
+        .puzzle-table .answer-input { min-height: 54px; font-size: 16px; }
+        .puzzle-table .delete-button { margin: 0; }
+
         .contestants {
           grid-template-columns: 1fr;
         }
@@ -1428,8 +1662,130 @@
         }
       }
 
+      nav { padding-block: 7px; }
+      .nav-actions { display: flex; align-items: center; gap: 12px; }
+      .host-settings { position: relative; }
+      [data-settings] {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--text-light);
+        border: 0;
+        font: 21px/1 sans-serif;
+      }
+      [data-settings]:hover, [data-settings][aria-expanded="true"] { background: rgb(249 241 222 / 15%); }
+      .host-settings :focus-visible { outline: 3px solid #ffdc7e; outline-offset: 2px; }
+      .settings-popup[hidden] { display: none; }
+      .settings-popup {
+        position: absolute;
+        z-index: 100;
+        right: 0;
+        top: calc(100% + 5px);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 13px 10px;
+        width: min(354px, calc(100vw - 46px));
+        max-height: calc(100dvh - 75px);
+        overflow: auto;
+        padding: 15px;
+        border: 1px solid rgb(242 235 215 / 35%);
+        border-radius: 14px;
+        background: #073851;
+        box-shadow: 0 14px 38px #03192377;
+        color: #f3efdf;
+        font: 700 14px/1.3 var(--font-body);
+      }
+      .settings-popup button, .settings-popup select {
+        margin: 0;
+        padding: 6px 9px;
+        min-height: 40px;
+        font: inherit;
+        color: inherit;
+        border: 1px solid #89a5ae;
+        border-radius: 8px;
+        background: #124f68;
+      }
+      .settings-popup select { width: 100%; min-width: 0; }
+      #game-resets:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        grid-column: 1/-1;
+        padding-top: 12px;
+        border-top: 1px solid #6892a3;
+      }
+      #game-resets button { flex: 1 0 auto; color: #ffdbb2; background: transparent; }
+      .settings-popup [aria-pressed="true"] { color: #ffdc7e; }
+      .settings-popup label { display: grid; min-width: 0; gap: 5px; font: inherit; color: inherit; }
+      .sound-level { display: grid; grid-template-columns: minmax(0,1fr) 39px; align-items: end; gap: 5px; }
+      .sound-level output { text-align: right; line-height: 25px; }
+      .sound-level input { width: 100%; min-width: 0; min-height: 25px; padding: 0; margin: 0; accent-color: #ffda70; }
+      [data-fullscreen], #preview-message, #fullscreen-status { grid-column: 1/-1; gap: 6px; justify-content: center; }
+      #preview-message, #fullscreen-status { color: #ffdc7e; }
+      #preview-message:empty, #fullscreen-status:empty { display: none; }
+      .spin-overlay b:focus { outline: none; }
+      .spin-overlay .host-settings { position: absolute; bottom: 8px; right: 10px; }
+      .spin-overlay .settings-popup { top: auto; bottom: calc(100% + 5px); }
+      @media (pointer: coarse) {
+        [data-settings] { width: 44px; height: 44px; }
+        .settings-popup button, .settings-popup select { min-height: 44px; }
+      }
+      @media (max-width: 680px) {
+        nav { padding-inline: 10px; }
+        nav .brand { font-size: clamp(14px, 4vw, 18px); margin: 0; }
+        nav a { font-size: 14px; margin: 0; }
+        .nav-actions { gap: 8px; }
+        .settings-popup { width: min(354px, calc(100vw - 20px)); }
+      }
+
+      /* Keep the board, wheel and turn visible together on portrait tablets. */
+      @media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait) {
+        nav { padding: 5px 12px; row-gap: 3px; }
+        nav .brand { margin-left: 0; }
+        .room-head { padding: 5px 8px; gap: 6px; }
+        .room-head > div:first-child { display: none; }
+        .room-head .secondary-action { margin: 0 2px; padding-inline: 9px; }
+        .turn-box { min-width: 150px; }
+        .stage-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .puzzle-panel { grid-row: 1; grid-column: 1 / -1; }
+        .puzzle-panel h2 { font-size: 19px; }
+        .board { margin-block: 6px; gap: 4px; min-height: 118px; --tile-size: min(var(--answer-size), 3.6vw); }
+        .solve-row { grid-template-columns: minmax(0, 1fr) auto; margin: 5px 0; }
+        .solve-row input, .solve-row button { height: 41px; }
+        .keyboard { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+        .keyboard button { min-height: clamp(34px, 3.4vh, 46px); }
+        .wheel-panel > .wheel { width: min(100%, 22vh); margin-block: 3px; }
+        .wheel-panel .wheel-spin-action { min-height: 44px; margin-top: 0; }
+        .control-stats .info-chip:not(:last-child) { display: none; }
+        .round-flow-list { max-height: clamp(72px, 10vh, 150px); }
+        .contestants { grid-template-columns: repeat(var(--player-count, 4), minmax(0, 220px)); gap: 6px; }
+        .player { padding-inline: 7px; }
+        .player.active-player::before { content: none; }
+        .score-row { gap: 3px; }
+        .player-name { min-width: 0; overflow-wrap: anywhere; }
+      }
+
+      @media (min-width: 600px) and (max-height: 1130px) and (orientation: portrait) {
+        :root { --gap: 6px; --panel-padding: 8px; }
+        .wheel-panel h2, .score-dock h2, .connection-state { display: none; }
+        .wheel-panel > .wheel { width: min(100%, 20vh); }
+        .player { min-height: 60px; }
+        .round-flow-list { max-height: 65px; }
+        .control-panel .event { padding: 6px 11px; }
+        .timer-box, .turn-box { padding-block: 4px; }
+        .category-strip { font-size: 17px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .primary-spin-button:not(:disabled),
+        .spin-overlay[open],
+        .wheel-panel .spin-overlay .wheel,
+        .spin-overlay.has-result b,
         .timer.danger,
         .timer-box:has(.timer.danger) .timer-progress span,
         .status-chip.is-spinning::before {

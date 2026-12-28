@@ -4,37 +4,200 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demodefelek</title>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css?v=20261228">
   </head>
   <body>
     <nav>
       <a class="brand" href="#game" data-view="game">Demodefelek</a>
-      <div>
+      <div class="nav-actions">
         <a href="#game" data-view="game">Oyun</a>
         <a href="#setup" data-view="setup">Kurulum</a>
       </div>
     </nav>
     <main id="app"></main>
     <script>
+      const app = document.getElementById('app')
       const contestantStorageKey = 'carkifelek-contestant-names-v2'
       const customPuzzleStorageKey = 'demodefelek.customPuzzles.v1'
       const customPuzzleSettingsStorageKey = 'demodefelek.customPuzzleSettings.v1'
       const puzzleListStorageKey = 'demodefelek.puzzleList.v1'
+      // Stored questions are normalized while the initial state is being loaded.
+      const TURKISH_LETTER_REGEX = /[A-ZÇĞIİÖŞÜ]/g
+      const savedValues = new Map()
+      const unreadableKeys = new Set()
+      let undoPuzzleChange = null
       const MIN_PLAYERS = 1
       const MAX_PLAYERS = 4
       const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR']
       let contestants = loadContestantNames()
       let currentView = location.hash === '#setup' ? 'setup' : 'game'
-      const proverbAnswers = [
-        'Ayağını yorganına göre uzat', 'Damlaya damlaya göl olur', 'Sakla samanı gelir zamanı', 'Ak akçe kara gün içindir', 'Bir elin nesi var iki elin sesi var',
-        'Taşıma su ile değirmen dönmez', 'Ne ekersen onu biçersin', 'Dost kara günde belli olur', 'Gülü seven dikenine katlanır', 'Komşu komşunun külüne muhtaçtır',
-        'İşleyen demir ışıldar', 'Ağaç yaşken eğilir', 'Üzüm üzüme baka baka kararır', 'Yalancının mumu yatsıya kadar yanar', 'Söz gümüşse sükut altındır',
-      ]
-      const idiomAnswers = [
-        'Ağzında bakla ıslanmamak', 'Etekleri zil çalmak', 'Burnundan solumak', 'İpe un sermek', 'Pireyi deve yapmak',
-        'Kılı kırk yarmak', 'Gözden düşmek', 'Gözden geçirmek', 'Burnu havada olmak', 'Dilinde tüy bitmek',
-        'Eli ayağına dolaşmak', 'Kafasına dank etmek', 'Küplere binmek', 'Ağzı kulaklarına varmak', 'Nabza göre şerbet vermek',
-      ]
+      const proverbAnswers = {
+        easy: [
+          'Ayağını yorganına göre uzat',
+          'Damlaya damlaya göl olur',
+          'Sakla samanı gelir zamanı',
+          'Ak akçe kara gün içindir',
+          'Bir elin nesi var iki elin sesi var',
+          'Taşıma su ile değirmen dönmez',
+          'Ne ekersen onu biçersin',
+          'Dost kara günde belli olur',
+          'Gülü seven dikenine katlanır',
+          'Komşu komşunun külüne muhtaçtır',
+          'İşleyen demir ışıldar',
+          'Ağaç yaşken eğilir',
+          'Üzüm üzüme baka baka kararır',
+          'Yalancının mumu yatsıya kadar yanar',
+          'Söz gümüşse sükût altındır',
+          'Acele işe şeytan karışır',
+          'Birlikten kuvvet doğar',
+          'Gülme komşuna gelir başına',
+          'Akıl yaşta değil baştadır',
+          'Bugünün işini yarına bırakma',
+          'Güneş balçıkla sıvanmaz',
+          'Tatlı dil yılanı deliğinden çıkarır',
+          'Hamama giren terler',
+          'Akıl akıldan üstündür',
+          'Dikensiz gül olmaz',
+        ],
+        medium: [
+          'Ateş olmayan yerden duman çıkmaz',
+          'Balık baştan kokar',
+          'Bir çiçekle bahar olmaz',
+          'Can çıkmayınca huy çıkmaz',
+          'Çivi çiviyi söker',
+          'Dağ dağa kavuşmaz, insan insana kavuşur',
+          'Denize düşen yılana sarılır',
+          'Dost acı söyler',
+          'El elden üstündür',
+          'Ev alma, komşu al',
+          'Fazla mal göz çıkarmaz',
+          'Görünen köy kılavuz istemez',
+          'Gün doğmadan neler doğar',
+          'Her işte bir hayır vardır',
+          'Her yiğidin bir yoğurt yiyişi vardır',
+          'İki karpuz bir koltuğa sığmaz',
+          'İyilik eden iyilik bulur',
+          'Kaçan balık büyük olur',
+          'Kalem kılıçtan keskindir',
+          'Keskin sirke küpüne zarar',
+          'Kervan yolda düzülür',
+          'Kusursuz dost arayan dostsuz kalır',
+          'Lafla peynir gemisi yürümez',
+          'Mal canın yongasıdır',
+          'Misafir umduğunu değil bulduğunu yer',
+          'Mum dibine ışık vermez',
+          'Rüzgâr eken fırtına biçer',
+          'Sabreden derviş muradına ermiş',
+          'Son pişmanlık fayda etmez',
+          'Sütten ağzı yanan yoğurdu üfleyerek yer',
+          'Taş yerinde ağırdır',
+          'Ucuz etin yahnisi yavan olur',
+          'Ummadık taş baş yarar',
+          'Yazın başı pişenin kışın aşı pişer',
+          'Zararın neresinden dönülse kârdır',
+        ],
+        hard: [
+          'Abanın kadri yağmurda bilinir',
+          'Aç tavuk kendini darı ambarında sanır',
+          'Alet işler, el övünür',
+          'Armut dibine düşer',
+          'Bir fincan kahvenin kırk yıl hatırı vardır',
+          'Boş çuval ayakta durmaz',
+          'Davulun sesi uzaktan hoş gelir',
+          'El elin eşeğini türkü çağırarak arar',
+          'Gönül ferman dinlemez',
+          'İğneyi kendine, çuvaldızı başkasına batır',
+          'Çobansız koyunu kurt kapar',
+          'Korkunun ecele faydası yoktur',
+          'Minareyi çalan kılıfını hazırlar',
+          'Sakınılan göze çöp batar',
+          'Terzi kendi söküğünü dikemez',
+        ],
+      }
+      const idiomAnswers = {
+        easy: [
+          'Ağzı açık kalmak',
+          'Ateş püskürmek',
+          'Başının etini yemek',
+          'Can kulağıyla dinlemek',
+          'Çam devirmek',
+          'Dört gözle beklemek',
+          'Dünyalar onun olmak',
+          'El ele vermek',
+          'Göz kulak olmak',
+          'Göz boyamak',
+          'Havanda su dövmek',
+          'Havalara uçmak',
+          'İçi içine sığmamak',
+          'İğne atsan yere düşmez',
+          'Kulak kabartmak',
+          'Küçük dilini yutmak',
+          'Pabucu dama atılmak',
+          'Saçını süpürge etmek',
+          'Saman altından su yürütmek',
+          'Sırra kadem basmak',
+          'Tepesi atmak',
+          'Aklı bir karış havada olmak',
+          'Yaka silkmek',
+          'Yüzü gülmek',
+          'Zaman öldürmek',
+        ],
+        medium: [
+          'Ağzında bakla ıslanmamak',
+          'Etekleri zil çalmak',
+          'Burnundan solumak',
+          'İpe un sermek',
+          'Pireyi deve yapmak',
+          'Kılı kırk yarmak',
+          'Gözden düşmek',
+          'Gözden geçirmek',
+          'Burnu havada olmak',
+          'Dilinde tüy bitmek',
+          'Eli ayağına dolaşmak',
+          'Kafasına dank etmek',
+          'Küplere binmek',
+          'Ağzı kulaklarına varmak',
+          'Nabza göre şerbet vermek',
+          'Ağzından bal damlamak',
+          'Baltayı taşa vurmak',
+          'Bir taşla iki kuş vurmak',
+          'Buz kesilmek',
+          'Çantada keklik',
+          'Diken üstünde oturmak',
+          'Dillere destan olmak',
+          'Elden ayaktan düşmek',
+          'Fırsat kollamak',
+          'Gözü gibi bakmak',
+          'İki ayağını bir pabuca sokmak',
+          'Kaşla göz arasında',
+          'Kulağına küpe olmak',
+          'Mumla aramak',
+          'Renk vermemek',
+          'Ocağına düşmek',
+          'Ömür törpüsü olmak',
+          'Suya sabuna dokunmamak',
+          'Elini taşın altına koymak',
+          'Yüreği ağzına gelmek',
+        ],
+        hard: [
+          'Aba altından sopa göstermek',
+          'Ağzıyla kuş tutmak',
+          'Bir bardak suda fırtına koparmak',
+          'Boyundan büyük işlere kalkışmak',
+          'Çorbada tuzu bulunmak',
+          'Dereyi görmeden paçaları sıvamak',
+          'Devede kulak kalmak',
+          'Dişinden tırnağından artırmak',
+          'Eteklerindeki taşları dökmek',
+          'Gözünün yaşına bakmamak',
+          'İnce eleyip sık dokumak',
+          'Kaş yaparken göz çıkarmak',
+          'Kırk dereden su getirmek',
+          'Sinekten yağ çıkarmak',
+          'Yüzünden düşen bin parça olmak',
+        ],
+      }
       const approvedCandidateAnswers = [
         'Biz bitti demeden bitmez', 'Martıların yerini işgal ettik', 'Doğruların kaderidir yalnızlık', 'Sen seneye var mısın mesela', 'Kargalar sürüyle, kartal yalnız uçar',
         'En kötü gününde en şık olacaksın', 'Sen hüzünlüsün diye dünya durup sana yol vermeyecek', 'Her tercih bir vazgeçiştir', 'İnsan en çok kendinde olmayan şeyden bahseder',
@@ -42,10 +205,18 @@
       function puzzleSlug(value) {
         return normalizeTurkish(value).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').replaceAll('ğ', 'g').replaceAll('ü', 'u').replaceAll('ş', 's').replaceAll('ö', 'o').replaceAll('ç', 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
       }
+      function culturePuzzles(byDifficulty, type, category, slug) {
+        return Object.entries(byDifficulty).flatMap(([difficulty, answers]) => answers.map(answer => ({
+          id: `${slug}-${puzzleSlug(answer)}`, topic: 'culture', category,
+          speaker: `Türk ${type === 'proverb' ? 'Atasözü' : 'Deyimi'}`, contentType: type, clue: category,
+          context: type === 'proverb' ? 'Yaygın Türk atasözü.' : 'Yaygın Türk deyimi.',
+          answer, verified: true, reviewed: true, enabled: true, difficulty, popularityScore: 80,
+        })))
+      }
       const puzzles = [
-        ...proverbAnswers.map((answer) => ({ id: `atasozu-${puzzleSlug(answer)}`, topic: 'culture', category: 'Atasözü', speaker: 'Türk Atasözü', contentType: 'proverb', clue: 'Saf Türk atasözü', context: 'Yaygın Türk atasözü.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'easy', popularityScore: 80 })),
-        ...idiomAnswers.map((answer) => ({ id: `deyim-${puzzleSlug(answer)}`, topic: 'culture', category: 'Deyim', speaker: 'Türk Deyimi', contentType: 'idiom', clue: 'Saf Türk deyimi', context: 'Yaygın Türk deyimi.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'medium', popularityScore: 80 })),
-        ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Onaylı modern söz adayı', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
+        ...culturePuzzles(proverbAnswers, 'proverb', 'Atasözü', 'atasozu'),
+        ...culturePuzzles(idiomAnswers, 'idiom', 'Deyim', 'deyim'),
+        ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Modern Söz', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
       ]
       let puzzleEditorNotice = ''
       let managedPuzzles = loadManagedPuzzles()
@@ -57,12 +228,16 @@
       let setupNotice = ''
       let settings = { topic: 'mixed', playerCount: normalizePlayerCount(4) }
       let scores = createScoreState()
+      const roundStorageKey = 'demodefelek.round.v1'
+      let roundStarted = false
+      let roundWarning = ''
       let puzzleIndex = 0
-      let guessed = ['A', 'İ']
+      let activeRoundPuzzle = null
+      let guessed = []
       let wrongLetters = []
       let wheel = 'Hazır'
       let currentSegment = null
-      let eventMessage = 'Oda hazır.'
+      let eventMessage = 'Oyun hazır.'
       let activePlayer = 0
       let startingPlayer = 0
       let awaitingLetter = false
@@ -74,6 +249,9 @@
       let activeSpinId = 0
       let pendingSpinResult = null
       let displayedSpinResult = null
+      let lastWheelLabel = ''
+      const RESULT_HOLD_MS = 1200
+      const OVERLAY_FADE_MS = 320
       let puzzleHistory = []
       let puzzleSolved = false
       let roundLogEvents = []
@@ -81,29 +259,22 @@
       let editDraft = ''
       let editError = ''
       let savePendingPlayer = null
-      let soundEnabled = true
+      const soundStorageKey = 'demodefelek.sound.v1'
+      const DEFAULT_VOLUME = 45
+      const soundSettings = readSaved(soundStorageKey, { level: DEFAULT_VOLUME, muted: false },
+        (data) => Number.isInteger(data?.level) && data.level >= 0 && data.level <= 100 && typeof data.muted === 'boolean')
       let audioContext = null
+      let masterGain = null
+      let activeCue = null
+      let cueVersion = 0
+      const recordedEffects = loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
+      let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
-      const AUDIO_LEVELS = {
-        master: 0.65,
-        spinTick: 0.22,
-        spinStop: 0.55,
-        correctLetter: 0.55,
-        wrongLetter: 0.50,
-        scoreWin: 0.35,
-        specialResult: 0.60,
-        timer: 0.35,
-        roundWin: 0.65,
-        gameWin: 0.70,
-      }
-      const WHEEL_AUDIO_LEVELS = {
-        click: 0.18,
-        finalClick: 0.28,
-      }
       const POINTER_ANGLE_DEG = -90
       const SEGMENT_START_OFFSET_DEG = -90
       const EXTRA_FULL_TURNS = 5
+      const STEAL_LIMIT = 250
       const MIN_SPIN_DURATION_MS = 5000
       const MAX_SPIN_DURATION_MS = 10000
       const wheelSegments = [
@@ -117,7 +288,7 @@
         { label: '350', kind: 'points', value: 350, color: '#22C55E' },
         { label: '2X', kind: 'double', value: 300, color: '#F59E0B' },
         { label: '400', kind: 'points', value: 400, color: '#1593B1' },
-        { label: 'RAKİPTEN 250', kind: 'steal', value: 250, color: '#F97316' },
+        { label: `RAKİPTEN ${STEAL_LIMIT}`, kind: 'steal', value: STEAL_LIMIT, color: '#F97316' },
         { label: '450', kind: 'points', value: 450, color: '#F4C430' },
         { label: 'SERBEST HARF', kind: 'free', value: 0, color: '#22B8CF' },
         { label: '500', kind: 'points', value: 500, color: '#0E5A86' },
@@ -134,6 +305,7 @@
       ]
 
       function currentPuzzle() {
+        if (activeRoundPuzzle) return activeRoundPuzzle
         const pool = currentPuzzlePool()
         if (!pool.length) return null
         return pool[puzzleIndex % pool.length]
@@ -167,27 +339,25 @@
         return Boolean(normalizeTurkishText(puzzle.answer))
       }
 
-      function selectNextPuzzleIndex() {
+      function selectNextPuzzleIndex(avoid = '') {
         const pool = currentPuzzlePool()
         if (!pool.length) return 0
-        const playedAnswers = new Set(puzzleHistory.map((puzzle) => puzzle.answer))
-        const previous = puzzleHistory.at(-1)
-        let candidates = pool
-          .filter((puzzle) => !playedAnswers.has(puzzle.answer))
-          .filter((puzzle) => !puzzleHistory.slice(-3).some((played) => played.answer === puzzle.answer))
-
-        if (candidates.length === 0) {
-          candidates = pool
-            .filter((puzzle) => !playedAnswers.has(puzzle.answer))
-            .filter((puzzle) => !(previous && previous.answer === puzzle.answer))
-        }
-        if (candidates.length === 0) {
+        const keys = pool.map(puzzle => normalizeTurkishText(puzzle.answer))
+        const played = new Set(puzzleHistory.map(item => normalizeTurkishText(item.answer)))
+        const indices = keys.map((_, index) => index)
+        let available = indices.filter(index => !played.has(keys[index]))
+        if (!available.length) {
+          // Starting a new cycle. Never show the same answer twice in a row
+          // unless there is only one distinct playable question.
+          avoid = puzzleHistory.at(-1)?.answer || ''
           puzzleHistory = []
-          candidates = pool.filter((puzzle) => !(previous && previous.answer === puzzle.answer))
+          available = indices
         }
-        if (candidates.length === 0) return 0
-        const next = candidates[Math.floor(Math.random() * candidates.length)]
-        return Math.max(0, pool.findIndex((puzzle) => puzzle.id === next.id))
+        if (avoid && available.length > 1) {
+          const previous = normalizeTurkishText(avoid)
+          available = available.filter(index => keys[index] !== previous)
+        }
+        return available[Math.floor(Math.random() * available.length)]
       }
 
       function board() {
@@ -211,10 +381,10 @@
         `).join('')
       }
 
-      const TURKISH_LETTER_REGEX = /[A-ZÇĞIİÖŞÜ]/g
-
       function normalizeTurkish(value) {
-        return String(value || '').normalize('NFC').toLocaleUpperCase('tr-TR')
+        return String(value || '').normalize('NFC')
+          .replace(/[âÂ]/g, 'A').replace(/[îÎ]/g, 'İ').replace(/[ûÛ]/g, 'U')
+          .toLocaleUpperCase('tr-TR')
       }
 
       function normalizeTurkishText(value) {
@@ -288,14 +458,56 @@
         `
       }
 
-      function loadContestantNames() {
+      function cleanAnswer(value) {
+        return String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ')
+      }
+
+      function answerError(answer) {
+        const length = normalizeTurkishText(answer).length
+        if (length < 2) return 'Cevap en az 2 Türkçe harf içermeli.'
+        if (length > 70) return 'Cevap 70 Türkçe harften uzun olamaz.'
+        if (cleanAnswer(answer).length > 180) return 'Cevap 180 karakterden uzun olamaz.'
+        return ''
+      }
+
+      function readSaved(key, fallback, valid) {
         try {
-          const saved = JSON.parse(localStorage.getItem(contestantStorageKey) || '[]')
-          if (!Array.isArray(saved)) return [...defaultContestants]
-          return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
+          const raw = localStorage.getItem(key)
+          savedValues.set(key, raw)
+          if (raw === null) return fallback
+          const value = JSON.parse(raw)
+          if (valid(value)) return value
         } catch {
-          return [...defaultContestants]
+          // Keep unreadable entries intact, even if the host tries to save defaults.
         }
+        unreadableKeys.add(key)
+        return fallback
+      }
+
+      function writeSaved(key, value) {
+        if (unreadableKeys.has(key)) {
+          alert('Bu tarayıcı kaydı okunamadı. Eski verinin üzerine yazılmadı.')
+          return false
+        }
+        try {
+          if (localStorage.getItem(key) !== savedValues.get(key)) {
+            alert('Kayıt başka bir sekmede değişti. Değişikliklerinizi kopyalayıp sayfayı yenileyin.')
+            return false
+          }
+          const raw = value === null ? null : JSON.stringify(value)
+          if (raw === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, raw)
+          savedValues.set(key, raw)
+          return true
+        } catch {
+          alert('Kaydedilemedi. Tarayıcı depolama iznini ve boş alanı kontrol edin.')
+          return false
+        }
+      }
+
+      function loadContestantNames() {
+        const saved = readSaved(contestantStorageKey, [], Array.isArray)
+        return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
       }
 
       function normalizeSavedName(name) {
@@ -342,18 +554,13 @@
         })
       }
 
-      function persistContestantNames() {
-        localStorage.setItem(contestantStorageKey, JSON.stringify(contestants))
-      }
-
       function cloneDefaultPuzzles() {
         return puzzles.map((puzzle) => ({ ...puzzle }))
       }
 
-      function sanitizeManagedPuzzle(puzzle, index, allowEmptyAnswer = false) {
+      function sanitizeManagedPuzzle(puzzle, index) {
         if (!puzzle || typeof puzzle !== 'object') return null
-        const answer = String(puzzle.answer || '').trim()
-        if (!answer && !allowEmptyAnswer) return null
+        const answer = cleanAnswer(puzzle.answer)
         return {
           ...puzzle,
           id: String(puzzle.id || `managed-custom-${Date.now()}-${index}`),
@@ -373,26 +580,35 @@
       }
 
       function loadManagedPuzzles() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(puzzleListStorageKey) || 'null')
-          if (!saved || !Array.isArray(saved.puzzles)) return cloneDefaultPuzzles()
-          const loaded = saved.puzzles.map(sanitizeManagedPuzzle).filter(Boolean)
-          return loaded.length ? loaded : cloneDefaultPuzzles()
-        } catch {
-          return cloneDefaultPuzzles()
-        }
+        const saved = readSaved(puzzleListStorageKey, null, (data) =>
+          (data?.version === undefined || data.version === 1) && Array.isArray(data?.puzzles) && data.puzzles.length > 0 &&
+          data.puzzles.every((puzzle) => typeof puzzle?.answer === 'string'))
+        return saved ? saved.puzzles.map(sanitizeManagedPuzzle) : cloneDefaultPuzzles()
       }
 
-      function persistManagedPuzzles() {
-        localStorage.setItem(puzzleListStorageKey, JSON.stringify({
-          version: 1,
-          updatedAt: Date.now(),
-          puzzles: managedPuzzles,
-        }))
+      function savePuzzlePool(key, next) {
+        const previous = savedValues.get(key)
+        if (!writeSaved(key, next)) return false
+        undoPuzzleChange = { key, previous }
+        if (key === puzzleListStorageKey) managedPuzzles = next?.puzzles ?? cloneDefaultPuzzles()
+        else customPuzzles = next
+        return true
       }
 
-      function normalizePuzzleAnswer(value) {
-        return normalizeTurkishText(value)
+      function undoLastPuzzleChange() {
+        if (!undoPuzzleChange || !confirm('Son soru kaydı geri alınacak. Bu listedeki kaydedilmemiş düzenlemeler kaybolacak. Devam edilsin mi?')) return
+        const { key, previous } = undoPuzzleChange
+        if (!writeSaved(key, JSON.parse(previous))) return
+        undoPuzzleChange = null
+        if (key === puzzleListStorageKey) managedPuzzles = loadManagedPuzzles()
+        else customPuzzles = loadCustomPuzzles()
+        puzzleEditorNotice = customPuzzleNotice = customPuzzleImportSummary = ''
+        customPuzzleImportErrors = []
+        renderConfig({ reset: key })
+      }
+
+      function saveManagedPuzzles(puzzles) {
+        return savePuzzlePool(puzzleListStorageKey, { version: 1, updatedAt: Date.now(), puzzles })
       }
 
       function readPuzzleEditorRows() {
@@ -409,22 +625,22 @@
             difficulty: row.querySelector('[data-puzzle-difficulty]')?.value || 'medium',
             verified: row.querySelector('[data-puzzle-verified]')?.checked === true,
             reviewed: row.querySelector('[data-puzzle-reviewed]')?.checked === true,
-          }, undefined, true)
+          })
         }).filter(Boolean)
       }
 
       function validateManagedPuzzles(nextPuzzles) {
-        const seen = new Map()
+        const seen = new Set()
         let enabledCount = 0
         for (const puzzle of nextPuzzles) {
-          const normalized = normalizePuzzleAnswer(puzzle.answer)
-          if (!normalized) return `Boş cevap kaydedilemez.`
-          if (normalized.length > 70) return `Cevap 70 Türkçe harften uzun olamaz: ${puzzle.answer}`
+          const normalized = normalizeTurkishText(puzzle.answer)
+          const error = answerError(puzzle.answer)
+          if (error) return `${seen.size + 1}. satır — ${error}`
           if (seen.has(normalized)) return `Aynı cevap birden fazla kez var: ${puzzle.answer}`
-          seen.set(normalized, puzzle.answer)
+          seen.add(normalized)
           if (puzzle.enabled && puzzle.reviewed && puzzle.verified) enabledCount += 1
         }
-        if (enabledCount < 1) return 'En az 1 aktif ve onaylı puzzle kalmalı.'
+        if (enabledCount < 1) return 'En az bir onaylı soruyu açık bırakın.'
         return ''
       }
 
@@ -436,16 +652,15 @@
           renderConfig()
           return
         }
-        managedPuzzles = nextPuzzles.map((puzzle) => puzzle.enabled ? { ...puzzle, reviewed: true, verified: true } : puzzle)
-        persistManagedPuzzles()
+        if (!saveManagedPuzzles(nextPuzzles)) return
         puzzleIndex = Math.min(puzzleIndex, Math.max(0, currentPuzzlePool().length - 1))
         puzzleEditorNotice = 'Cevaplar kaydedildi.'
-        renderConfig()
+        renderConfig({ reset: puzzleListStorageKey })
       }
 
       function addManagedPuzzleRow() {
-        managedPuzzles = [
-          ...managedPuzzles,
+        const rows = [
+          ...readPuzzleEditorRows(),
           {
             id: `managed-custom-${Date.now()}`,
             topic: 'mixed',
@@ -462,66 +677,55 @@
             isManagedCustom: true,
           },
         ]
-        puzzleEditorNotice = 'Yeni cevap satırı eklendi. Düzenleyip Cevapları Kaydet butonuna basın.'
-        renderConfig()
+        puzzleEditorNotice = 'Yeni satıra cevabı yazıp Cevapları Kaydet’e basın.'
+        renderConfig({ rows })
+        document.querySelector('tr:last-child [data-puzzle-answer]').focus()
       }
 
       function removeManagedPuzzle(id) {
         if (!confirm('Bu cevabı listeden kaldırmak istiyor musun?')) return
         const target = managedPuzzles.find((puzzle) => puzzle.id === id)
-        if (target?.isManagedCustom) {
-          managedPuzzles = managedPuzzles.filter((puzzle) => puzzle.id !== id)
-        } else {
-          managedPuzzles = managedPuzzles.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: false } : puzzle)
+        const remove = (items) => target && !target.isManagedCustom
+          ? items.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: false } : puzzle)
+          : items.filter((puzzle) => puzzle.id !== id)
+        if (target) {
+          const next = remove(managedPuzzles)
+          if (!next.some(isPuzzleSelectable)) {
+            puzzleEditorNotice = 'En az bir onaylı soruyu açık bırakın.'
+            renderConfig()
+            return
+          }
+          if (!saveManagedPuzzles(next)) return
         }
-        persistManagedPuzzles()
-        puzzleEditorNotice = 'Cevap aktif havuzdan çıkarıldı.'
-        renderConfig()
+        puzzleEditorNotice = target ? 'Cevap aktif havuzdan çıkarıldı.' : 'Yeni satır kaldırıldı.'
+        renderConfig({ rows: remove(readPuzzleEditorRows()) })
       }
 
       function resetManagedPuzzles() {
-        if (!confirm('Tüm özel puzzle değişiklikleri silinecek. Varsayılan listeye dönmek istiyor musun?')) return
-        localStorage.removeItem(puzzleListStorageKey)
-        managedPuzzles = cloneDefaultPuzzles()
-        puzzleIndex = 0
-        puzzleHistory = []
+        if (!confirm('Hazır listedeki düzenlemeler ve eklenen satırlar silinecek. Varsayılan listeye dönmek istiyor musun?')) return
+        if (!savePuzzlePool(puzzleListStorageKey, null)) return
+        if (!roundStarted) puzzleIndex = selectNextPuzzleIndex()
         puzzleEditorNotice = 'Varsayılan cevap listesine dönüldü.'
-        renderConfig()
+        renderConfig({ reset: puzzleListStorageKey })
       }
 
       function loadCustomPuzzleSettings() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(customPuzzleSettingsStorageKey) || '{}')
-          return {
-            includeBuiltInPuzzles: saved.includeBuiltInPuzzles !== false,
-            includeCustomPuzzles: saved.includeCustomPuzzles !== false,
-          }
-        } catch {
-          return { includeBuiltInPuzzles: true, includeCustomPuzzles: true }
+        const saved = readSaved(customPuzzleSettingsStorageKey, {}, (data) => data && typeof data === 'object' && !Array.isArray(data))
+        return {
+          includeBuiltInPuzzles: saved.includeBuiltInPuzzles !== false,
+          includeCustomPuzzles: saved.includeCustomPuzzles !== false,
         }
-      }
-
-      function persistCustomPuzzleSettings() {
-        localStorage.setItem(customPuzzleSettingsStorageKey, JSON.stringify(customPuzzleSettings))
       }
 
       function loadCustomPuzzles() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(customPuzzleStorageKey) || '[]')
-          if (!Array.isArray(saved)) return []
-          return saved.map(sanitizeCustomPuzzle).filter(Boolean)
-        } catch {
-          return []
-        }
-      }
-
-      function persistCustomPuzzles() {
-        localStorage.setItem(customPuzzleStorageKey, JSON.stringify(customPuzzles))
+        return readSaved(customPuzzleStorageKey, [], (data) =>
+          Array.isArray(data) && data.every((puzzle) => typeof puzzle?.answer === 'string' && normalizeTurkishText(puzzle.answer).length >= 2)
+        ).map(sanitizeCustomPuzzle)
       }
 
       function sanitizeCustomPuzzle(puzzle) {
         if (!puzzle || typeof puzzle !== 'object') return null
-        const answer = String(puzzle.answer || '').trim()
+        const answer = cleanAnswer(puzzle.answer)
         if (normalizeTurkishText(answer).length < 2) return null
         return {
           id: String(puzzle.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`),
@@ -545,9 +749,9 @@
         }
       }
 
-      function customPuzzleExists(answer, extraPuzzles = [], ignoredId = '') {
+      function customPuzzleExists(answer, ignoredId = '') {
         const key = normalizeTurkishText(answer)
-        return [...customPuzzles, ...extraPuzzles].some((puzzle) => puzzle.id !== ignoredId && normalizeTurkishText(puzzle.answer) === key)
+        return customPuzzles.some((puzzle) => puzzle.id !== ignoredId && normalizeTurkishText(puzzle.answer) === key)
       }
 
       function createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled }) {
@@ -572,10 +776,9 @@
         const speaker = document.querySelector('#custom-speaker')?.value || ''
         const difficulty = document.querySelector('#custom-difficulty')?.value || 'medium'
         const enabled = document.querySelector('#custom-enabled')?.checked !== false
-        const normalizedAnswer = normalizeTurkishText(answer)
-
-        if (normalizedAnswer.length < 2) {
-          customPuzzleNotice = 'Cevap en az 2 Türkçe harf içermeli.'
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
           renderConfig()
           return
         }
@@ -586,12 +789,11 @@
         }
 
         const puzzle = createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled })
-        customPuzzles.push(puzzle)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, [...customPuzzles, puzzle])) return
         customPuzzleNotice = 'Soru eklendi.'
         customPuzzleImportSummary = ''
         customPuzzleImportErrors = []
-        renderConfig()
+        renderConfig({ clearManual: true })
       }
 
       function parseCsv(text) {
@@ -626,6 +828,7 @@
             field += char
           }
         }
+        if (quoted) return []
         row.push(field)
         if (row.some((value) => value.trim())) rows.push(row)
         return rows
@@ -633,66 +836,6 @@
 
       function headerIndex(headers, names) {
         return headers.findIndex((header) => names.includes(normalizeTurkish(header).toLocaleLowerCase('tr-TR')))
-      }
-
-      function importCustomCsvTextAppendLegacy(text) {
-        const rows = parseCsv(text)
-        customPuzzleImportErrors = []
-        if (rows.length < 2) {
-          customPuzzleImportSummary = 'CSV içinde eklenecek satır bulunamadı.'
-          renderConfig()
-          return
-        }
-
-        const headers = rows[0].map((header) => header.trim())
-        const answerIndex = headerIndex(headers, ['answer', 'cevap'])
-        const categoryIndex = headerIndex(headers, ['category', 'kategori'])
-        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik', 'ipucu'])
-        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
-        const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
-
-        if (answerIndex === -1) {
-          customPuzzleImportSummary = 'CSV içinde answer veya cevap kolonu bulunamadı.'
-          renderConfig()
-          return
-        }
-
-        const added = []
-        let duplicateCount = 0
-        let invalidCount = 0
-        let longCount = 0
-
-        rows.slice(1).forEach((row, rowIndex) => {
-          const answer = String(row[answerIndex] || '').trim()
-          const normalizedAnswer = normalizeTurkishText(answer)
-          if (normalizedAnswer.length < 2) {
-            invalidCount += 1
-            customPuzzleImportErrors.push(`${rowIndex + 2}. satır geçersiz.`)
-            return
-          }
-          if (customPuzzleExists(answer, added)) {
-            duplicateCount += 1
-            return
-          }
-          if (normalizedAnswer.length > 70) {
-            longCount += 1
-            customPuzzleImportErrors.push(`${rowIndex + 2}. satır 70 harften uzun.`)
-          }
-          added.push(createCustomPuzzle({
-            answer,
-            category: row[categoryIndex] || 'Özel Soru',
-            sourceTitle: row[titleIndex] || '',
-            speaker: row[speakerIndex] || 'Host',
-            difficulty: row[difficultyIndex] || 'medium',
-            enabled: true,
-          }))
-        })
-
-        customPuzzles = [...customPuzzles, ...added]
-        persistCustomPuzzles()
-        customPuzzleNotice = ''
-        customPuzzleImportSummary = `${rows.length - 1} soru okundu. ${added.length} soru eklendi. ${duplicateCount} duplicate atlandı. ${invalidCount} geçersiz satır atlandı.${longCount ? ` ${longCount} uzun cevap işaretlendi.` : ''}`
-        renderConfig()
       }
 
       function importCustomCsvFile() {
@@ -709,27 +852,23 @@
           return
         }
         const reader = new FileReader()
-        reader.onload = () => importCustomCsvText(String(reader.result || ''))
+        reader.onerror = () => alert('CSV dosyası okunamadı. Mevcut sorular korundu.')
+        reader.onload = () => {
+          if (input.isConnected) importCustomCsvText(String(reader.result || '').replace(/^\uFEFF/, ''))
+        }
         reader.readAsText(file, 'UTF-8')
-      }
-
-      function toggleCustomPuzzle(id) {
-        customPuzzles = customPuzzles.map((puzzle) => puzzle.id === id ? { ...puzzle, enabled: !puzzle.enabled } : puzzle)
-        persistCustomPuzzles()
-        renderConfig()
       }
 
       function deleteCustomPuzzle(id) {
         if (!confirm('Bu özel soruyu silmek istediğine emin misin?')) return
-        customPuzzles = customPuzzles.filter((puzzle) => puzzle.id !== id)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, customPuzzles.filter((puzzle) => puzzle.id !== id))) return
+        customPuzzleNotice = 'Soru silindi.'
         renderConfig()
       }
 
       function clearCustomPuzzles() {
         if (!confirm('Tüm özel sorular silinecek. Bu işlem hazır soru havuzunu etkilemez. Devam etmek istiyor musun?')) return
-        customPuzzles = []
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, [])) return
         customPuzzleNotice = 'Özel sorular temizlendi.'
         renderConfig()
       }
@@ -742,10 +881,10 @@
           renderConfig()
           return
         }
-        customPuzzleSettings = { includeBuiltInPuzzles, includeCustomPuzzles }
-        persistCustomPuzzleSettings()
-        puzzleIndex = 0
-        puzzleHistory = []
+        const next = { includeBuiltInPuzzles, includeCustomPuzzles }
+        if (!writeSaved(customPuzzleSettingsStorageKey, next)) return
+        customPuzzleSettings = next
+        if (!roundStarted) puzzleIndex = selectNextPuzzleIndex()
         customPuzzleNotice = 'Havuz ayarları güncellendi.'
         renderConfig()
       }
@@ -763,18 +902,19 @@
         const rows = parseCsv(text)
         const errors = []
         if (rows.length < 2) {
-          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV iÃ§inde eklenecek satÄ±r bulunamadÄ±.'], failed: true }
+          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde eklenecek satır bulunamadı.'], failed: true }
         }
 
         const headers = rows[0].map((header) => header.trim())
         const answerIndex = headerIndex(headers, ['answer', 'cevap'])
         const categoryIndex = headerIndex(headers, ['category', 'kategori'])
-        const titleIndex = headerIndex(headers, ['title', 'baÅŸlÄ±k', 'baslik', 'ipucu'])
-        const speakerIndex = headerIndex(headers, ['speaker', 'konuÅŸmacÄ±', 'konusmaci', 'kaynak'])
+        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik'])
+        const clueIndex = headerIndex(headers, ['ipucu'])
+        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
         const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
 
         if (answerIndex === -1) {
-          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV iÃ§inde answer veya cevap kolonu bulunamadÄ±.'], failed: true }
+          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde answer veya cevap kolonu bulunamadı.'], failed: true }
         }
 
         const imported = []
@@ -783,26 +923,26 @@
         let longCount = 0
 
         rows.slice(1).forEach((row, rowIndex) => {
-          const answer = String(row[answerIndex] || '').trim()
+          const answer = cleanAnswer(row[answerIndex])
           const normalizedAnswer = normalizeTurkishText(answer)
           if (normalizedAnswer.length < 2) {
             invalidCount += 1
-            errors.push(`${rowIndex + 2}. satÄ±r geÃ§ersiz.`)
+            errors.push(`${rowIndex + 2}. satır geçersiz.`)
             return
           }
           if (imported.some((puzzle) => normalizeTurkishText(puzzle.answer) === normalizedAnswer)) {
             duplicateCount += 1
             return
           }
-          if (normalizedAnswer.length > 70) {
+          if (normalizedAnswer.length > 70 || cleanAnswer(answer).length > 180) {
             longCount += 1
-            errors.push(`${rowIndex + 2}. satÄ±r 70 harften uzun.`)
+            errors.push(`${rowIndex + 2}. satır 70 harf veya 180 karakter sınırını aşıyor.`)
             return
           }
           imported.push(createCustomPuzzle({
             answer,
-            category: row[categoryIndex] || 'Ã–zel Soru',
-            sourceTitle: row[titleIndex] || '',
+            category: row[categoryIndex] || 'Özel Soru',
+            sourceTitle: row[titleIndex] || row[clueIndex] || '',
             speaker: row[speakerIndex] || 'Host',
             difficulty: row[difficultyIndex] || 'medium',
             enabled: true,
@@ -815,68 +955,63 @@
       function importCustomCsvText(text) {
         const result = parseCustomCsvImport(text)
         customPuzzleImportErrors = result.errors
-        if (result.failed) {
-          customPuzzleImportSummary = result.errors[0]
+        if (result.failed || !result.imported.length) {
+          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Mevcut özel soru havuzu korundu.'
           renderConfig()
           return
         }
 
-        const confirmed = confirm(`Bu iÅŸlem mevcut Ã¶zel soru havuzunu tamamen deÄŸiÅŸtirecek. Elle eklediÄŸiniz sorular dahil tÃ¼m mevcut Ã¶zel sorular silinecek ve yalnÄ±zca yÃ¼klediÄŸiniz dosyadaki sorular kullanÄ±lacak. Bu dosyada ${result.imported.length} geÃ§erli soru bulundu. Devam etmek istiyor musunuz?`)
+        const confirmed = confirm(`Bu işlem mevcut özel soru havuzunu tamamen değiştirecek. Elle eklediğiniz sorular dahil tüm mevcut özel sorular silinecek ve yalnızca yüklediğiniz dosyadaki sorular kullanılacak. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
         if (!confirmed) {
-          customPuzzleImportSummary = 'Import iptal edildi. Mevcut Ã¶zel soru havuzu korunuyor.'
+          customPuzzleImportSummary = 'Import iptal edildi. Mevcut özel soru havuzu korunuyor.'
           renderConfig()
           return
         }
 
-        customPuzzles = result.imported
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, result.imported)) return
         customPuzzleNotice = ''
-        customPuzzleImportSummary = `${result.imported.length} soru yÃ¼klendi. ${result.duplicateCount} duplicate atlandÄ±. ${result.invalidCount} geÃ§ersiz satÄ±r atlandÄ±.${result.longCount ? ` ${result.longCount} uzun cevap atlandÄ±.` : ''} Eski Ã¶zel soru havuzu deÄŸiÅŸtirildi.`
-        renderConfig()
+        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Eski özel soru havuzu değiştirildi.`
+        renderConfig({ reset: customPuzzleStorageKey })
       }
 
       function saveCustomPuzzle(id) {
-        const answer = document.querySelector(`#edit-answer-${id}`)?.value || ''
-        const category = document.querySelector(`#edit-category-${id}`)?.value || ''
-        const sourceTitle = document.querySelector(`#edit-title-${id}`)?.value || ''
-        const speaker = document.querySelector(`#edit-speaker-${id}`)?.value || ''
-        const difficulty = document.querySelector(`#edit-difficulty-${id}`)?.value || 'medium'
-        const enabled = document.querySelector(`#edit-enabled-${id}`)?.checked === true
-        const normalizedAnswer = normalizeTurkishText(answer)
-
-        if (normalizedAnswer.length < 2) {
-          customPuzzleNotice = 'Cevap en az 2 TÃ¼rkÃ§e harf iÃ§ermeli.'
+        const answer = document.getElementById(`edit-answer-${id}`)?.value || ''
+        const category = document.getElementById(`edit-category-${id}`)?.value || ''
+        const sourceTitle = document.getElementById(`edit-title-${id}`)?.value || ''
+        const speaker = document.getElementById(`edit-speaker-${id}`)?.value || ''
+        const difficulty = document.getElementById(`edit-difficulty-${id}`)?.value || 'medium'
+        const enabled = document.getElementById(`edit-enabled-${id}`)?.checked === true
+        const error = answerError(answer)
+        if (error) {
+          customPuzzleNotice = error
           renderConfig()
           return
         }
-        if (normalizedAnswer.length > 70) {
-          customPuzzleNotice = 'Cevap 70 TÃ¼rkÃ§e harften uzun olamaz.'
-          renderConfig()
-          return
-        }
-        if (customPuzzleExists(answer, [], id)) {
+        if (customPuzzleExists(answer, id)) {
           customPuzzleNotice = 'Bu cevap zaten havuzda var.'
           renderConfig()
           return
         }
 
-        customPuzzles = customPuzzles.map((puzzle) => puzzle.id === id ? {
+        const next = customPuzzles.map((puzzle) => puzzle.id === id ? {
           ...puzzle,
-          answer: String(answer).trim(),
-          category: String(category || 'Ã–zel Soru').trim() || 'Ã–zel Soru',
+          answer: cleanAnswer(answer),
+          category: String(category || 'Özel Soru').trim() || 'Özel Soru',
           sourceTitle: String(sourceTitle || '').trim(),
-          clue: String(sourceTitle || 'Ã–zel soru').trim() || 'Ã–zel soru',
+          clue: String(sourceTitle || 'Özel soru').trim() || 'Özel soru',
           speaker: String(speaker || 'Host').trim() || 'Host',
           difficulty: String(difficulty || 'medium').trim() || 'medium',
           enabled,
         } : puzzle)
-        persistCustomPuzzles()
+        if (!savePuzzlePool(customPuzzleStorageKey, next)) return
+        document.getElementById(`edit-answer-${id}`).closest('article')
+          .querySelectorAll('[data-edited]').forEach((field) => delete field.dataset.edited)
         customPuzzleNotice = 'Kaydedildi.'
         renderConfig()
       }
 
       function startNameEdit(index) {
-        if (savePendingPlayer !== null) return
+        if (isSpinning() || savePendingPlayer !== null) return
         editingPlayer = index
         editDraft = contestants[index]
         editError = ''
@@ -914,7 +1049,7 @@
         const input = document.querySelector(`#player-name-input-${index}`)
         editDraft = input?.value || ''
         const nextName = editDraft.trim()
-        const normalizedName = nextName.toLocaleUpperCase('tr-TR')
+        const normalizedName = nextName.normalize('NFC').toLocaleUpperCase('tr-TR')
 
         if (!nextName) {
           editError = 'Boş isim kaydedilemez.'
@@ -926,7 +1061,7 @@
           route()
           return
         }
-        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().toLocaleUpperCase('tr-TR') === normalizedName)) {
+        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().normalize('NFC').toLocaleUpperCase('tr-TR') === normalizedName)) {
           editError = 'Bu isim zaten kullanılıyor.'
           route()
           return
@@ -936,8 +1071,13 @@
         editError = ''
         route()
         window.setTimeout(() => {
-          contestants = contestants.map((name, playerIndex) => (playerIndex === index ? nextName : name))
-          persistContestantNames()
+          const next = contestants.map((name, playerIndex) => (playerIndex === index ? nextName : name))
+          if (!writeSaved(contestantStorageKey, next)) {
+            savePendingPlayer = null
+            route()
+            return
+          }
+          contestants = next
           editingPlayer = null
           editDraft = ''
           savePendingPlayer = null
@@ -954,25 +1094,37 @@
           .replaceAll("'", '&#39;')
       }
 
+      function puzzleHeading(puzzle) {
+        // Old lists and saved rounds can contain the original placeholder clues.
+        // Keep user-entered clues and sources, and show a category only once.
+        const legacy = { 'Saf Türk atasözü': 'Atasözü', 'Saf Türk deyimi': 'Deyim', 'Onaylı modern söz adayı': 'Modern Söz' }
+        const clue = Object.hasOwn(legacy, puzzle.clue) ? legacy[puzzle.clue] : puzzle.clue
+        const source = puzzle.speaker
+        const showSource = source && source !== 'Host' && (puzzle.isCustom || !['Türk Atasözü', 'Türk Deyimi', 'Anonim'].includes(source))
+        return `${showSource ? `<p class="eyebrow">${escapeHtml(source)}</p>` : ''}
+          ${clue && clue !== puzzle.category ? `<h2>${escapeHtml(clue)}</h2>` : ''}`
+      }
+
       function puzzlePanel(host = false) {
         const locked = isGameActionLocked()
+        const keyboard = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'
+        const extraLetters = guessableLetters(currentPuzzle().answer).filter((letter) => !keyboard.includes(letter))
         return `
           <section class="panel puzzle-panel">
             <div class="category-strip">
-              <span>${currentPuzzle().category}</span>
+              <span>${escapeHtml(currentPuzzle().category)}</span>
               <span>${[...normalizeTurkish(currentPuzzle().answer)].filter(isGuessableLetter).length} harf</span>
             </div>
-            <p class="eyebrow">${currentPuzzle().speaker}</p>
-            <h2>${currentPuzzle().clue}</h2>
-            <div class="board" style="--tile-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
+            ${puzzleHeading(currentPuzzle())}
+            <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
                 <button onclick="solve()" ${locked ? 'disabled' : ''}>Tahmin Et</button>
               </div>
-              <p class="eyebrow">Kullanılan Harfler</p>
-              <div class="keyboard">
-                ${'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('').map((letter) => {
+              <p class="eyebrow letter-prompt">${awaitingLetter ? 'Harf seç' : 'Harfler'}</p>
+              <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter ? 'data-next-action' : ''}>
+                ${[...keyboard, ...extraLetters].map((letter) => {
                   const used = guessed.includes(letter) || wrongLetters.includes(letter)
                   return `<button ${used || locked ? 'disabled' : ''} class="${guessed.includes(letter) ? 'used-correct' : wrongLetters.includes(letter) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
                 }).join('')}
@@ -983,18 +1135,42 @@
       }
 
       function tileSizeForAnswer(answer) {
-        const count = [...normalizeTurkish(answer)].filter(isGuessableLetter).length
-        if (count <= 35) return 66
-        if (count <= 60) return 56
-        if (count <= 90) return 46
-        if (count <= 115) return 38
-        return 32
+        const count = normalizeTurkishText(answer).length
+        if (answer.length > 110) return 23
+        if (answer.length > 85) return 32
+        if (count <= 28) return 60
+        if (count <= 45) return 48
+        if (count <= 60) return 40
+        return 36
+      }
+
+      function segmentResultText(segment) {
+        return segment.kind === 'points' ? `${formatPoints(segment.value)} puan` : segment.label
+      }
+
+      function segmentExplanation(segment) {
+        switch (segment.kind) {
+          case 'double': return `Doğru sessiz harf başına ${segment.value * 2} puan`
+          case 'bankrupt': {
+            const lost = scores[activePlayer].round
+            return lost ? `Tur puanı sıfırlanır • ${formatPoints(lost)} puan silindi` : 'Tur puanı sıfırlanır • Puan kaybı yok'
+          }
+          case 'pass': return activePlayerCount() === 1 ? 'Puan korunur, yeniden çevir' : 'Sıra değişir, puan korunur'
+          case 'free': return 'Ücretsiz harf seçimi puan kazandırmaz'
+          case 'again': return 'Aynı oyuncu yeniden çevirir'
+          case 'steal': {
+            const { amount } = transferPlan()
+            const result = amount ? `Rakipten ${amount} puan alındı` : 'Alınacak puan yok, yeniden çevir'
+            return `En fazla ${STEAL_LIMIT} puan • ${result}`
+          }
+          default: return ''
+        }
       }
 
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
-        const spinDisabled = wheelState === 'spinning'
+        const spinDisabled = isSpinning() || awaitingLetter
         const spinButtonLabel = puzzleSolved ? 'Yeni Bulmaca' : 'Çarkı Çevir'
         const segments = wheelSegments
           .map((segment, index) => wheelSegment(segment, index, angle))
@@ -1006,17 +1182,26 @@
           const point = polarPoint(index * angle, 49)
           return `<circle class="wheel-stud" cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="1.15"></circle>`
         }).join('')
-        return `
-          <div class="wheel ${wheelState === 'spinning' ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
+        const face = `
+          <div class="wheel ${isSpinning() ? 'is-spinning' : ''}" style="--wheel-rotation:${rotation}deg;--wheel-start:${spinStart}deg;--wheel-end:${spinEnd}deg;--spin-duration-ms:${spinDurationMs}ms">
             <svg class="wheel-face" viewBox="0 0 100 100" aria-hidden="true" onanimationend="completeSpin(${activeSpinId})">
               <g>${segments}</g>
               <g>${labels}</g>
               <g>${studs}</g>
             </svg>
-            <b>${visibleWheelResult()}</b>
-          </div>
-          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : ''}>${spinButtonLabel}</button>
-          <p class="wheel-status-note">${wheelState === 'spinning' ? 'Çark dönüyor...' : visibleWheelResult()}</p>
+            <b aria-live="polite" ${visibleWheelResult().length > 10 ? 'class="long-result"' : ''} ${isSpinning() ? 'tabindex="-1" autofocus' : ''}>${visibleWheelResult()}</b>
+          </div>`
+        return `
+          ${isSpinning() ? `
+            <div class="wheel wheel-placeholder" aria-hidden="true"></div>
+            <dialog class="spin-overlay" aria-label="Çark sonucu" oncancel="event.preventDefault()"
+              style="--fade-ms:${OVERLAY_FADE_MS}ms">
+              ${face}
+              <div class="spin-rule" role="status"></div>
+              ${soundControls(true)}
+            </dialog>` : face}
+          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
+          <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
       }
 
@@ -1029,11 +1214,14 @@
 
       function visibleExpectedAction() {
         if (wheelState === 'spinning') return 'Çark dönüyor.'
-        if (puzzleSolved) return 'Tur tamamlandı. Yeni bulmaca başlatın.'
-        if (awaitingLetter) return 'Host harf seçmeli.'
+        if (puzzleSolved) return 'Tur bitti. Yeni bulmacaya geçin.'
+        if (awaitingLetter) return 'Bir harf seçin.'
         if (displayedSpinResult?.needsRespin) return 'Tekrar çevir.'
         if (displayedSpinResult?.segment.kind === 'again') return 'Tekrar çevir.'
-        return 'Çark çevrilmeye hazır.'
+        if (guessed.length && ['points', 'double', 'free'].includes(displayedSpinResult?.segment.kind)) {
+          return 'Çarkı çevirin veya cevabı yazın.'
+        }
+        return 'Çarkı çevirin.'
       }
 
       function statusChipClass() {
@@ -1080,7 +1268,7 @@
               <button onclick="clearRoundFlow()">Temizle</button>
             </div>
             <div class="round-flow-list">
-              ${sortedEvents.length ? sortedEvents.map(roundFlowItem).join('') : '<article class="round-flow-item"><time>--:--</time><span>Henüz tur olayı yok.</span></article>'}
+              ${sortedEvents.length ? sortedEvents.map(roundFlowItem).join('') : '<article class="round-flow-item"><time>--:--</time><span>Tur henüz başlamadı.</span></article>'}
             </div>
           </section>
         `
@@ -1126,6 +1314,7 @@
       }
 
       function addRoundLogEvent(event) {
+        roundStarted = true
         if (roundLogEvents.some((item) => item.id === event.id)) return
         roundLogEvents.push({
           playerId: event.playerId,
@@ -1233,10 +1422,171 @@
         return MIN_SPIN_DURATION_MS + Math.floor(Math.random() * (MAX_SPIN_DURATION_MS - MIN_SPIN_DURATION_MS + 1))
       }
 
-      function getAudioContext() {
-        if (!soundEnabled) return null
+      function soundControls(compact = false) {
+        const id = compact ? 'wheel-controls' : 'host-controls'
+        return `<div class="host-settings">
+          <button type="button" data-settings aria-controls="${id}" aria-expanded="false" aria-label="Ayarlar" title="Ayarlar" onclick="toggleSettings(this)">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3"/>
+              <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-width="3"/>
+            </svg>
+          </button>
+          <div id="${id}" class="settings-popup" role="group" aria-label="Yayın ayarları" hidden>
+            ${compact ? '' : `
+              <button type="button" data-fullscreen>
+                <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
+              </button>
+              <div id="fullscreen-status" role="status"></div>`}
+            <div class="sound-level">
+              <label>Efekt sesi
+                <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
+                  aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
+              </label>
+              <output data-sfx-level>%${soundSettings.level}</output>
+            </div>
+            <button data-sfx-toggle type="button" aria-pressed="${soundSettings.muted}" onclick="toggleSound()">
+              ${soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'}
+            </button>
+            ${compact ? '' : `
+              <label>Sesleri dene
+                <select id="preview-effect" aria-label="Ses efekti">
+                  ${Object.entries(effects).map(([key, [name]]) => `<option value="${key}">${name}</option>`).join('')}
+                </select>
+              </label>
+              <button type="button" onclick="previewSound()">Dinle</button>
+              <span role="status" id="preview-message"></span>
+              <div id="game-resets" hidden>
+                <button type="button" id="restart-round" onclick="restartRound()">Turu Yeniden Başlat</button>
+                <button type="button" onclick="newGame()">Yeni Oyun</button>
+              </div>`}
+          </div>
+        </div>`
+      }
+
+      function closeSettings(returnFocus = false) {
+        const control = document.querySelector('[data-settings][aria-expanded="true"]')
+        if (!control) return
+        document.getElementById(control.getAttribute('aria-controls')).hidden = true
+        control.setAttribute('aria-expanded', 'false')
+        if (returnFocus) control.focus({ preventScroll: true })
+        document.querySelector('#preview-message').textContent = ''
+        document.querySelector('#fullscreen-status').textContent = ''
+      }
+
+      function toggleSettings(control) {
+        const popup = document.getElementById(control.getAttribute('aria-controls'))
+        const opening = popup.hidden
+        closeSettings()
+        if (!opening) return
+        if (popup.id === 'host-controls') {
+          document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning()
+          document.querySelector('#restart-round').disabled = isGameActionLocked() || !currentPuzzle()
+        }
+        popup.hidden = false
+        control.setAttribute('aria-expanded', 'true')
+        popup.querySelector('button,input').focus({ preventScroll: true })
+      }
+
+      function dismissOutside(event) {
+        if (!event.target.closest('.host-settings')) closeSettings()
+      }
+
+      // Stay in the same document so the wheel, audio and running clock survive.
+      function syncFullscreen() {
+        const button = document.querySelector('[data-fullscreen]')
+        const on = Boolean(document.fullscreenElement)
+        const text = on ? 'Tam ekrandan çık' : 'Tam ekran'
+        button.querySelector('[data-fullscreen-label]').textContent = text
+        button.setAttribute('aria-label', text)
+        button.setAttribute('aria-pressed', String(on))
+        button.title = text
+        document.querySelector('#fullscreen-status').textContent = ''
+      }
+
+      async function toggleFullscreen(event) {
+        const button = event.currentTarget
+        const message = document.querySelector('#fullscreen-status')
+        if (isSpinning() || button.disabled) return
+        if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen || !document.exitFullscreen) {
+          message.textContent = 'Bu görünümde tam ekran desteklenmiyor. Bağlantıyı doğrudan Chrome sekmesinde açın. Bilgisayarda F11 de kullanılabilir.'
+          return
+        }
+        const leave = Boolean(document.fullscreenElement)
+        button.disabled = true
         try {
-          audioContext ||= new (window.AudioContext || window.webkitAudioContext)()
+          if (leave) await document.exitFullscreen()
+          else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+          syncFullscreen()
+          closeSettings(true)
+        } catch {
+          syncFullscreen()
+          if (leave && !document.fullscreenElement) return
+          message.textContent = leave
+            ? 'Tam ekrandan çıkılamadı. Geri veya Esc tuşunu deneyin.'
+            : 'Tam ekran açılamadı. Chrome sekmesinde sayfayı doğrudan açın ve tam ekran iznini kontrol edin.'
+        } finally {
+          button.disabled = false
+        }
+      }
+
+      function saveSoundSettings() {
+        writeSaved(soundStorageKey, soundSettings)
+      }
+
+      function setSoundLevel(value) {
+        soundSettings.level = Number(value)
+        soundSettings.muted = soundSettings.level === 0
+        updateSound()
+      }
+
+      function toggleSound() {
+        soundSettings.muted = !soundSettings.muted
+        if (!soundSettings.muted && !soundSettings.level) soundSettings.level = DEFAULT_VOLUME
+        updateSound()
+        saveSoundSettings()
+      }
+
+      function updateSound() {
+        document.querySelectorAll('[data-sfx-toggle]').forEach((button) => {
+          button.textContent = soundSettings.muted ? 'Sesi aç' : 'Sesi kapat'
+          button.setAttribute('aria-pressed', String(soundSettings.muted))
+        })
+        document.querySelectorAll('[data-sfx-volume]').forEach(field => { field.value = soundSettings.level })
+        document.querySelectorAll('[data-sfx-level]').forEach(field => { field.textContent = `%${soundSettings.level}` })
+        document.querySelector('#preview-message').textContent = ''
+        if (!soundSettings.muted) getAudioContext()
+        applyMasterVolume()
+        if (soundSettings.muted) fadeCue()
+      }
+
+      function applyMasterVolume() {
+        if (!masterGain) return
+        const gain = masterGain.gain
+        // Idle Web Audio graphs may not advance an automation ramp until the
+        // next sound. Set the exact value between cues, ramp only during one.
+        gain.cancelScheduledValues(0)
+        if (activeCue) {
+          gain.setValueAtTime(gain.value, audioContext.currentTime)
+          gain.linearRampToValueAtTime(masterVolume(), audioContext.currentTime + 0.008)
+        } else {
+          gain.value = masterVolume()
+        }
+      }
+
+      function masterVolume() {
+        // Keep headroom for speech even with the slider at maximum.
+        return soundSettings.muted ? 0 : 0.24 * soundSettings.level / 100
+      }
+
+      function getAudioContext() {
+        if (!masterVolume()) return null
+        try {
+          if (!audioContext || audioContext.state === 'closed') {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)()
+            masterGain = audioContext.createGain()
+            masterGain.gain.value = masterVolume()
+            masterGain.connect(audioContext.destination)
+          }
           if (audioContext.state === 'suspended') audioContext.resume().catch(() => {})
           return audioContext
         } catch {
@@ -1244,341 +1594,251 @@
         }
       }
 
-      function audioVolume(level) {
-        return AUDIO_LEVELS.master * level
+      // A dry mechanical strike, resonant bell or buzzer plus short studio reflections.
+      // Each impulse is [material, delay in ms, frequency, decay in ms, intensity].
+      // Use fixed variations instead of consuming random numbers from the game draw.
+      const effects = {
+        bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
+        pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
+        double: ['2X', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
+        steal: ['Rakipten 250', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
+        free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
+        again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
+        ratchet: ['Çark tıkı', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
+        stop: ['Çark duruşu', 147, .73, ['bolt',0,224,23,1], ['wood',21,378,13,.41]],
+        hit: ['Doğru harf', 234, .70, ['brass',0,817,50,1]],
+        miss: ['Yanlış harf', 150, .55, ['buzz',0,167,88,1]],
+        score: ['Puan kazanma', 252, .74, ['wood',0,336,12,.68], ['brass',22,693,52,1]],
+        win: ['Doğru cevap ve tur zaferi', 398, .83, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
+        wrong: ['Yanlış cevap', 318, .70, ['buzz',0,128,246,1]],
+        warning: ['Son beş saniye', 85, .30, ['wood',0,705,10,1]],
+        timeout: ['Süre doldu', 280, .63, ['buzz',0,207,67,1], ['buzz',119,207,71,.94]],
       }
+      const soundBuffers = new Map()
 
-      function playAudioOnce(eventId, play) {
-        if (eventId) {
-          if (audioPlayedEvents.has(eventId)) return
-          audioPlayedEvents.add(eventId)
-          if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
+      function studioSample(context, key, variant) {
+        const rate = context.sampleRate
+        const cacheKey = [rate, key, variant].join('/')
+        if (soundBuffers.has(cacheKey)) return soundBuffers.get(cacheKey)
+        const [, length, peak, ...impulses] = effects[key]
+        const buffer = context.createBuffer(1, Math.ceil(rate * length / 1000), rate)
+        const pcm = buffer.getChannelData(0)
+        let seed = 7531 + variant * 103
+        const pitch = [1, .937, 1.052, .976, 1.027][variant]
+        for (const [material, delay, hz, decay, volume] of impulses) {
+          const offset = Math.round(delay * rate / 1000)
+          const width = decay / 1000
+          let air = 0
+          let phase = 0
+          for (let i = offset; i < pcm.length; i++) {
+            const t = (i - offset) / rate
+            const u = t / width
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+            air += (seed / 2147483648 - 1 - air) * Math.min(.65, 10200 / rate)
+            const a = Math.PI * 2 * hz * pitch * t
+            let sample
+            if (material === 'brass') {
+              // A single felt mallet with uneven partials and a softly beating rim.
+              sample = (Math.sin(a) + .25 * Math.sin(1.008 * a + .13)) * Math.exp(-u)
+                + (.34 * Math.sin(2.68 * a) + .12 * Math.sin(4.14 * a)) * Math.exp(-2.8 * u)
+                + .25 * air * Math.exp(-350 * t)
+            } else if (material === 'buzz' || material === 'drop') {
+              // A reed vibrating against a stop. Bankruptcy loses tension and drops in pitch.
+              if (u > 1.5) break
+              const falling = material === 'drop'
+              const speed = falling ? .48 + .52 * Math.exp(-2.2 * u) : 1 + .009 * Math.sin(48 * t)
+              phase += Math.PI * 2 * hz * speed / rate
+              const reed = Math.sin(phase) + .28 * Math.sin(phase * 2 + .09) + .16 * Math.sin(phase * 3)
+              const gate = Math.min(1, 95 * t) * Math.exp(-Math.max(0, u - .82) * 8)
+              sample = gate * Math.tanh((falling ? 1.4 : 2.5) * reed + .10 * air)
+              sample *= falling ? Math.exp(-.75 * u) : .84 + .16 * Math.sin(2 * Math.PI * 50 * t)
+            } else if (material === 'brush') {
+              if (u >= 1) break
+              sample = 2.4 * air * Math.sin(Math.PI * u)
+            } else {
+              if (u > 7) break
+              const metal = material === 'bolt'
+              sample = Math.exp(-u) * (.67 * Math.sin(a) + .31 * Math.sin((metal ? 2.52 : 1.59) * a))
+                + Math.exp(-2.7 * u) * ((metal ? 1.53 : .96) * air + .20 * Math.sin(3.24 * a))
+            }
+            pcm[i] += sample * volume * Math.min(1, t * 800)
+          }
         }
-        play()
-      }
-
-      function playCasinoTone({ frequency, endFrequency, startTime = 0, duration = 0.12, type = 'triangle', volume = 0.2, filter = 4200 }) {
-        const context = getAudioContext()
-        if (!context) return
-        try {
-          const now = context.currentTime + startTime
-          const oscillator = context.createOscillator()
-          const filterNode = context.createBiquadFilter()
-          const gain = context.createGain()
-          oscillator.type = type
-          oscillator.frequency.setValueAtTime(frequency, now)
-          if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), now + duration)
-          filterNode.type = 'lowpass'
-          filterNode.frequency.setValueAtTime(filter, now)
-          filterNode.Q.setValueAtTime(0.5, now)
-          gain.gain.setValueAtTime(0.0001, now)
-          gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.018, duration * 0.25))
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-          oscillator.connect(filterNode)
-          filterNode.connect(gain)
-          gain.connect(context.destination)
-          oscillator.start(now)
-          oscillator.stop(now + duration + 0.04)
-        } catch {}
-      }
-
-      function playCasinoChord(notes, level, eventId) {
-        playAudioOnce(eventId, () => {
-          notes.forEach((note) => {
-            playCasinoTone({
-              frequency: note.frequency,
-              endFrequency: note.endFrequency,
-              startTime: note.startTime || 0,
-              duration: note.duration,
-              type: note.type || 'triangle',
-              volume: audioVolume(level) * (note.volumeScale || 1),
-              filter: note.filter || 4600,
-            })
-          })
-        })
-      }
-
-      function createClickNoiseBuffer(context, duration) {
-        const sampleCount = Math.max(1, Math.floor(context.sampleRate * duration))
-        const buffer = context.createBuffer(1, sampleCount, context.sampleRate)
-        const data = buffer.getChannelData(0)
-        for (let index = 0; index < sampleCount; index += 1) {
-          const decay = 1 - index / sampleCount
-          data[index] = (Math.random() * 2 - 1) * decay * decay
+        // Non-feedback early reflections, no continuous noise or long reverb tails.
+        let highest = 0
+        const left = Math.round(rate * .019)
+        const right = Math.round(rate * .033)
+        const back = Math.round(rate * .057)
+        for (let i = pcm.length - 1; i >= 0; i--) {
+          if (i >= left) pcm[i] += .097 * pcm[i-left]
+          if (i >= right) pcm[i] -= .070 * pcm[i-right]
+          if (i >= back) pcm[i] += .035 * pcm[i-back]
+          pcm[i] *= Math.min(1, (pcm.length - i - 1) / (.015 * rate))
+          highest = Math.max(highest, Math.abs(pcm[i]))
         }
+        const scale = peak / Math.max(.001, highest)
+        for (let i=0; i<pcm.length; i++) pcm[i] *= scale
+        soundBuffers.set(cacheKey, buffer)
         return buffer
       }
 
-      function randomRange(min, max) {
-        return min + Math.random() * (max - min)
+      // Decode the two host recordings silently. Only a gesture opens the output device.
+      function loadRecordings(files) {
+        const clips = {}
+        for (const [key, url] of Object.entries(files)) {
+          const clip = clips[key] = { buffer: null }
+          clip.ready = (async () => {
+            try {
+              const response = await fetch(url)
+              if (!response.ok || !/^audio\/(?:mpeg|mp3)(?:;|$)/i.test(response.headers.get('Content-Type'))) return
+              const data = await response.arrayBuffer()
+              const decoder = new OfflineAudioContext(1, 1, 44100)
+              clip.buffer = await decoder.decodeAudioData(data)
+            } catch {
+              // Missing, corrupt or unsupported audio uses the existing studio cue.
+            } finally {
+              clip.settled = true
+            }
+          })()
+        }
+        return clips
       }
 
-      function connectWheelClickFilterChain(context, source, destination, now) {
-        const highPass = context.createBiquadFilter()
-        const lowMidCut = context.createBiquadFilter()
-        const presencePeak = context.createBiquadFilter()
-        const lowPass = context.createBiquadFilter()
-
-        highPass.type = 'highpass'
-        highPass.frequency.setValueAtTime(160, now)
-        highPass.Q.setValueAtTime(0.7, now)
-        lowMidCut.type = 'peaking'
-        lowMidCut.frequency.setValueAtTime(320, now)
-        lowMidCut.gain.setValueAtTime(-1.5, now)
-        lowMidCut.Q.setValueAtTime(1.0, now)
-        presencePeak.type = 'peaking'
-        presencePeak.frequency.setValueAtTime(1100, now)
-        presencePeak.gain.setValueAtTime(2, now)
-        presencePeak.Q.setValueAtTime(0.8, now)
-        lowPass.type = 'lowpass'
-        lowPass.frequency.setValueAtTime(3500, now)
-
-        source.connect(highPass)
-        highPass.connect(lowMidCut)
-        lowMidCut.connect(presencePeak)
-        presencePeak.connect(lowPass)
-        lowPass.connect(destination)
+      function fadeCue() {
+        cueVersion++
+        if (!activeCue) return
+        const { source, envelope } = activeCue
+        const now = source.context.currentTime
+        const level = envelope.gain.value
+        envelope.gain.cancelScheduledValues(now)
+        envelope.gain.setValueAtTime(level, now)
+        envelope.gain.linearRampToValueAtTime(0, now + .008)
+        source.stop(now + .01)
+        activeCue = null
       }
 
-      function playMechanicalWheelClick(variant = 0, finalClick = false) {
+      function playCue(eventId, key, variant = 0) {
+        if (eventId && audioPlayedEvents.has(eventId)) return
         const context = getAudioContext()
         if (!context) return
+        const now = context.currentTime
+        const tick = key === 'ratchet'
+        if (tick && now - lastTickTime < .067) return
+        if (activeCue?.key === key && now - activeCue.start < .070) return
+        if (eventId) {
+          audioPlayedEvents.add(eventId)
+          if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
+        }
+        if (tick) lastTickTime = now
+        const clip = recordedEffects[key]
+        if (clip && !clip.settled) {
+          // One bounded wait, never replay a stale cue after a mute, reset or new event.
+          const version = ++cueVersion
+          const timeout = new Promise(resolve => window.setTimeout(resolve, 600))
+          Promise.race([clip.ready, timeout]).then(() => {
+            if (version === cueVersion && masterVolume() && context === audioContext)
+              startCue(context, key, variant, clip.buffer)
+          })
+          return true
+        }
+        return startCue(context, key, variant, clip?.buffer)
+      }
+
+      function startCue(context, key, variant, recording) {
         try {
-          const now = context.currentTime
-          const noise = context.createBufferSource()
-          const noiseHighPass = context.createBiquadFilter()
-          const noiseLowPass = context.createBiquadFilter()
-          const noiseGain = context.createGain()
-          const body = context.createOscillator()
-          const bodyGain = context.createGain()
-          const outputGain = context.createGain()
-          const noiseDuration = 0.018
-          const bodyDuration = finalClick ? 0.075 : 0.038
-          const attack = finalClick ? 0.002 : 0.001
-          const decay = finalClick ? 0.070 : 0.035
-          const bodyStartFrequency = finalClick ? 320 : 430
-          const bodyEndFrequency = finalClick ? 250 : 280
-          const level = audioVolume(finalClick ? WHEEL_AUDIO_LEVELS.finalClick : WHEEL_AUDIO_LEVELS.click)
-          const playbackRate = finalClick ? randomRange(0.94, 0.99) : randomRange(0.98, 1.07)
-
-          noise.buffer = createClickNoiseBuffer(context, noiseDuration)
-          noise.playbackRate.setValueAtTime(playbackRate, now)
-          noiseHighPass.type = 'highpass'
-          noiseHighPass.frequency.setValueAtTime(400, now)
-          noiseLowPass.type = 'lowpass'
-          noiseLowPass.frequency.setValueAtTime(4000, now)
-          noiseGain.gain.setValueAtTime(0.0001, now)
-          noiseGain.gain.linearRampToValueAtTime(level * 0.55, now + attack)
-          noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
-
-          body.type = 'triangle'
-          body.frequency.setValueAtTime(bodyStartFrequency, now)
-          body.frequency.exponentialRampToValueAtTime(bodyEndFrequency, now + bodyDuration)
-          bodyGain.gain.setValueAtTime(0.0001, now)
-          bodyGain.gain.linearRampToValueAtTime(level * 0.8, now + attack)
-          bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + decay)
-          outputGain.gain.setValueAtTime(1, now)
-
-          noise.connect(noiseHighPass)
-          noiseHighPass.connect(noiseLowPass)
-          noiseLowPass.connect(noiseGain)
-          noiseGain.connect(outputGain)
-          body.connect(bodyGain)
-          bodyGain.connect(outputGain)
-          connectWheelClickFilterChain(context, outputGain, context.destination, now)
-          noise.start(now)
-          noise.stop(now + noiseDuration + 0.01)
-          body.start(now)
-          body.stop(now + bodyDuration + 0.02)
-        } catch {}
+          const source = context.createBufferSource()
+          source.buffer = recording || studioSample(context, key, variant)
+          const envelope = context.createGain()
+          const start = context.currentTime + (activeCue ? .009 : 0)
+          fadeCue()
+          source.connect(envelope)
+          envelope.connect(masterGain)
+          activeCue = { source, envelope, start, key }
+          source.onended = () => {
+            source.disconnect()
+            envelope.disconnect()
+            if (activeCue?.source === source) activeCue = null
+            if (!activeCue) applyMasterVolume()
+          }
+          source.start(start)
+          return true
+        } catch {
+          // Audio is optional. A failed device must never interrupt the wheel.
+          return false
+        }
       }
 
-      function playSpinStop(eventId) {
-        playAudioOnce(eventId, () => playMechanicalWheelClick(0, true))
-      }
+      function playMechanicalWheelClick(variant) { playCue(null, 'ratchet', variant) }
+      function playSpinStop(id) { playCue(id, 'stop') }
 
       function scheduleWheelTicks(spinResult) {
-        const durationMs = Math.max(MIN_SPIN_DURATION_MS, Math.min(MAX_SPIN_DURATION_MS, spinResult?.spinDurationMs || MIN_SPIN_DURATION_MS))
-        const segmentAngle = 360 / wheelSegments.length
-        const startBoundary = Math.floor(spinStart / segmentAngle)
-        let lastBoundary = startBoundary
-        const playedBoundaries = new Set()
-        const tickTimers = []
-        const sampleCount = Math.max(120, Math.round(durationMs / 16))
-
-        for (let sample = 1; sample <= sampleCount; sample += 1) {
-          const timeRatio = sample / sampleCount
-          let animationProgress = timeRatio
-          if (timeRatio <= 0.78) {
-            animationProgress = (timeRatio / 0.78) * ((spinResult.finalRotationDegrees - 14 - spinStart) / (spinResult.finalRotationDegrees - spinStart))
-          } else if (timeRatio <= 0.88) {
-            animationProgress = ((spinResult.finalRotationDegrees - 14 - spinStart) + ((timeRatio - 0.78) / 0.10) * 20) / (spinResult.finalRotationDegrees - spinStart)
-          }
-          const easedProgress = Math.max(0, Math.min(1, 0.04 * animationProgress + 0.96 * Math.pow(animationProgress, 1.72)))
-          const currentRotation = spinStart + (spinResult.finalRotationDegrees - spinStart) * easedProgress
-          const currentBoundary = Math.floor(currentRotation / segmentAngle)
-          if (currentBoundary !== lastBoundary) {
-            const step = currentBoundary > lastBoundary ? 1 : -1
-            for (let boundary = lastBoundary + step; step > 0 ? boundary <= currentBoundary : boundary >= currentBoundary; boundary += step) {
-              if (playedBoundaries.has(boundary)) continue
-              playedBoundaries.add(boundary)
-              const variant = playedBoundaries.size % 3
-              const timerId = window.setTimeout(() => playMechanicalWheelClick(variant, false), Math.max(20, durationMs * timeRatio - 20))
-              tickTimers.push(timerId)
-            }
-            lastBoundary = currentBoundary
-          }
+        const step = 360 / wheelSegments.length
+        const travel = spinResult.finalRotationDegrees - spinStart
+        const timers = []
+        let previous = -Infinity
+        // Invert the cubic ease-out. Skip some studs at high speed to prevent a buzz.
+        for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
+          const fraction = (angle - spinStart) / travel
+          const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
+          if (time - previous < 100) continue
+          previous = time
+          const variant = timers.length % 5
+          timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
         }
-
-        return tickTimers
+        return timers
       }
 
       function playWheelSpin(spinResult) {
-        stopWheelSpin()
-        if (!getAudioContext()) return
-        wheelSpinAudio = {
-          spinId: spinResult?.spinId,
-          playedFinalStop: false,
-          tickTimers: scheduleWheelTicks(spinResult),
-        }
+        stopAllSounds()
+        getAudioContext()
+        wheelSpinAudio = scheduleWheelTicks(spinResult)
       }
 
       function stopWheelSpin() {
-        if (!wheelSpinAudio) return
-        try {
-          wheelSpinAudio.tickTimers?.forEach((timerId) => window.clearTimeout(timerId))
-        } catch {}
+        wheelSpinAudio?.forEach((timerId) => window.clearTimeout(timerId))
         wheelSpinAudio = null
-      }
-
-      function playWheelStop() {
-        playSpinStop(`spin-stop-${displayedSpinResult?.spinId || pendingSpinResult?.spinId || Date.now()}`)
-      }
-
-      function playCorrectLetter(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.11, volumeScale: 0.75 },
-          { frequency: 659, startTime: 0.09, duration: 0.12, volumeScale: 0.82 },
-          { frequency: 784, startTime: 0.19, duration: 0.16, volumeScale: 0.9 },
-        ], AUDIO_LEVELS.correctLetter, eventId)
-      }
-
-      function playWrongLetter(eventId) {
-        playCasinoChord([
-          { frequency: 330, endFrequency: 294, duration: 0.16, type: 'triangle', volumeScale: 0.8, filter: 2600 },
-          { frequency: 262, endFrequency: 196, startTime: 0.16, duration: 0.20, type: 'triangle', volumeScale: 0.9, filter: 2400 },
-        ], AUDIO_LEVELS.wrongLetter, eventId)
-      }
-
-      function playScoreWin(eventId) {
-        playCasinoChord([
-          { frequency: 988, duration: 0.07, type: 'square', volumeScale: 0.45, filter: 3200 },
-          { frequency: 1319, startTime: 0.07, duration: 0.09, type: 'triangle', volumeScale: 0.75 },
-        ], AUDIO_LEVELS.scoreWin, eventId)
-      }
-
-      function playBankrupt(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 294, duration: 0.30, type: 'triangle', volumeScale: 0.85, filter: 2600 },
-          { frequency: 294, endFrequency: 247, startTime: 0.22, duration: 0.28, type: 'triangle', volumeScale: 0.9, filter: 2200 },
-          { frequency: 147, startTime: 0.54, duration: 0.20, type: 'triangle', volumeScale: 1.05, filter: 1600 },
-        ], AUDIO_LEVELS.specialResult, eventId)
-      }
-
-      function playPassSound(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 330, duration: 0.16, type: 'triangle', volumeScale: 0.7, filter: 2400 },
-          { frequency: 262, startTime: 0.15, duration: 0.18, type: 'triangle', volumeScale: 0.75, filter: 2200 },
-        ], AUDIO_LEVELS.specialResult * 0.75, eventId)
-      }
-
-      function playDouble(eventId) {
-        playCasinoChord([
-          { frequency: 659, duration: 0.12, volumeScale: 0.75 },
-          { frequency: 988, startTime: 0.10, duration: 0.16, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.25, duration: 0.18, volumeScale: 0.9 },
-        ], AUDIO_LEVELS.specialResult, eventId)
-      }
-
-      function playFreeLetter(eventId) {
-        playCasinoChord([
-          { frequency: 740, duration: 0.15, volumeScale: 0.62 },
-          { frequency: 1175, startTime: 0.13, duration: 0.20, volumeScale: 0.82 },
-          { frequency: 1568, startTime: 0.30, duration: 0.18, type: 'triangle', volumeScale: 0.65 },
-        ], AUDIO_LEVELS.specialResult * 0.88, eventId)
-      }
-
-      function playSpinAgain(eventId) {
-        playCasinoChord([
-          { frequency: 440, endFrequency: 784, duration: 0.22, volumeScale: 0.78 },
-          { frequency: 988, startTime: 0.22, duration: 0.16, type: 'square', volumeScale: 0.32, filter: 3200 },
-        ], AUDIO_LEVELS.specialResult * 0.9, eventId)
-      }
-
-      function playStealPoints(eventId) {
-        playCasinoChord([
-          { frequency: 880, endFrequency: 622, duration: 0.16, type: 'triangle', volumeScale: 0.65 },
-          { frequency: 784, endFrequency: 1175, startTime: 0.16, duration: 0.24, type: 'triangle', volumeScale: 0.9 },
-          { frequency: 1568, startTime: 0.36, duration: 0.10, type: 'square', volumeScale: 0.24, filter: 3400 },
-        ], AUDIO_LEVELS.specialResult * 0.85, eventId)
-      }
-
-      function playCorrectAnswer(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.16, volumeScale: 0.7 },
-          { frequency: 659, startTime: 0.14, duration: 0.16, volumeScale: 0.76 },
-          { frequency: 784, startTime: 0.28, duration: 0.18, volumeScale: 0.84 },
-          { frequency: 1047, startTime: 0.44, duration: 0.24, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.66, duration: 0.34, volumeScale: 0.72 },
-        ], AUDIO_LEVELS.roundWin, eventId)
-      }
-
-      function playWrongAnswer(eventId) {
-        playCasinoChord([
-          { frequency: 392, endFrequency: 330, duration: 0.22, volumeScale: 0.86, filter: 2600 },
-          { frequency: 294, endFrequency: 220, startTime: 0.20, duration: 0.30, volumeScale: 0.92, filter: 2200 },
-        ], AUDIO_LEVELS.wrongLetter, eventId)
-      }
-
-      function playTimerTick(eventId) {
-        playCasinoChord([
-          { frequency: 1047, duration: 0.045, type: 'square', volumeScale: 0.35, filter: 3000 },
-        ], AUDIO_LEVELS.timer, eventId)
-      }
-
-      function playTimerExpired(eventId) {
-        playCasinoChord([
-          { frequency: 659, endFrequency: 523, duration: 0.18, volumeScale: 0.72, filter: 2600 },
-          { frequency: 392, endFrequency: 262, startTime: 0.18, duration: 0.30, volumeScale: 0.84, filter: 2200 },
-        ], AUDIO_LEVELS.timer * 1.12, eventId)
-      }
-
-      function playRoundWin(eventId) {
-        playCorrectAnswer(eventId)
-      }
-
-      function playGameWin(eventId) {
-        playCasinoChord([
-          { frequency: 523, duration: 0.18, volumeScale: 0.72 },
-          { frequency: 659, startTime: 0.16, duration: 0.18, volumeScale: 0.78 },
-          { frequency: 784, startTime: 0.32, duration: 0.18, volumeScale: 0.84 },
-          { frequency: 1047, startTime: 0.50, duration: 0.26, volumeScale: 0.92 },
-          { frequency: 1319, startTime: 0.76, duration: 0.32, volumeScale: 0.86 },
-          { frequency: 1568, startTime: 1.06, duration: 0.42, volumeScale: 0.78 },
-        ], AUDIO_LEVELS.gameWin, eventId)
       }
 
       function stopAllSounds() {
         stopWheelSpin()
+        fadeCue()
+      }
+
+      function playCorrectLetter(id) { playCue(id, 'hit') }
+      function playWrongLetter(id) { playCue(id, 'miss') }
+      function playScoreWin(id) { playCue(id, 'score') }
+      function playBankrupt(id) { playCue(id, 'bankrupt') }
+      function playPassSound(id) { playCue(id, 'pass') }
+      function playDouble(id) { playCue(id, 'double') }
+      function playFreeLetter(id) { playCue(id, 'free') }
+      function playSpinAgain(id) { playCue(id, 'again') }
+      function playStealPoints(id) { playCue(id, 'steal') }
+      function playCorrectAnswer(id) { playCue(id, 'win') }
+      function playWrongAnswer(id) { playCue(id, 'wrong') }
+      function playTimerTick(id) { playCue(id, 'warning') }
+      function playTimerExpired(id) { playCue(id, 'timeout') }
+      function playRoundWin(id) { playCue(id, 'win') }
+      function playGameWin(id) { playCue(id, 'win') }
+
+      function previewSound() {
+        const message = document.querySelector('#preview-message')
+        const key = document.querySelector('#preview-effect').value
+        if (!masterVolume()) {
+          message.textContent = 'Ses kapalı. Üst çubuktan sesi açın.'
+          return
+        }
+        const played = playCue(null, key)
+        message.textContent = played === false || !audioContext
+          ? 'Efekt çalınamadı. Tarayıcıdaki ses iznini kontrol edin.'
+          : effects[key][0]
       }
 
       function playSegmentResultSound(segment, spinId) {
-        if (segment.kind === 'bankrupt') playBankrupt(`bankrupt-sound-${spinId}`)
-        if (segment.kind === 'pass') playPassSound(`pass-sound-${spinId}`)
-        if (segment.kind === 'double') playDouble(`double-sound-${spinId}`)
-        if (segment.kind === 'free') playFreeLetter(`free-sound-${spinId}`)
-        if (segment.kind === 'again') playSpinAgain(`again-sound-${spinId}`)
-        if (segment.kind === 'steal') playStealPoints(`steal-spin-sound-${spinId}`)
+        const effects = {
+          points: playSpinStop, bankrupt: playBankrupt, pass: playPassSound,
+          double: playDouble, free: playFreeLetter, again: playSpinAgain, steal: playStealPoints,
+        }
+        effects[segment.kind]?.(`wheel-result-${spinId}`)
       }
 
       function timerClass() {
@@ -1610,9 +1870,9 @@
               <label>
                 Zorluk
                 <select id="edit-difficulty-${escapeHtml(puzzle.id)}">
-                  <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
-                  <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
-                  <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                  <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>Kolay</option>
+                  <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>Orta</option>
+                  <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>Zor</option>
                 </select>
               </label>
               <label>
@@ -1621,8 +1881,8 @@
               </label>
             </div>
             <div class="name-actions">
-              <button class="primary" onclick="saveCustomPuzzle('${escapeHtml(puzzle.id)}')">Kaydet</button>
-              <button onclick="deleteCustomPuzzle('${escapeHtml(puzzle.id)}')">Sil</button>
+              <button class="primary" data-id="${escapeHtml(puzzle.id)}" onclick="saveCustomPuzzle(this.dataset.id)">Kaydet</button>
+              <button data-id="${escapeHtml(puzzle.id)}" onclick="deleteCustomPuzzle(this.dataset.id)">Sil</button>
             </div>
           </article>
         `
@@ -1656,7 +1916,7 @@
         return `
           <details class="setup-details" open>
             <summary>İçerik Özeti</summary>
-            <p>Bu listede oyunda kullanılabilecek cevaplar bulunur. Aktif, doğrulanmış ve onaylanmış cevaplar rastgele bulmaca havuzuna girer. Pasif veya doğrulanmamış cevaplar Kurulum ekranında görünür ama oyunda seçilmez.</p>
+            <p>Oyuna yalnızca açık, kaynağı doğrulanmış ve onaylanmış sorular girer. Diğer sorular listede kalır.</p>
             <div class="setup-summary-grid">
               <span><strong>${summary.total}</strong>Toplam cevap</span>
               <span><strong>${summary.active}</strong>Aktif cevap</span>
@@ -1679,23 +1939,12 @@
           <details class="setup-details">
             <summary>Oyun Kuralları</summary>
             <ul class="setup-rule-list">
-              <li>Demodefelek host kontrollü bir kelime-çark oyunudur.</li>
-              <li>Yarışmacılar uygulamaya bağlanmaz; host bütün işlemleri aktif yarışmacı adına yapar.</li>
-              <li>Her turda bir cevap bulunur ve oyuncular sırayla çark çevirir.</li>
-              <li>Çark sonucu puan veya 2X ise host harf seçer.</li>
-              <li>Doğru sessiz harfte oyuncu tur puanı kazanır ve sıra kendisinde kalır.</li>
-              <li>Yanlış harfte, yanlış sesli harfte veya süre dolduğunda sıra sonraki oyuncuya geçer.</li>
-              <li>Sesli harf 200 tur puanı karşılığında alınabilir.</li>
-              <li>Tam cevap doğru bilindiğinde veya son harf açıldığında tur tamamlanır.</li>
-              <li>Yeni bulmaca başladığında tur puanları sıfırlanır ve başlangıç oyuncusu aktif yarışmacılar arasında sırayla kayar.</li>
-            </ul>
-            <h3>Tur Tamamlanınca</h3>
-            <ul class="setup-rule-list">
-              <li>Timer durur.</li>
-              <li>Eski bulmaca üzerinde yeni harf seçilemez.</li>
-              <li>Eski bulmaca üzerinde yeni spin başlatılamaz.</li>
-              <li>Yeni Bulmaca ile yeni puzzle hazırlanır.</li>
-              <li>Yeni puzzle hazırlandıktan sonra host tekrar Çarkı Çevir'e basar.</li>
+              <li>Sunucu oyunu yönetir. Yarışmacılar sırayla çarkı çevirir.</li>
+              <li>Puan, 2X veya Serbest Harf gelince harf seçmek için 30 saniyeniz var.</li>
+              <li>Doğru harfte sıra sizde kalır. Yanlış harf, yanlış cevap veya süre sonu sırayı değiştirir.</li>
+              <li>Sesli harf çarkı çevirdikten sonra 200 tur puanına alınır. Serbest Harf gelirse ücret alınmaz.</li>
+              <li>Sıra sizdeyken çarkı çevirmeden önce veya çark durduktan sonra cevap verebilirsiniz.</li>
+              <li>Son harf açılınca veya doğru cevap verilince tur biter. Yeni Bulmaca ile sıradaki yarışmacı başlar.</li>
             </ul>
           </details>
         `
@@ -1708,17 +1957,19 @@
             <ul class="setup-rule-list">
               <li>Her oyuncunun Tur puanı ve Toplam puanı vardır.</li>
               <li>Tur puanı mevcut turda kazanılan geçici puandır.</li>
-              <li>Toplam puan bankalanmış puan ile mevcut tur puanının toplamı olarak gösterilir.</li>
+              <li>Toplam, önceki turlardan kazanılan puanları ve bu turun geçici puanını gösterir.</li>
               <li>Sessiz harfte puan: çark değeri x bulunan harf sayısı.</li>
               <li>Örnek: 400 x 3 = 1.200 tur puanı.</li>
-              <li>2X sonucunda bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>2X diliminde o seçimdeki doğru sessiz harf başına 300 × 2 puan kazanılır.</li>
               <li>Örnek: 300 x 3 x 2 = 1.800 tur puanı.</li>
               <li>Sesli harf 200 tur puanı karşılığında alınır.</li>
               <li>Serbest Harf ücretsiz harf hakkı verir, puan kazandırmaz.</li>
               <li>Yanlış tam cevapta oyuncunun tur puanından en fazla 250 düşer.</li>
               <li>Puan 0 altına inmez.</li>
-              <li>İflas yalnızca mevcut tur puanını sıfırlar; bankalanmış puan korunur.</li>
-              <li>Tur doğru cevapla bittiğinde kazanan oyuncunun tur puanı bankalanır ve 500 çözüm bonusu eklenir.</li>
+              <li>İflas sadece o turdaki puanı siler. Önceki turların puanları korunur.</li>
+              <li>Doğru cevap veya son harf turu bitirir. Kazanan bu turdaki puanını ve 500 bonusu alır. Diğer yarışmacıların sadece bu turdaki puanları silinir.</li>
+              <li>Harf Aç ücretsizdir. Sunucu son harfi açarsa o anda oynayan yarışmacı turu kazanır.</li>
+              <li>Yanlış sesli harfin ücreti geri verilmez. Yetersiz bakiyede harf hakkı ve sıra korunur.</li>
             </ul>
           </details>
         `
@@ -1732,26 +1983,28 @@
 
         return `
           <details class="setup-details">
-            <summary>Çark Segmentleri</summary>
-            <h3>Puan Segmentleri</h3>
+            <summary>Çark Dilimleri</summary>
+            <h3>Puan Dilimleri</h3>
             <p>${pointValues}</p>
             <ul class="setup-rule-list">
               <li>Sessiz harf doğruysa çark değeri bulunan harf sayısıyla çarpılır.</li>
-              <li>İFLAS: Aktif oyuncunun mevcut tur puanı sıfırlanır, bankalanmış puan korunur ve sıra sonraki oyuncuya geçer.</li>
+              <li>İFLAS: Yarışmacı bu turdaki puanını ve sırasını kaybeder.</li>
               <li>PAS: Puan değişmez ve sıra sonraki oyuncuya geçer.</li>
-              <li>2X: Bir sonraki doğru sessiz harf puanı iki kat olur.</li>
+              <li>2X: Bu seçimde doğru sessiz harf başına 600 puan verir.</li>
               <li>SERBEST HARF: Oyuncuya ücretsiz harf hakkı verir ve puan kazandırmaz.</li>
               <li>TEKRAR ÇEVİR: Sıra değişmeden aktif oyuncu tekrar çark çevirir.</li>
-              <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Rakiplerde tur puanı yoksa aktif oyuncu tekrar çevirir.</li>
+              <li>RAKİPTEN 250: Aktif oyuncu hariç en yüksek tur puanlı rakipten en fazla 250 puan alınır. Eşitlikte oturma sırasındaki ilk rakip seçilir. Alınabilecek puan yoksa aynı oyuncu tekrar çevirir.</li>
             </ul>
           </details>
         `
       }
 
-      function renderManagedPuzzleEditor() {
+      function renderManagedPuzzleEditor(rows) {
         return `
           <section class="panel">
             <h2>Bulmaca Cevapları</h2>
+            <p>Cevaplar 2–70 harf ve en fazla 180 karakter olabilir. Oyunda yalnızca aktif, doğrulanmış ve onaylanmış satırlar kullanılır.</p>
+            ${undoPuzzleChange?.key === puzzleListStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
             ${puzzleEditorNotice ? `<p>${escapeHtml(puzzleEditorNotice)}</p>` : ''}
             <div class="puzzle-table-wrapper">
               <table class="puzzle-table">
@@ -1763,29 +2016,29 @@
                     <th class="puzzle-col-answer">Cevap</th>
                     <th class="puzzle-col-difficulty">Zorluk</th>
                     <th class="puzzle-col-source">Kaynak</th>
-                    <th class="puzzle-col-check">Verified</th>
-                    <th class="puzzle-col-check">Reviewed</th>
+                    <th class="puzzle-col-check">Doğrulandı</th>
+                    <th class="puzzle-col-check">Onaylandı</th>
                     <th class="puzzle-col-delete">Sil</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${managedPuzzles.map((puzzle, index) => `
+                  ${rows.map((puzzle, index) => `
                     <tr data-puzzle-row="${escapeHtml(puzzle.id)}">
-                      <td><input class="puzzle-order-input" value="${index + 1}" readonly /></td>
-                      <td><input data-puzzle-enabled type="checkbox" ${puzzle.enabled ? 'checked' : ''} /></td>
-                      <td><input data-puzzle-category value="${escapeHtml(puzzle.category || '')}" maxlength="40" /></td>
-                      <td><textarea class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
-                      <td>
-                        <select data-puzzle-difficulty>
-                          <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>easy</option>
-                          <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>medium</option>
-                          <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>hard</option>
+                      <td data-label="Sıra"><input aria-label="Sıra" class="puzzle-order-input" value="${index + 1}" readonly /></td>
+                      <td data-label="Aktif"><input aria-label="Aktif" data-puzzle-enabled type="checkbox" ${puzzle.enabled ? 'checked' : ''} /></td>
+                      <td data-label="Kategori"><input aria-label="Kategori" data-puzzle-category value="${escapeHtml(puzzle.category || '')}" maxlength="40" /></td>
+                      <td data-label="Cevap"><textarea aria-label="Cevap" class="answer-input" data-puzzle-answer rows="1" maxlength="180">${escapeHtml(puzzle.answer || '')}</textarea></td>
+                      <td data-label="Zorluk">
+                        <select aria-label="Zorluk" data-puzzle-difficulty>
+                          <option value="easy" ${puzzle.difficulty === 'easy' ? 'selected' : ''}>Kolay</option>
+                          <option value="medium" ${puzzle.difficulty === 'medium' ? 'selected' : ''}>Orta</option>
+                          <option value="hard" ${puzzle.difficulty === 'hard' ? 'selected' : ''}>Zor</option>
                         </select>
                       </td>
-                      <td><input data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
-                      <td><input data-puzzle-verified type="checkbox" ${puzzle.verified ? 'checked' : ''} /></td>
-                      <td><input data-puzzle-reviewed type="checkbox" ${puzzle.reviewed ? 'checked' : ''} /></td>
-                      <td><button class="delete-button" onclick="removeManagedPuzzle('${escapeHtml(puzzle.id)}')">Sil</button></td>
+                      <td data-label="Kaynak"><input aria-label="Kaynak" data-puzzle-speaker value="${escapeHtml(puzzle.speaker || '')}" maxlength="60" /></td>
+                      <td data-label="Doğrulandı"><input aria-label="Doğrulandı" data-puzzle-verified type="checkbox" ${puzzle.verified ? 'checked' : ''} /></td>
+                      <td data-label="Onaylandı"><input aria-label="Onaylandı" data-puzzle-reviewed type="checkbox" ${puzzle.reviewed ? 'checked' : ''} /></td>
+                      <td><button class="delete-button" onclick="removeManagedPuzzle(this.closest('tr').dataset.puzzleRow)">Sil</button></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -1800,8 +2053,129 @@
         `
       }
 
+      // Keep recovery local to this tab. It is independent of saved questions
+      // and is only read on an actual reload, never on a fresh visit.
+      function saveRound() {
+        if (!roundStarted && roundWarning) return
+        try {
+          const puzzle = currentPuzzle()
+          if (!puzzle) {
+            sessionStorage.removeItem(roundStorageKey)
+            return
+          }
+          const spin = pendingSpinResult || displayedSpinResult
+          sessionStorage.setItem(roundStorageKey, JSON.stringify({
+            version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
+            guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
+            history: puzzleHistory.map((item) => item.answer),
+            events: roundLogEvents.slice(-100),
+            rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
+            segmentIndex: spin?.segmentIndex ?? null,
+            pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
+          }))
+        } catch {
+          // Do not silently restore stale points after a failed write.
+          try { sessionStorage.removeItem(roundStorageKey) } catch {}
+          roundWarning = 'Tur kaydedilemedi. Sayfayı yenilemeyin, puanları not edin.'
+        }
+      }
+
+      function validRound(data) {
+        const count = data?.settings?.playerCount
+        const validPlayer = (n) => Number.isInteger(n) && n >= 0 && n < count
+        const validScore = (n) => Number.isSafeInteger(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER / 4
+        const segment = wheelSegments[data?.segmentIndex]
+        const validLetters = (list) => Array.isArray(list) && list.every((letter) =>
+          typeof letter === 'string' && isGuessableLetter(letter) && letter === normalizeTurkish(letter))
+        return data?.version === 1 && count === normalizePlayerCount(count) &&
+          ['mixed', 'culture', 'football'].includes(data.settings.topic) &&
+          validPlayer(data.activePlayer) && validPlayer(data.startingPlayer) &&
+          Array.isArray(data.scores) && data.scores.length === MAX_PLAYERS &&
+          data.scores.every((score) => validScore(score?.round) && validScore(score?.total)) &&
+          typeof data.puzzle?.answer === 'string' && normalizeTurkishText(data.puzzle.answer).length > 0 &&
+          validScore(data.puzzleIndex) && validScore(data.activeSpinId) &&
+          validLetters(data.guessed) && validLetters(data.wrongLetters) &&
+          Array.isArray(data.history) && data.history.every((answer) => typeof answer === 'string') &&
+          Array.isArray(data.events) && data.events.every((event) => typeof event?.message === 'string' &&
+            Number.isFinite(new Date(event.createdAt).getTime())) &&
+          [data.pending, data.awaitingLetter, data.puzzleSolved, data.needsRespin].every((flag) => typeof flag === 'boolean') &&
+          Number.isInteger(data.timerRemaining) && data.timerRemaining >= 1 && data.timerRemaining <= 30 &&
+          Number.isFinite(data.rotation) && data.rotation >= 0 && data.rotation < 360 &&
+          (data.segmentIndex === null || Number.isInteger(data.segmentIndex) && segment &&
+            getSegmentIndexAtPointer(data.rotation, wheelSegments.length) === data.segmentIndex) &&
+          (!data.pending || (segment && !data.awaitingLetter && !data.puzzleSolved)) &&
+          (!data.awaitingLetter || (!data.puzzleSolved && ['points','double','free'].includes(segment?.kind))) &&
+          (!data.puzzleSolved || (data.scores.every((score) => !score.round) &&
+            isPuzzleFullyRevealed(data.puzzle.answer, data.guessed)))
+      }
+
+      function restoreRound() {
+        let data
+        try {
+          if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') {
+            // A fresh visit must not resurrect an earlier tab session on the next reload.
+            sessionStorage.removeItem(roundStorageKey)
+            return
+          }
+          const raw = sessionStorage.getItem(roundStorageKey)
+          if (!raw) return
+          data = JSON.parse(raw)
+          if (!validRound(data)) throw new Error('Invalid round')
+        } catch {
+          roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
+          return
+        }
+        // Older snapshots only existed after play began. Never treat a game
+        // with scores as an untouched board when applying new settings.
+        roundStarted = data.initial !== true || data.scores.some(s => s.round || s.total)
+        if (!roundStarted) {
+          const index = currentPuzzlePool().findIndex(p => p.answer === data.puzzle.answer)
+          if (index >= 0) puzzleIndex = index
+          return
+        }
+        settings = data.settings
+        scores = data.scores
+        activeRoundPuzzle = data.puzzle
+        puzzleIndex = data.puzzleIndex
+        activePlayer = data.activePlayer
+        startingPlayer = data.startingPlayer
+        guessed = data.guessed
+        wrongLetters = data.wrongLetters
+        puzzleSolved = data.puzzleSolved
+        awaitingLetter = data.awaitingLetter
+        timerRemaining = data.timerRemaining
+        puzzleHistory = data.history.map((answer) => ({ answer }))
+        roundLogEvents = data.events
+        eventMessage = data.eventMessage
+        rotation = data.rotation
+        activeSpinId = data.activeSpinId
+        lastWheelLabel = data.lastWheelLabel
+        if (data.segmentIndex !== null) {
+          const segment = wheelSegments[data.segmentIndex]
+          const spin = {
+            spinId: activeSpinId, segment, segmentIndex: data.segmentIndex, segmentLabel: segment.label,
+            segmentValue: segment.value, playerName: contestants[activePlayer], needsRespin: data.needsRespin,
+          }
+          if (data.pending) {
+            // A reload during the reveal must settle the original draw exactly once.
+            pendingSpinResult = { ...spin, stopped: true }
+            lastWheelLabel = segmentResultText(segment)
+            settleSpin(activeSpinId, false)
+            if (currentView === 'setup') clearTimer()
+            saveRound()
+            return
+          }
+          displayedSpinResult = { ...spin, applied: true }
+          currentSegment = segment
+          wheel = segment.label
+          wheelState = 'settled'
+        }
+        if (awaitingLetter && currentView === 'game') startTimer(timerRemaining)
+      }
+
       function renderGame() {
         ensurePlayerState()
+        saveRound()
         document.body.className = ''
         const gameActionLocked = isGameActionLocked()
         const newPuzzleLocked = isSpinning()
@@ -1829,7 +2203,7 @@
               <div class="header-status">
                 <div class="turn-box">
                   <span class="turn-label">Sıra</span>
-                  <strong>${contestants[activePlayer]}</strong>
+                  <strong>${escapeHtml(contestants[activePlayer])}</strong>
                 </div>
                 <div class="timer-box">
                   <span class="timer-unit">Süre</span>
@@ -1841,22 +2215,23 @@
               <div>
                 <button class="secondary-action" onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
                 <button class="secondary-action" onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
-                <button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>
+                ${puzzleSolved ? '' : `<button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
                 <button class="secondary-action" onclick="goToConfig()" ${configLocked ? 'disabled' : ''}>Kurulum</button>
               </div>
             </header>
             <section class="stage-main">
-              <section class="panel wheel-panel"><h2>Çark Kontrol</h2>${wheelPanel()}</section>
+              <section class="panel wheel-panel"><h2>Çark</h2>${wheelPanel()}</section>
               ${puzzlePanel(true)}
               <section class="panel control-panel">
-                <h2>Tur Kontrolü</h2>
+                <h2>Tur Bilgisi</h2>
+                ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
                 <p class="eyebrow">Son Olay</p>
-                <p class="event">${visibleLastEvent()}</p>
-                <p class="eyebrow">Beklenen Aksiyon</p>
-                <p class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
+                <p class="event">${escapeHtml(visibleLastEvent())}</p>
+                <p class="eyebrow">Sıradaki Adım</p>
+                <p role="status" class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
                 <div class="control-stats">
                   <div class="info-chip"><span>Süre</span><strong><span class="timer ${timerClass()}">${timerRemaining}</span> sn</strong></div>
-                  <div class="info-chip"><span>Sıra</span><strong>${contestants[activePlayer]}</strong></div>
+                  <div class="info-chip"><span>Sıra</span><strong>${escapeHtml(contestants[activePlayer])}</strong></div>
                   <div class="info-chip"><span>Çark</span><strong>${visibleWheelResult()}</strong></div>
                 </div>
                 ${roundFlowPanel()}
@@ -1870,7 +2245,14 @@
         `
       }
 
-      function renderConfig() {
+      function renderConfig({ rows, reset, clearManual } = {}) {
+        const table = document.querySelector('.puzzle-table-wrapper')
+        const scroll = table && [table.scrollLeft, table.scrollTop]
+        rows ??= table && reset !== puzzleListStorageKey ? readPuzzleEditorRows() : managedPuzzles
+        const drafts = [...document.querySelectorAll('.config-screen [id][data-edited]')]
+          .filter(({ id }) => !(clearManual && id.startsWith('custom-')) &&
+            !(reset === customPuzzleStorageKey && id.startsWith('edit-')))
+
         document.body.className = ''
         ensurePlayerState()
         const customList = customPuzzles.length
@@ -1879,8 +2261,9 @@
         app.innerHTML = `
           <section class="config-screen">
             <section class="panel">
-              <p class="eyebrow">Host Kurulum</p>
+              <p class="eyebrow">Yarışma ayarları</p>
               <h1>Oyunu Ayarla</h1>
+              ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
               ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
               <div class="config-grid">
                 <label>
@@ -1910,15 +2293,15 @@
               ${renderScoringRulesInfo()}
               ${renderWheelSegmentsInfo()}
             </section>
-            ${renderManagedPuzzleEditor()}
+            ${renderManagedPuzzleEditor(rows)}
             <section class="panel">
               <p class="eyebrow">Kendi Sorularını Yükle</p>
-              <h2>Manuel Soru Ekle</h2>
+              <h2>Soru Yaz</h2>
               ${customPuzzleNotice ? `<p>${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="config-grid">
                 <label>
                   Cevap
-                  <input id="custom-answer" maxlength="180" placeholder="Cevap" />
+                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–70 harf)" />
                 </label>
                 <label>
                   Kategori
@@ -1930,14 +2313,14 @@
                 </label>
                 <label>
                   Konuşmacı / Kaynak
-                  <input id="custom-speaker" maxlength="60" placeholder="Host" />
+                  <input id="custom-speaker" maxlength="60" placeholder="Sunucu" />
                 </label>
                 <label>
                   Zorluk
                   <select id="custom-difficulty">
-                    <option value="easy">easy</option>
-                    <option value="medium" selected>medium</option>
-                    <option value="hard">hard</option>
+                    <option value="easy">Kolay</option>
+                    <option value="medium" selected>Orta</option>
+                    <option value="hard">Zor</option>
                   </select>
                 </label>
                 <label>
@@ -1948,12 +2331,12 @@
               <button class="primary" onclick="addManualCustomPuzzle()">Soru Ekle</button>
             </section>
             <section class="panel">
-              <h2>CSV Import</h2>
+              <h2>Dosyadan Soru Yükle</h2>
               <p>Kendi sorularınızı CSV dosyasıyla yükleyebilirsiniz.</p>
               <p>CSV yükleme mevcut özel soru havuzunu tamamen değiştirir.</p>
-              <p>CSV kolonları: answer, category, title, speaker, difficulty. Türkçe: cevap, kategori, başlık, ipucu, konuşmacı, zorluk.</p>
+              <p>Sütun adları için cevap, kategori, başlık, konuşmacı ve zorluk kullanabilirsiniz. İngilizce başlıklar da geçerlidir.</p>
               <p>Excel kullanıyorsanız dosyanızı CSV olarak kaydedip yükleyin.</p>
-              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka cihazda kullanmak için özel soru havuzunu dışa aktarın.</p>
+              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka bir cihaza geçecekseniz CSV dosyanızı saklayın.</p>
               <input id="custom-csv-file" type="file" accept=".csv,text/csv" />
               <button class="primary" onclick="importCustomCsvFile()">CSV Yükle</button>
               ${customPuzzleImportSummary ? `<p>${escapeHtml(customPuzzleImportSummary)}</p>` : ''}
@@ -1973,6 +2356,8 @@
             </section>
             <section class="panel">
               <h2>Özel Soru Havuzu</h2>
+              ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
+              ${customPuzzleNotice ? `<p role="status">${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="round-log-list">${customList}</div>
               <div class="name-actions">
                 <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Tüm Özel Soruları Temizle</button>
@@ -1981,24 +2366,34 @@
             </section>
             <section class="panel">
               <h2>Yayın ekranı</h2>
-              <p>Yarışmacılara ayrı sayfa yok. Host tek oyun ekranını paylaşır; yayın düzeni OBS tarafında yapılır.</p>
+              <p>Sayfayı aynı sekmede yenilersen son tur ve puanlar geri yüklenir. Kaynağı veya sekmeyi kapatmak bu kaydı silebilir.</p>
+              <p>Sunucu oyunu tek ekrandan yönetir. Yarışmacıların ayrıca giriş yapması gerekmez.</p>
             </section>
           </section>
         `
+        for (const draft of drafts) {
+          const field = document.getElementById(draft.id)
+          if (!field) continue
+          if (field.type === 'checkbox') field.checked = draft.checked
+          else field.value = draft.value
+          field.dataset.edited = ''
+        }
+        if (table && reset !== puzzleListStorageKey) {
+          document.querySelector('.puzzle-table-wrapper').scrollTo(...scroll)
+        }
       }
 
-      function applyConfig() {
-        if (isSpinning()) return
-        stopWheelSpin()
-        const rawPlayerCount = document.querySelector('#player-count-select').value
-        const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
-        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
-        settings = {
-          topic: document.querySelector('#topic-select').value,
-          playerCount: normalizedPlayerCount,
-        }
-        scores = createScoreState()
-        puzzleIndex = 0
+      app.addEventListener('input', ({ target }) => {
+        if (target.id && target.type !== 'file' && target.closest('.config-screen')) target.dataset.edited = ''
+      })
+
+      function resetTurnState() {
+        stopAllSounds()
+        clearTimer()
+        closeSettings(true)
+        editingPlayer = null
+        editDraft = ''
+        editError = ''
         guessed = []
         wrongLetters = []
         wheel = 'Hazır'
@@ -2006,20 +2401,71 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
+        // Keep spin IDs monotonic so a late animation callback stays harmless.
+        rotation = spinStart = spinEnd = 0
+        puzzleSolved = false
+        awaitingLetter = false
+        timerRemaining = 30
+        activePlayer = startingPlayer
+      }
+
+      function restartRound() {
+        if (currentView !== 'game' || isGameActionLocked() || !currentPuzzle()) return
+        if (!confirm('Turu yeniden başlatmak tüm oyuncuların geçici tur puanlarını, harfleri, yanlışları, çarkı ve süreyi sıfırlar. Aynı soru, başlangıç oyuncusu, kalıcı puanlar ve geçmiş korunur. Devam edilsin mi?')) return
+        activeRoundPuzzle = currentPuzzle()
+        resetActiveRoundScores()
+        resetTurnState()
+        eventMessage = 'Tur yeniden başlatıldı.'
+        addRoundLogEvent({
+          id: `round-restart-${Date.now()}`,
+          type: 'host_action',
+          message: `Tur aynı soruyla yeniden başlatıldı. Sıra ${contestants[activePlayer]}.`,
+        })
+        route()
+      }
+
+      function confirmNewGame(fromSetup) {
+        const note = fromSetup
+          ? 'Seçili kurulum ayarları uygulanacak. Tura dönmek için iptal edip üstteki Oyun bağlantısını kullanın.'
+          : 'Mevcut oyun ayarları korunacak.'
+        return confirm(`Yeni oyun başlatılsın mı? Mevcut tur, tüm puanlar ve oyun geçmişi silinecek. Kayıtlı sorular ve oyuncu adları korunacak. ${note}`)
+      }
+
+      function newGame() {
+        if (currentView !== 'game' || isSpinning() || !confirmNewGame(false)) return
+        beginGame()
+      }
+
+      function applyConfig() {
+        if (currentView !== 'setup' || isSpinning()) return
+        if (roundStarted && !confirmNewGame(true)) return
+        const oldAnswer = roundStarted ? currentPuzzle()?.answer : ''
+        const rawPlayerCount = document.querySelector('#player-count-select').value
+        const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
+        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
+        settings = {
+          topic: document.querySelector('#topic-select').value,
+          playerCount: normalizedPlayerCount,
+        }
+        beginGame(oldAnswer)
+      }
+
+      function beginGame(oldAnswer = currentPuzzle()?.answer) {
+        scores = createScoreState()
+        roundWarning = ''
+        activeRoundPuzzle = null
         roundLogEvents = []
         puzzleHistory = []
-        puzzleSolved = false
+        puzzleIndex = selectNextPuzzleIndex(oldAnswer)
+        startingPlayer = 0
+        resetTurnState()
         eventMessage = 'Oyun hazır.'
         addRoundLogEvent({
           id: `puzzle-start-${Date.now()}`,
           type: 'host_action',
           message: 'Yeni bulmaca başladı.',
         })
-        activePlayer = 0
-        startingPlayer = 0
-        awaitingLetter = false
-        clearTimer()
-        timerRemaining = 30
         showGameView()
       }
 
@@ -2032,15 +2478,17 @@
           return
         }
         if (awaitingLetter) {
-          eventMessage = 'Önce harf seçilmeli.'
+          eventMessage = 'Önce bir harf seçin.'
           route()
           return
         }
+        closeSettings()
         const index = Math.floor(Math.random() * wheelSegments.length)
         const segment = wheelSegments[index]
         const spinId = activeSpinId + 1
         const finalRotationDegrees = calculateFinalRotationDegrees(rotation, index, wheelSegments.length)
         const spinDurationMs = createSpinDurationMs()
+        roundStarted = true
         activeSpinId = spinId
         pendingSpinResult = {
           spinId,
@@ -2062,27 +2510,63 @@
         rotation = spinEnd
         wheelState = 'spinning'
         eventMessage = `${contestants[activePlayer]} çarkı çeviriyor...`
-        playWheelSpin(pendingSpinResult)
         route()
+        const overlay = document.querySelector('.spin-overlay')
+        overlay.showModal()
+        playWheelSpin(pendingSpinResult)
+        // A busy browser may start painting late. Wait for a moving wheel before
+        // publishing its result, retaining the fallback for hidden or stalled sources.
+        const animation = overlay.querySelector('.wheel-face').getAnimations?.()[0]
+        function checkStop(previous = -1) {
+          if (pendingSpinResult?.spinId !== spinId || pendingSpinResult.stopped) return
+          const elapsed = animation?.currentTime
+          if (!document.hidden && animation?.playState === 'running' && elapsed > previous && elapsed < spinDurationMs) {
+            window.setTimeout(() => checkStop(elapsed), spinDurationMs - elapsed + 100)
+            return
+          }
+          completeSpin(spinId)
+        }
+        window.setTimeout(checkStop, spinDurationMs + 250)
       }
 
       function completeSpin(completedSpinId) {
-        if (completedSpinId !== activeSpinId || !pendingSpinResult) return
+        if (completedSpinId !== activeSpinId || !pendingSpinResult || pendingSpinResult.stopped) return
+        pendingSpinResult.stopped = true
         stopWheelSpin()
         const visualSegmentIndex = getSegmentIndexAtPointer(pendingSpinResult.finalRotationDegrees, wheelSegments.length)
         if (visualSegmentIndex !== pendingSpinResult.segmentIndex) {
-          console.warn('Wheel alignment mismatch', { visualSegmentIndex, spin: pendingSpinResult })
-          return
+          // If segment definitions change mid-spin, the visible pointer wins.
+          const segment = wheelSegments[visualSegmentIndex]
+          Object.assign(pendingSpinResult, { segment, segmentIndex: visualSegmentIndex, segmentLabel: segment.label, segmentValue: segment.value })
         }
-        playWheelStop()
+        playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
+        lastWheelLabel = segmentResultText(pendingSpinResult.segment)
+        const overlay = document.querySelector('.spin-overlay')
+        const center = overlay.querySelector('b')
+        center.textContent = lastWheelLabel
+        center.classList.toggle('long-result', lastWheelLabel.length > 10)
+        overlay.querySelector('.spin-rule').textContent = segmentExplanation(pendingSpinResult.segment)
+        overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
+        overlay.classList.add('has-result')
+        // The board and the turn clock stay locked until the result fades out.
+        window.setTimeout(() => {
+          overlay.classList.add('is-closing')
+          window.setTimeout(() => settleSpin(completedSpinId), OVERLAY_FADE_MS)
+        }, RESULT_HOLD_MS)
+      }
 
+      function settleSpin(completedSpinId, shouldRender = true) {
+        if (completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
         displayedSpinResult = pendingSpinResult
         pendingSpinResult = null
         wheelState = 'settled'
         currentSegment = displayedSpinResult.segment
         wheel = displayedSpinResult.segmentLabel
-        playSegmentResultSound(currentSegment, displayedSpinResult.spinId)
-        eventMessage = `${displayedSpinResult.playerName} çarkı çevirdi: ${displayedSpinResult.segmentLabel}`
+        // Keep the rule readable after the overlay closes, without extending the spin lock.
+        const explanation = segmentExplanation(currentSegment)
+        if (currentSegment.kind === 'steal') eventMessage = explanation
+        else if (explanation) eventMessage = `${segmentResultText(currentSegment)} • ${explanation}`
+        else eventMessage = `${displayedSpinResult.playerName} • ${segmentResultText(currentSegment)}`
         addRoundLogEvent({
           id: `spin-${displayedSpinResult.spinId}`,
           type: 'spin',
@@ -2091,10 +2575,12 @@
           message: `${displayedSpinResult.playerName} çarkı çevirdi ve ${displayedSpinResult.segmentLabel} geldi.`,
         })
         applySettledSpinResult(currentSegment)
-        route()
+        if (shouldRender) route()
       }
 
       function applySettledSpinResult(segment) {
+        if (!displayedSpinResult || displayedSpinResult.applied) return
+        displayedSpinResult.applied = true
         const playerName = contestants[activePlayer]
         if (segment.kind === 'bankrupt') {
           const erasedPoints = scores[activePlayer].round
@@ -2105,7 +2591,7 @@
             type: 'bankrupt',
             playerName,
             pointsChange: -erasedPoints,
-            message: `${playerName} İFLAS etti. ${formatPoints(erasedPoints)} tur puanı silindi. Toplam puanı korunuyor. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} iflas etti. ${formatPoints(erasedPoints)} tur puanı silindi. Sıra ${contestants[activePlayer]}.`,
           })
           return
         }
@@ -2115,7 +2601,7 @@
             id: `pass-${displayedSpinResult.spinId}`,
             type: 'pass',
             playerName,
-            message: `${playerName} PAS geçti. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} pas geçti. Sıra ${contestants[activePlayer]}.`,
           })
           return
         }
@@ -2128,7 +2614,7 @@
             id: `double-${displayedSpinResult.spinId}`,
             type: 'double',
             playerName,
-            message: `${playerName}, 2X hakkı kazandı. Bir sonraki doğru sessiz harf puanı iki kat olacak.`,
+            message: `${playerName} 2X kazandı. Bu seçimde doğru sessiz harf başına 600 puan.`,
           })
         }
         if (segment.kind === 'free') {
@@ -2144,7 +2630,7 @@
             id: `again-${displayedSpinResult.spinId}`,
             type: 'spin_again',
             playerName,
-            message: `${playerName} TEKRAR ÇEVİR hakkı kazandı. Sıra değişmeden yeniden çark çevirecek.`,
+            message: `${playerName} çarkı yeniden çeviriyor.`,
           })
           return
         }
@@ -2163,7 +2649,7 @@
       function guess(letter) {
         if (isGameActionLocked()) return
         if (!awaitingLetter) {
-          eventMessage = 'Önce çark çevrilmeli.'
+          eventMessage = 'Önce çarkı çevirin.'
           route()
           return
         }
@@ -2205,8 +2691,10 @@
           const gained = earnsPoints ? currentSegment.value * occurrenceCount * multiplier : 0
           scores[activePlayer].round += gained
           eventMessage = gained > 0 ? `${contestants[activePlayer]} +${gained} puan aldı.` : `${contestants[activePlayer]} doğru harf söyledi.`
-          playCorrectLetter(`correct-letter-${playerName}-${letter}-${Date.now()}`)
-          if (gained > 0) playScoreWin(`score-win-${playerName}-${letter}-${Date.now()}`)
+          if (!isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) {
+            const cue = gained > 0 ? playScoreWin : playCorrectLetter
+            cue(`letter-${activeSpinId}-${letter}`)
+          }
           addRoundLogEvent({
             id: `letter-${letter}-${Date.now()}`,
             type: vowel ? 'vowel_correct' : 'letter_correct',
@@ -2214,11 +2702,11 @@
             letter,
             occurrences: occurrenceCount,
             wheelValue,
-            pointsChange: gained,
+            pointsChange: vowel && !freeLetter ? -200 : gained,
             roundScore: scores[activePlayer].round,
             message: vowel
-              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra ${playerName}'de kaldı.`
-              : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta ${occurrenceCount} tane "${letter}" bulundu. Sıra yine ${playerName}.`
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta ${occurrenceCount} tane "${letter}" bulundu. ${gained > 0 ? `${playerName}, ${occurrenceCount > 1 || multiplier > 1 ? `${formatPoints(currentSegment.value)} x ${occurrenceCount}${multiplier > 1 ? ' x 2' : ''} = ` : ''}${formatPoints(gained)} puan kazandı.` : 'Puan kazanılmadı.'}`,
           })
           awaitingLetter = false
           clearTimer()
@@ -2237,15 +2725,15 @@
             letter,
             pointsChange: vowel && !freeLetter ? -200 : 0,
             message: vowel
-              ? `${playerName}, 200 puan ödeyerek "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`
-              : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}'e geçti.`,
+              ? `${playerName}, ${freeLetter ? 'ücretsiz' : '200 puan ödeyerek'} "${letter}" harfini aldı. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}.`
+              : `${playerName} "${letter}" harfini tahmin etti. Cevapta "${letter}" harfi bulunamadı. Sıra ${contestants[activePlayer]}.`,
           })
         }
         route()
       }
 
-      function finalizePuzzleIfSolved(playerName) {
-        if (puzzleSolved || !isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) return
+      function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
+        if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
         puzzleSolved = true
         stopWheelSpin()
         clearTimer()
@@ -2262,15 +2750,17 @@
         displayedSpinResult = null
         timerRemaining = 30
         eventMessage = `${contestants[activePlayer]} turu kazandı.`
-        playRoundWin(`round-win-auto-${currentPuzzle().id || Date.now()}`)
+        const winId = `win-${Date.now()}`
+        playRoundWin(winId)
+        const result = fullAnswer ? 'cevabı doğru bildi' : 'son harfi açtı'
         addRoundLogEvent({
-          id: `auto-solve-${currentPuzzle().id || Date.now()}`,
+          id: winId,
           type: 'solve_correct',
           playerName,
           answer: currentPuzzle().answer,
           pointsChange: totalGain,
           totalScore: scores[activePlayer].total,
-          message: `${playerName} son harfi açtı. Doğru cevap: "${currentPuzzle().answer}". Söz sahibi: ${currentPuzzle().speaker}. Kategori: ${currentPuzzle().category}. ${currentPuzzle().context || ''}`,
+          message: `${playerName} ${result}. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı ve 500 bonus eklendi. Toplam: ${formatPoints(scores[activePlayer].total)}.`,
         })
       }
 
@@ -2293,13 +2783,15 @@
       function passTurn() {
         if (isGameActionLocked()) return
         const previousPlayer = contestants[activePlayer]
-        nextTurn()
+        nextTurn(false)
+        playPassSound(`pass-host-${Date.now()}`)
         addRoundLogEvent({
           id: `host-turn-${Date.now()}`,
           type: 'host_action',
           playerName: contestants[activePlayer],
-          message: `Host sırayı ${previousPlayer}'den ${contestants[activePlayer]}'e verdi.`,
+          message: `${previousPlayer} pas geçti. Sıra ${contestants[activePlayer]}.`,
         })
+        route()
       }
 
       function revealLetter() {
@@ -2313,19 +2805,19 @@
         const revealedLetter = remaining[Math.floor(Math.random() * remaining.length)]
         guessed.push(revealedLetter)
         eventMessage = 'Harf açıldı.'
-        playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+        if (remaining.length > 1) playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
         addRoundLogEvent({
           id: `host-reveal-${revealedLetter}-${Date.now()}`,
           type: 'host_action',
           letter: revealedLetter,
-          message: `Host "${revealedLetter}" harfini açtı.`,
+          message: `Sunucu “${revealedLetter}” harfini açtı.`,
         })
         finalizePuzzleIfSolved(contestants[activePlayer])
         route()
       }
 
       function handleSolveInputKey(event) {
-        if (event.key !== 'Enter') return
+        if (event.isComposing || event.repeat || event.key !== 'Enter') return
         event.preventDefault()
         if (event.currentTarget.id !== 'solve-input') return
         if (!event.currentTarget.value.trim()) return
@@ -2336,36 +2828,11 @@
         if (isGameActionLocked()) return
         const input = document.querySelector('#solve-input')
         if (!input?.value.trim()) return
-        const value = normalizeTurkishText(input?.value || '')
+        const value = normalizeTurkishText(input.value)
+        if (!value) return
         const playerName = contestants[activePlayer]
         if (value === normalizeTurkishText(currentPuzzle().answer)) {
-          clearTimer()
-          guessed = guessableLetters(currentPuzzle().answer)
-          puzzleSolved = true
-          stopWheelSpin()
-          const bankedPoints = scores[activePlayer].round
-          const totalGain = bankedPoints + 500
-          scores[activePlayer].total += scores[activePlayer].round + 500
-          resetActiveRoundScores()
-          awaitingLetter = false
-          currentSegment = null
-          wheel = 'Hazır'
-          wheelState = 'idle'
-          pendingSpinResult = null
-          displayedSpinResult = null
-          timerRemaining = 30
-          eventMessage = `${contestants[activePlayer]} turu kazandı.`
-          const solveCorrectId = `solve-correct-${Date.now()}`
-          playRoundWin(`round-win-${solveCorrectId}`)
-          addRoundLogEvent({
-            id: solveCorrectId,
-            type: 'solve_correct',
-            playerName,
-            answer: currentPuzzle().answer,
-            pointsChange: totalGain,
-            totalScore: scores[activePlayer].total,
-            message: `${playerName} cevabı doğru bildi. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı bankalandı. 500 çözüm bonusu eklendi. ${playerName} toplam ${formatPoints(totalGain)} puan kazandı.`,
-          })
+          finalizePuzzleIfSolved(playerName, true)
         } else {
           const previousRoundScore = scores[activePlayer].round
           scores[activePlayer].round = Math.max(0, scores[activePlayer].round - 250)
@@ -2383,7 +2850,7 @@
             pointsBefore: previousRoundScore,
             pointsAfter: nextRoundScore,
             pointsChange: -Math.min(250, previousRoundScore),
-            message: `${playerName}'in cevabı yanlış. ${formatPoints(Math.min(250, previousRoundScore))} tur puanı düşüldü. Sıra ${contestants[activePlayer]}'e geçti.`,
+            message: `${playerName} yanlış cevap verdi. ${formatPoints(Math.min(250, previousRoundScore))} tur puanı düştü. Sıra ${contestants[activePlayer]}.`,
           })
         }
         route()
@@ -2395,8 +2862,9 @@
       }
 
       function prepareNextPuzzle() {
-        stopWheelSpin()
+        stopAllSounds()
         const previousPuzzle = currentPuzzle()
+        activeRoundPuzzle = null
         if (previousPuzzle) puzzleHistory.push(previousPuzzle)
         puzzleIndex = selectNextPuzzleIndex()
         guessed = []
@@ -2406,18 +2874,16 @@
         wheelState = 'idle'
         pendingSpinResult = null
         displayedSpinResult = null
+        lastWheelLabel = ''
         puzzleSolved = false
         roundLogEvents = []
-        const nextPuzzleItem = currentPuzzle()
         startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
         activePlayer = startingPlayer
-        eventMessage = nextPuzzleItem && ['proverb', 'anonymous_saying', 'idiom'].includes(nextPuzzleItem.contentType)
-          ? `Yeni bir klasik Türk sözü başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
-          : `Yeni bir doğrulanmış modern söz başladı. Başlangıç oyuncusu ${contestants[activePlayer]}.`
+        eventMessage = `Yeni bulmaca. Sıra ${contestants[activePlayer]}.`
         addRoundLogEvent({
           id: `puzzle-start-${Date.now()}`,
           type: 'host_action',
-          message: `Yeni bulmaca başladı. Sıradaki başlangıç oyuncusu ${contestants[activePlayer]}.`,
+          message: eventMessage,
         })
         resetActiveRoundScores()
         awaitingLetter = false
@@ -2429,7 +2895,8 @@
       function startTimer(seconds) {
         clearTimer()
         timerRemaining = seconds
-        window.turnTimer = window.setInterval(() => {
+        const timer = window.setInterval(() => {
+          if (window.turnTimer !== timer || !awaitingLetter) return
           if (isGameActionLocked()) {
             clearTimer()
             return
@@ -2439,18 +2906,19 @@
             const expiredPlayer = contestants[activePlayer]
             clearTimer()
             awaitingLetter = false
-            eventMessage = 'Süre bitti. Sıra değişti.'
+            eventMessage = 'Süre doldu.'
             playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
             nextTurn(false)
             addRoundLogEvent({
               id: `timeout-${Date.now()}`,
               type: 'timeout',
               playerName: expiredPlayer,
-              message: `${expiredPlayer}'ün süresi doldu. Sıra ${contestants[activePlayer]}'e geçti.`,
+              message: `${expiredPlayer} için süre doldu. Sıra ${contestants[activePlayer]}.`,
             })
             route()
             return
           }
+          saveRound()
           if (timerRemaining <= 5) playTimerTick(`timer-warning-${contestants[activePlayer]}-${timerRemaining}-${Date.now()}`)
           const timers = document.querySelectorAll('.timer')
           timers.forEach((timer) => {
@@ -2461,10 +2929,12 @@
             bar.style.setProperty('--timer-progress', String(Math.max(0, Math.min(1, timerRemaining / 30))))
           })
         }, 1000)
+        window.turnTimer = timer
       }
 
       function clearTimer() {
         window.clearInterval(window.turnTimer)
+        window.turnTimer = null
       }
 
       function isVowel(letter) {
@@ -2476,15 +2946,21 @@
         return [...normalizeTurkish(answer)].filter((char) => isGuessableLetter(char) && char === target).length
       }
 
-      function stealFromLeader() {
-        const playerCount = activePlayerCount()
-        const rivals = scores
-          .slice(0, playerCount)
+      function transferPlan() {
+        const target = scores
+          .slice(0, activePlayerCount())
           .map((score, index) => ({ score, index }))
           .filter((player) => player.index !== activePlayer)
-          .sort((a, b) => b.score.round - a.score.round)
-        const target = rivals[0]
-        if (!target || target.score.round <= 0) {
+          .sort((a, b) => b.score.round - a.score.round || a.index - b.index)
+          .at(0)
+        return { target, amount: Math.min(STEAL_LIMIT, target?.score.round || 0) }
+      }
+
+      function stealFromLeader() {
+        const playerCount = activePlayerCount()
+        const { target, amount } = transferPlan()
+        lastWheelLabel = amount ? `Rakipten ${amount} puan` : 'Puan alınamadı'
+        if (!amount) {
           awaitingLetter = false
           if (displayedSpinResult) displayedSpinResult.needsRespin = true
           addRoundLogEvent({
@@ -2497,7 +2973,6 @@
           })
           return
         }
-        const amount = Math.min(250, target.score.round)
         const targetName = contestants[target.index]
         const activeRoundBefore = scores[activePlayer].round
         const targetRoundBefore = target.score.round
@@ -2528,15 +3003,14 @@
       }
 
       function showGameView() {
-        currentView = 'game'
-        updateHashForView(currentView)
-        renderGame()
+        updateHashForView('game')
+        route()
       }
 
       function showSetupView() {
-        currentView = 'setup'
-        updateHashForView(currentView)
-        renderConfig()
+        if (isSpinning()) return
+        updateHashForView('setup')
+        route()
       }
 
       function handleNavClick(event) {
@@ -2550,15 +3024,56 @@
       }
 
       function route() {
-        currentView = location.hash === '#setup' ? 'setup' : 'game'
-        if (currentView === 'setup') return renderConfig()
-        return renderGame()
+        const setup = location.hash === '#setup'
+        if (setup && isSpinning()) {
+          updateHashForView('game')
+          return
+        }
+        if (isSpinning() && document.querySelector('.spin-overlay')) return
+        if (setup !== (currentView === 'setup')) closeSettings()
+        if (setup && currentView === 'game') {
+          stopAllSounds()
+          clearTimer()
+          // Pool edits in setup must not change the answer under an active turn.
+          if (roundStarted) {
+            activeRoundPuzzle = currentPuzzle()
+          }
+        }
+        if (!setup && currentView === 'setup') {
+          fadeCue()
+          if (awaitingLetter) startTimer(timerRemaining)
+        }
+        currentView = setup ? 'setup' : 'game'
+        if (setup) return renderConfig()
+        renderGame()
       }
 
+      puzzleIndex = selectNextPuzzleIndex()
+      restoreRound()
+      document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
+      document.addEventListener('pointerdown', dismissOutside)
+      document.addEventListener('focusin', dismissOutside)
+      document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
+      document.addEventListener('fullscreenchange', syncFullscreen)
+      // Desktop browsers may reserve Escape. Handle it when delivered to the page.
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+        if (document.querySelector('[data-settings][aria-expanded="true"]')) {
+          event.preventDefault()
+          closeSettings(true)
+          return
+        }
+        if (!document.fullscreenElement || isSpinning()) return
+        event.preventDefault()
+        document.querySelector('[data-fullscreen]').click()
+      })
+      syncFullscreen()
       document.querySelectorAll('[data-view]').forEach((link) => {
         link.addEventListener('click', handleNavClick)
       })
-      window.addEventListener('hashchange', route)
+      window.addEventListener('hashchange', () => {
+        if ((location.hash === '#setup') !== (currentView === 'setup')) route()
+      })
       route()
     </script>
   </body>

@@ -70,22 +70,34 @@ https://ismailkorkmaz1905.github.io/demodefelek/
 Test URL:
 
 ```text
-https://ismailkorkmaz1905.github.io/demodefelek-test/
+https://ismailkorkmaz1905.github.io/demodefelek/test/
 ```
+
+Test ekranında üstte **Demodefelek · Test** yazar. Bu sayfa kayıtları `demodefelek.test.` önekiyle ayırır. Canlı oyundaki soruları ve oyuncu adlarını değiştirmez.
+
+Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut `docs/test/index.html` dosyasını üretir ve `docs/` altındaki özgün İFLAS ve PAS kayıtlarını `docs/test/` klasörüne kopyalar. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
+
+## Tarayıcı testleri
+
+Proje kökünde Python 3 ve Chromium ile çalıştırılır. Bu araçlar yalnızca test için gereklidir.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/test_broadcast.py
+```
+
+Testler yerel bir HTTP sunucusu başlatır ve her senaryo için yeni bir tarayıcı profili kullanır. Kurulu Chromium bulunursa onu seçer. Başka bir çalıştırılabilir dosya için `CHROMIUM` ortam değişkenini kullanabilirsin.
 
 ## Deploy Akışı
 
 1. Değişiklikleri `static-demo/` içinde yap.
 2. `docs/` çıktısını `static-demo/` ile senkron tut.
 3. Local `docs` preview ile kontrol et.
-4. Önce test remote'a pushla.
+4. Önce test sayfasını güncelle ve doğrudan test adresinde kontrol et.
 5. Kullanıcı açıkça "Production'a pushla" demeden production remote'a push yapma.
 
-Test deploy:
-
-```bash
-git push test main:main
-```
+Test için ayrı bir uzak depo gerekmez.
 
 Production deploy:
 
@@ -98,8 +110,15 @@ git push origin main
 ```text
 static-demo/index.html
 static-demo/styles.css
+static-demo/iflas-1.mp3
+static-demo/pas_vUpGBiB.mp3
 docs/index.html
 docs/styles.css
+docs/iflas-1.mp3
+docs/pas_vUpGBiB.mp3
+docs/test/
+scripts/build_test_page.py
+tests/test_broadcast.py
 README.md
 .gitignore
 ```
@@ -113,6 +132,12 @@ project-docs/BROADCAST_CHECKLIST.md
 ```
 
 `docs/` klasörü yalnızca GitHub Pages public site çıktısı için kullanılır.
+
+## Hazır sorular
+
+Standart havuzda 75 atasözü ve 75 deyim bulunur. Zorluk dağılımı 50 kolay, 70 orta ve 30 zor sorudur. Oyun her cevabı bir kez seçtikten sonra yeni bir döngüye geçer. Birden fazla seçenek varsa son cevap art arda gelmez.
+
+Daha önce düzenlenip kaydedilmiş hazır listeler güncellemeyle değişmez. **Varsayılan Cevaplara Dön** seçeneği hazır liste üzerindeki değişiklikleri siler ve 150 soruyu getirir. Özel havuza eklediğin ayrı sorular korunur.
 
 ## Özel Soru Havuzu
 
@@ -135,6 +160,18 @@ demodefelek.puzzleList.v1
 
 Kurulum ekranındaki Bulmaca Cevapları bölümünde hazır cevaplar ve host tarafından eklenen cevaplar düzenlenebilir. Kaydetme localStorage içinde `version`, `updatedAt` ve `puzzles` alanlarıyla saklanır.
 
+Yeni cevaplarda 2–70 harf ve en fazla 180 karakter kullan. Çözümde boşluklar ve noktalama göz ardı edilir. I/ı ve İ/i ayrı harflerdir. Hazır listeyi kaydetmek için **Cevapları Kaydet** düğmesine bas. Özel havuzdaki soruların her biri kendi **Kaydet** düğmesiyle güncellenir.
+
+CSV dosyasını UTF-8 ve virgülle ayrılmış olarak hazırla. İçinde virgül bulunan alanları çift tırnağa al. Geçerli satır varsa onaydan sonra özel havuz bu satırlarla değiştirilir. Boş veya tüm satırları geçersiz dosya eski havuzu korur. **Son kaydı geri al** yalnızca son soru değişikliğini aynı sayfa oturumunda geri alır. JSON dışa aktarımı arşiv içindir. Uygulama içeri aktarımda CSV kabul eder.
+
+Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Aynı sekmeyi yenilediğinde geçerli tur, puanlar, sıra, açılan harfler, kalan saniye ve son 100 olay oturum kaydından geri alınır. Dönüş sırasında yenileme, seçilmiş dilimi bir kez uygular. Sekme veya OBS kaynağı kapatılırsa oturum kaybolabilir. Depolama engelliyse uyarı gösterilir. Yayında otomatik yenilemeyi kapalı tut. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
+
+İlk soru rastgele belirlenir. Oynanabilir farklı cevapların tamamı tüketilene kadar hiçbiri tekrarlanmaz. Havuz yenilendiğinde veya yeni oyun açıldığında, seçenek varsa son sorudan farklı bir soruyla başlanır. Tek soru varsa aynı soru tekrar kullanılabilir.
+
+- **Yeni Bulmaca** sonraki soruya geçer. Yalnızca geçici tur puanları silinir. İlk oyuncu değişir.
+- **⚙ Ayarlar → Turu Yeniden Başlat** aynı soruyu aynı başlangıç oyuncusuyla açar. Açılan harfler, yanlışlar, geçici puanlar, süre ve çark sıfırlanır. Geçmiş ve kalıcı puanlar korunur. Biten tura uygulanamaz.
+- **⚙ Ayarlar → Yeni Oyun** tüm puanları ve geçmişi temizler. Oyuncu adları, sorular, ses ve kurulum ayarları korunur. **Kurulum → Oyunu Aç** yeni oyuna seçili kurulum ayarlarını da uygular. Oyun başladıysa onay gerekir.
+
 ## Notlar
 
 - Oyun host kontrollüdür.
@@ -147,6 +184,14 @@ Kurulum ekranındaki Bulmaca Cevapları bölümünde hazır cevaplar ve host tar
 - Build gerekmez.
 - Static hosting ile çalışır.
 - OBS Browser Source içinde URL olarak açılabilir.
+
+## Çark ve ses
+
+Çark dönüşte büyür, son dilimde kısa süre bekler ve küçük görünümüne döner. Sonuç **Son çark** satırında yeni dönüş veya yeni bulmacaya kadar kalır. Harf seçimi için süre, büyük çark kapandıktan sonra başlar.
+
+Sağ üstte **⚙ Ayarlar** simgesinden efekt düzeyini ayarla veya sesi kapat. **Sesleri dene** listesinden bir efekt seçip **Dinle** düğmesine bas. Önizleme puanları değiştirmez. Menüyü dışarı dokunarak veya Esc ile kapat. Aktif tur sırasında ayarlar menüsü süreyi durdurmaz. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
+
+Tablette bağlantıyı Chrome'da doğrudan aç. Sağ üstte **⚙ Ayarlar** menüsünü açıp **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
 
 ## OBS Browser Source
 
