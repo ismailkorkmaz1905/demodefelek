@@ -3,7 +3,7 @@
 ## Yayından önce
 
 - [ ] [Test sayfasında](https://ismailkorkmaz1905.github.io/demodefelek/test/) veya ayrı bir yerel profilde prova yap. Test sayfası canlı oyundan ayrı kayıtlar kullanır.
-- [ ] Kullanılacak ekranda **Kurulum** bölümünü aç. OBS Browser Source kullanıyorsan **Etkileşim** üzerinden ayarla. Ayrı tarayıcı sekmesi veya cihaz başka bir oyun çalıştırır.
+- [ ] Kullanılacak ekranda **Kurulum** bölümünü aç. OBS Browser Source kullanıyorsan **Etkileşim** üzerinden ayarla. Oyunu tek sekmeden yönet. Kamera üstü puanlar için [ayrı puan penceresini](YAYIN_PROVASI.md) aynı profilde aç.
 - [ ] **Özel Soruları Dışa Aktar** ile JSON yedeğini al. Bu yedek yalnızca özel havuzu içerir. CSV kaynağını ve hazır listede yaptığın değişiklikleri ayrıca sakla.
 - [ ] Cevapları kaydet. Özel soruların görünmesi için havuzu etkinleştir. Sadece kendi sorularınla oynamak için hazır havuzu kapatıp **Havuz Ayarlarını Kaydet** seçeneğini kullan.
 - [ ] Yayın başlamadan önce yenile ve soru sayısını kontrol et. Ardından yarışmacı sayısını (1–4) seçip **Oyunu Aç** düğmesine bas. Oyuncu adına tıklayarak adı düzenle.
@@ -14,7 +14,7 @@
 ## Yayın sırasında
 
 - [ ] Kurulum ve doğru cevapları gizlemek için sahneyi değiştir. Tahmin alanına yazdıkların oyun ekranında görünür.
-- [ ] **Oyun** bağlantısı mevcut tura döner. **Oyunu Aç** yeni oyun başlatır. Aynı sekmede yenileme son oturum kaydını açar. OBS kaynağı veya sekme kapatılırsa bu kayıt kaybolabilir. Tur sonlarında toplamları ayrıca not et.
+- [ ] **Oyun** bağlantısı mevcut tura döner. **Oyunu Aç** yeni oyun başlatır. Aynı sekmede yenileme son oturum kaydını açar. Sekmeyi kapatırsan aynı profilde **Kaldığın oyuna devam et** seçeneğini kullan. Profil değişirse veya site verileri silinirse kayıt kaybolabilir. Tur sonlarında toplamları ayrıca not et.
 - [ ] Hatalı silme, kayıt veya CSV değişiminden hemen sonra ilgili soru bölümünde **Son kaydı geri al** seçeneğini kullan. Yeni soru kaydı veya yenileme önceki geri alma fırsatını kaldırır.
 - [ ] Depolama uyarısında açık sekmedeki taslakları kopyala. Eski kayıtları silme. Yayında kullanılan kaynağı yenileme.
 

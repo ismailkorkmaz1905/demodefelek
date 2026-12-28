@@ -4,6 +4,8 @@ Demodefelek, host kontrollü Türkçe kelime-çark oyunudur.
 
 Canlı yayında host tek ekranı kontrol eder. Yarışmacılar uygulamaya bağlanmaz. Yayıncı, OBS üzerinden static sayfayı ve gerekiyorsa harici kamera kaynaklarını yayına alır.
 
+[Dört yarışmacıyla yayın provası, OBS yerleşimi ve süre tablosu](project-docs/YAYIN_PROVASI.md)
+
 ## Proje Yapısı
 
 Demodefelek static-only production yapısı kullanır.
@@ -87,6 +89,13 @@ python -m playwright install chromium
 python tests/test_broadcast.py
 ```
 
+Dağıtımdan sonra giriş gerektirmeyen test bağlantısını geçici ve ayrı tarayıcı profillerinde doğrulamak için aşağıdaki kontrolleri çalıştır.
+
+```bash
+python tests/check_pages.py
+python tests/check_relaunch.py https://ismailkorkmaz1905.github.io/demodefelek/test/
+```
+
 Testler yerel bir HTTP sunucusu başlatır ve her senaryo için yeni bir tarayıcı profili kullanır. Kurulu Chromium bulunursa onu seçer. Başka bir çalıştırılabilir dosya için `CHROMIUM` ortam değişkenini kullanabilirsin.
 
 ## Deploy Akışı
@@ -135,9 +144,9 @@ project-docs/BROADCAST_CHECKLIST.md
 
 ## Hazır sorular
 
-Standart havuzda 75 atasözü ve 75 deyim bulunur. Zorluk dağılımı 50 kolay, 70 orta ve 30 zor sorudur. Oyun her cevabı bir kez seçtikten sonra yeni bir döngüye geçer. Birden fazla seçenek varsa son cevap art arda gelmez.
+Standart havuzda 75 atasözü, 75 deyim, 100 futbol sorusu ve sekiz farklı kategoride otuzar soru bulunur. 490 etkin sorunun 163’ü kolay, 229’u orta ve 98’i zor. Kurulumdan en az bir kategori ve 1–50 tur seç. Yalnızca futbol için **Yalnız futbol** düğmesini kullan. Oyun her cevabı bir kez seçtikten sonra yeni bir döngüye geçer. Birden fazla seçenek varsa son cevap art arda gelmez.
 
-Daha önce düzenlenip kaydedilmiş hazır listeler güncellemeyle değişmez. **Varsayılan Cevaplara Dön** seçeneği hazır liste üzerindeki değişiklikleri siler ve 150 soruyu getirir. Özel havuza eklediğin ayrı sorular korunur.
+Daha önce düzenlenip kaydedilmiş hazır listeler güncellemeyle değişmez. **Yeni kategorileri listeme ekle** ile önceki listene yeni temaları ekleyebilirsin. **Varsayılan Cevaplara Dön** seçeneği hazır liste üzerindeki değişiklikleri siler ve 490 soruyu getirir. Özel havuza eklediğin ayrı sorular korunur.
 
 ## Özel Soru Havuzu
 
@@ -164,11 +173,11 @@ Yeni cevaplarda 2–70 harf ve en fazla 180 karakter kullan. Çözümde boşlukl
 
 CSV dosyasını UTF-8 ve virgülle ayrılmış olarak hazırla. İçinde virgül bulunan alanları çift tırnağa al. Geçerli satır varsa onaydan sonra özel havuz bu satırlarla değiştirilir. Boş veya tüm satırları geçersiz dosya eski havuzu korur. **Son kaydı geri al** yalnızca son soru değişikliğini aynı sayfa oturumunda geri alır. JSON dışa aktarımı arşiv içindir. Uygulama içeri aktarımda CSV kabul eder.
 
-Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Aynı sekmeyi yenilediğinde geçerli tur, puanlar, sıra, açılan harfler, kalan saniye ve son 100 olay oturum kaydından geri alınır. Dönüş sırasında yenileme, seçilmiş dilimi bir kez uygular. Sekme veya OBS kaynağı kapatılırsa oturum kaybolabilir. Depolama engelliyse uyarı gösterilir. Yayında otomatik yenilemeyi kapalı tut. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
+Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Aynı sekmeyi yenilediğinde geçerli tur, puanlar, sıra, açılan harfler, kalan saniye ve son 100 olay oturum kaydından geri alınır. Dönüş sırasında yenileme, seçilmiş dilimi bir kez uygular. Tarayıcıyı kapattıktan sonra aynı profilde oyun sayfasını açıp kayıtlı oyuna dönebilir veya final sıralamasını görebilirsin. Gizli pencere, tarayıcı verilerini temizleme veya profil değiştirme durumunda bu kayıt kullanılamayabilir. Depolama engelliyse uyarı gösterilir. Yayında otomatik yenilemeyi kapalı tut. Kurulumdayken sayaç durur. Üstteki **Oyun** bağlantısıyla tura dön veya **Oyunu Aç** ile yeni oyun başlat.
 
 İlk soru rastgele belirlenir. Oynanabilir farklı cevapların tamamı tüketilene kadar hiçbiri tekrarlanmaz. Havuz yenilendiğinde veya yeni oyun açıldığında, seçenek varsa son sorudan farklı bir soruyla başlanır. Tek soru varsa aynı soru tekrar kullanılabilir.
 
-- **Yeni Bulmaca** sonraki soruya geçer. Yalnızca geçici tur puanları silinir. İlk oyuncu değişir.
+- **Yeni Bulmaca** sonraki soruya geçer. Yalnızca geçici tur puanları silinir. İlk oyuncu değişir. Yalnız çözülmüş sorular tur sayılır.
 - **⚙ Ayarlar → Turu Yeniden Başlat** aynı soruyu aynı başlangıç oyuncusuyla açar. Açılan harfler, yanlışlar, geçici puanlar, süre ve çark sıfırlanır. Geçmiş ve kalıcı puanlar korunur. Biten tura uygulanamaz.
 - **⚙ Ayarlar → Yeni Oyun** tüm puanları ve geçmişi temizler. Oyuncu adları, sorular, ses ve kurulum ayarları korunur. **Kurulum → Oyunu Aç** yeni oyuna seçili kurulum ayarlarını da uygular. Oyun başladıysa onay gerekir.
 
@@ -192,6 +201,10 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Ay
 Sağ üstte **⚙ Ayarlar** simgesinden efekt düzeyini ayarla veya sesi kapat. **Sesleri dene** listesinden bir efekt seçip **Dinle** düğmesine bas. Önizleme puanları değiştirmez. Menüyü dışarı dokunarak veya Esc ile kapat. Aktif tur sırasında ayarlar menüsü süreyi durdurmaz. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
 
 Tablette bağlantıyı Chrome'da doğrudan aç. Sağ üstte **⚙ Ayarlar** menüsünü açıp **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
+
+## OBS ile puanları ayırma
+
+Ana oyunda **⚙ → Puan penceresi** ile salt okunur kartları aç. İki pencereyi aynı tarayıcı profilinde tut. OBS Pencere Yakalama ile her kartı ilgili kameraya göre kırp. OBS Tarayıcı Kaynağı, başka bir tarayıcının kayıtlarını paylaşmayabilir.
 
 ## OBS Browser Source
 

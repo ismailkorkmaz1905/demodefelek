@@ -213,9 +213,478 @@
           answer, verified: true, reviewed: true, enabled: true, difficulty, popularityScore: 80,
         })))
       }
+      const themeSets = [
+        { category: 'Futbol', clue: 'Türk futbolcu',
+          easy: [
+            ["Sergen Yalçın", "Pas tercihleriyle oyunun yönünü değiştirebilen bir orta saha."],
+            ["Rüştü Reçber", "Uluslararası turnuvalarda kaleyi korudu."],
+            ["Arda Güler", "Genç yaşta Avrupa liglerinden birine giden hücumcu."],
+            ["Nihat Kahveci", "Yurt dışında da gol sevinci yaşayan millî forvet."],
+            ["Metin Oktay", "Siyah beyaz arşiv görüntülerinde sıkça gol atarken görülür."],
+          ],
+          medium: [
+            ["Hakan Çalhanoğlu", "Avrupa’da hem duran topları hem oyun kurmayı üstlendi."],
+            ["Burak Yılmaz", "Türkiye’de farklı şehirlerde hücum hattını sırtladı."],
+            ["İlhan Mansız", "Millî formayla büyük bir turnuvada iz bırakan forvet."],
+            ["Tuncay Şanlı", "Hem kanatta hem ileride görev aldı."],
+            ["Oğuzhan Özyakup", "Yurt dışında yetişip Süper Lig’de şampiyonluk gördü."],
+            ["Can Bartu", "Türkiye’den Avrupa’ya uzanan eski kuşak bir kariyer."],
+            ["Alpay Özalan", "Ada futbolunu da tanıyan bir savunmacı."],
+          ],
+          hard: [
+            ["Lefter Küçükandonyadis", "Eski İstanbul derbilerinde taraftarın gol beklediği isimlerden."],
+            ["Feyyaz Uçar", "Seksenlerde ligimizde gol krallığı yarışı verdi."],
+            ["Tümer Metin", "Millî formayı da giyen sol ayaklı orta saha."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Yabancı futbolcu',
+          easy: [
+            ["Ricardo Quaresma", "Avrupa’nın farklı liglerinde forma giymiş bir kanat oyuncusu."],
+            ["Mauro Icardi", "İtalya liginde de gol krallığı yarışı vermiş bir santrfor."],
+            ["Lionel Messi", "Genç yaşta İspanya’da dikkat çeken bir hücum oyuncusu."],
+            ["Cristiano Ronaldo", "Hem İngiltere’de hem İspanya’da kupa kaldırdı."],
+            ["Mario Gomez", "Avrupa’da birkaç farklı ligde oynayan golcü."],
+          ],
+          medium: [
+            ["Atiba Hutchinson", "Birden fazla mevkide oynayabilen, uzun kariyerli bir orta saha."],
+            ["Pascal Nouma", "Fransa’dan Türkiye’ye yolu düşen bir hücumcu."],
+            ["Andrea Pirlo", "Geriden oyun kurmayı seven bir orta saha."],
+            ["Thierry Henry", "İngiltere’deki yıllarında savunma arkasına koşularıyla etkiliydi."],
+            ["Roberto Carlos", "Hücuma katkısıyla öne çıkmış bir bek."],
+            ["Didier Drogba", "İngiltere liginde de iz bırakmış güçlü bir santrfor."],
+            ["Gianluigi Buffon", "Birden fazla Dünya Kupası kadrosuna giren kaleci."],
+          ],
+          hard: [
+            ["Diego Armando Maradona", "Güney Amerika’dan Avrupa’ya gelen yaratıcı bir hücumcu."],
+            ["Gabriel Batistuta", "Doksanlarda Serie A savunmalarını zorlayan golcü."],
+            ["Alessandro Del Piero", "İtalya’da ikinci forvet olarak da görev yaptı."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Teknik direktör',
+          easy: [
+            ["Şenol Güneş", "Hem kulüp hem millî takım düzeyinde uzun yıllar çalıştı."],
+            ["Fatih Terim", "Türkiye dışında da kulüp çalıştırmış yerli hoca."],
+            ["Pep Guardiola", "Oyunculuğunda orta sahada görev yapan bir çalıştırıcı."],
+            ["Mustafa Denizli", "Farklı şehirlerin takımlarıyla Avrupa maçlarına çıktı."],
+            ["Carlo Ancelotti", "Avrupa’nın birden fazla liginde şampiyonluk yaşadı."],
+          ],
+          medium: [
+            ["Gordon Milne", "İngiliz futbolundan Türkiye’ye uzanan bir kariyer."],
+            ["Mircea Lucescu", "Doğu Avrupa’da da lig şampiyonluğu kazandı."],
+            ["Vicente del Bosque", "İspanya’da uzun yıllar kulüp çalıştırdı."],
+            ["Jürgen Klopp", "Hücumda yüksek tempoyu seven bir teknik adam."],
+            ["Vincenzo Montella", "Forvet olarak oynadıktan sonra kulübeye geçti."],
+            ["Roberto Mancini", "İtalya’da hem sahada hem kulübede kupa sevinci yaşadı."],
+            ["Okan Buruk", "Avrupa kupalarında hem futbolcu hem hoca olarak yer aldı."],
+          ],
+          hard: [
+            ["Christoph Daum", "Birden fazla Süper Lig ekibinde çalışmış yabancı hoca."],
+            ["Marcelo Bielsa", "Hem Güney Amerika’da hem Avrupa’da görev yaptı."],
+            ["Arrigo Sacchi", "Doksanlarda büyük bir turnuvada kulübedeydi."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Futbol tarihinden',
+          easy: [
+            ["Metin Ali Feyyaz", "Aynı dönemde birlikte sahaya çıkan hücum oyuncuları."],
+            ["Altın gol", "Bir dönemin eleme maçlarında sonucu belirleyen uygulama."],
+            ["Namağlup şampiyonluk", "Bir sezonun sonunda tarih kitaplarına geçme yollarından."],
+            ["İstanbul mucizesi", "Avrupa finallerinden birinde yaşanan geri dönüşün adı."],
+            ["Dünya üçüncülüğü", "Uluslararası bir turnuvanın son haftasına kalanların hedeflerinden."],
+          ],
+          medium: [
+            ["Gümüş gol", "Uzatmalarda bir dönem uygulanan yöntemlerden."],
+            ["Tanju Çolak", "Seksenlerin gol yarışlarında öne çıkan yerli bir santrfor."],
+            ["Taçsız Kral", "Yeşilçam’a da yolu düşen eski kuşak bir futbolcunun lakabı."],
+            ["Asrın golü", "Dünya Kupası arşivlerinden unutulmaz bir pozisyona verilen ad."],
+            ["Tanrının Eli", "Yıllar sonra bile hakem kararının tartışıldığı bir pozisyon."],
+            ["Balkan Kupası", "Uluslararası takvimde artık yer almayan bir organizasyon."],
+            ["Kupa Galipleri Kupası", "Geçmişte Avrupa’da düzenlenen bir kulüp turnuvası."],
+          ],
+          hard: [
+            ["Bosman kararı", "Avrupa’da transfer düzenini değiştiren bir gelişme."],
+            ["Futbolun beşiği", "Oyunun geçmişinden söz ederken kullanılan bir benzetme."],
+            ["Rıza Çalımbay", "Uzun yıllar aynı formayı taşıyan eski bir kaptan."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Stadyum veya turnuva',
+          easy: [
+            ["İnönü Stadı", "Yıllarca hem lig hem millî maçlara ev sahipliği yaptı."],
+            ["Dünya Kupası", "Millî takımların kıtaları aşan mücadelesi."],
+            ["Şampiyonlar Ligi", "Sezon boyunca Avrupa kulüplerinin yarıştığı bir organizasyon."],
+            ["Türkiye Kupası", "Alt liglerden ekiplerin de sürpriz yapabildiği bir turnuva."],
+            ["Wembley", "Büyük finallere ev sahipliği yapan Avrupa’daki bir saha."],
+          ],
+          medium: [
+            ["Atatürk Olimpiyat Stadı", "Uluslararası kulüp finallerine de sahne oldu."],
+            ["Ali Sami Yen Stadı", "Eski İstanbul derbilerinin adreslerinden."],
+            ["Camp Nou", "Akdeniz kıyısındaki bir kentte maç izlenen yer."],
+            ["San Siro", "Derbi günlerinde dolup taşan bir Avrupa futbol mabedi."],
+            ["Avrupa Ligi", "Kıtada farklı ülkelerden kulüplerin buluştuğu bir turnuva."],
+            ["Afrika Uluslar Kupası", "Millî formayla kıta şampiyonluğu aranan bir turnuva."],
+            ["Marakana", "Dünya futbolunun tarihi karşılaşmalarına sahne olan yer."],
+          ],
+          hard: [
+            ["Santiago Bernabeu", "Bir başkentin futbol hafızasında özel yeri var."],
+            ["Kulüpler Dünya Kupası", "Farklı kıtalardan gelen ekipleri buluşturuyor."],
+            ["Avrupa Futbol Şampiyonası", "Türkiye’nin de katıldığı bir yaz turnuvası."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Taktik ve teknik',
+          easy: [
+            ["Röveşata", "Ceza sahasında tribünleri heyecanlandıran bir bitiriş."],
+            ["Ofsayt tuzağı", "Takım savunmasında birlikte hareket etmeyi gerektirir."],
+            ["Duvar pası", "Dar alanda rakibi eksiltmeye yarar."],
+            ["Panenka penaltısı", "Bir duran topu kullanırken alınan risklerden."],
+            ["Sahte dokuz", "Hücumda alışılmışın dışında konumlanan bir oyuncu rolü."],
+          ],
+          medium: [
+            ["Ters ayaklı kanat", "Bir hücumcunun hangi tarafta oynadığıyla ilgili tercih."],
+            ["Çift ön libero", "Merkezi kalabalık tutmayı amaçlayan bir diziliş tercihi."],
+            ["Plase vuruş", "Kaleyi bulan denemelerde güçten çok isabet önemlidir."],
+            ["Alan savunması", "Duran toplarda da uygulanan bir yerleşim tercihi."],
+            ["Çapraz koşu", "Topsuz oyuncunun arkadaşına boşluk yaratma yollarından."],
+            ["Adam adama markaj", "Rakibin üretkenliğini sınırlamayı amaçlayan bir yöntem."],
+            ["Kontrollü pres", "Top rakipteyken takım hâlinde uygulanan taktiklerden."],
+          ],
+          hard: [
+            ["Kademeye girmek", "Savunmadaki bir arkadaşına destek olmanın yollarından."],
+            ["Önde baskı", "Rakibin rahat oyun kurmasını engellemeyi hedefler."],
+            ["Ceza yayı", "Duran toplarda oyuncuların yerini belirleyen saha işaretlerinden."],
+          ],
+        },
+        { category: 'Futbol', clue: 'Futbol kültürü ve ödüller',
+          easy: [
+            ["Altın Ayakkabı", "Bir sezonluk hücum performansını ödüllendirir."],
+            ["Altın Top", "Dünyanın önde gelen oyuncularının aday gösterildiği ödül."],
+            ["On ikinci adam", "Takımın sahadaki gücüne katkı sağlayanlar için söylenir."],
+          ],
+          medium: [
+            ["Tribün koreografisi", "Büyük maçlardan önce günlerce hazırlık gerektirebilir."],
+            ["Jübile maçı", "Sahada rekabetten çok vefa duygusu öne çıkar."],
+            ["Gol krallığı", "Lig boyunca takip edilen bireysel bir yarış."],
+            ["Fair Play ödülü", "Skor tabelasına yansımayan davranışlarla kazanılabilir."],
+            ["Hat-trick", "Bir oyuncunun tek karşılaşmada erişebileceği başarılardan."],
+          ],
+          hard: [
+            ["Şeref turu", "Büyük bir başarının ardından taraftarla paylaşılan bir an."],
+            ["Kaptanlık pazubandı", "Sahaya çıkarken futbolcuların üzerinde görülen bir aksesuar."],
+          ],
+        },
+        { category: 'Meslek', clue: 'Meslek',
+          easy: [
+            ["Psikolog", "Çalışırken çoğu zaman önce karşısındakini dinler."],
+            ["Ses teknisyeni", "Film ekibinde çalışır ama genellikle kadraja girmez."],
+            ["Mimar", "Bir proje daha başlamadan çizimleri masaya yatırır."],
+            ["Diş hekimi", "Muayene sırasında küçük el aletlerinden yararlanır."],
+            ["İtfaiyeci", "Acil durumlarda koruyucu kıyafetle sahaya çıkar."],
+            ["Avukat", "Bir dosyaya farklı açılardan bakması beklenir."],
+            ["Veteriner hekim", "Çalışma yeri şehir merkezi de olabilir, çiftlik de."],
+            ["Eczacı", "Sağlık alanında danışılan mesleklerden biri."],
+            ["Gazeteci", "Bir bilginin peşinde farklı kaynaklarla görüşebilir."],
+            ["Fotoğrafçı", "Aynı kare için ışığın değişmesini bekleyebilir."],
+          ],
+          medium: [
+            ["Harita mühendisi", "Sahadaki ölçümleri ofiste değerlendirir."],
+            ["Fizyoterapist", "Sporcuların sahaya dönüş sürecinde rol alır."],
+            ["Grafik tasarımcı", "Bir markanın nasıl göründüğüyle ilgilenir."],
+            ["Gemi kaptanı", "Yolculuk boyunca bir ekibin sorumluluğunu taşır."],
+            ["Marangoz", "Atölyesinde ölçüyü yanlış almak pahalıya patlayabilir."],
+            ["Diyetisyen", "Kişinin günlük alışkanlıklarına göre plan hazırlar."],
+            ["Arkeolog", "Geçmişi anlamak için küçük parçaları inceler."],
+            ["Yazılım geliştirici", "Yaptığı işi kullanıcıya ulaşmadan farklı koşullarda sınar."],
+            ["Anestezi uzmanı", "Ameliyathanede hastanın hayati değerlerini takip eder."],
+            ["İç mimar", "Bir mekânın kullanımını değiştirecek kararlar verir."],
+            ["Mali müşavir", "Şirketlerin hesap dönemlerinde yoğun çalışır."],
+            ["Pastacı", "Ölçü ve zamanlama kadar sunuma da özen gösterir."],
+            ["Makine mühendisi", "Üretim hattının kurulmasında görev alabilir."],
+            ["Tercüman", "Uluslararası toplantılarda sıkça ihtiyaç duyulur."],
+          ],
+          hard: [
+            ["Hava trafik kontrolörü", "Vardiyasında kısa ve anlaşılır talimatlar verir."],
+            ["Peyzaj mimarı", "Açık alanların tasarımında söz sahibidir."],
+            ["Görüntü yönetmeni", "Sette ışığın ve kadrajın nasıl kullanılacağını belirler."],
+            ["Adli tıp uzmanı", "Hazırladığı bilimsel rapor bir davaya yön verebilir."],
+            ["Endüstri mühendisi", "İşlerin daha verimli yürümesini sağlayacak çözümler arar."],
+            ["Restoratör", "Özgün malzemeye zarar vermeden çalışması gerekir."],
+          ],
+        },
+        { category: 'Yer', clue: 'Yer',
+          easy: [
+            ["Ortaköy", "Vapurdan da görebileceğiniz tarihî bir İstanbul semti."],
+            ["Safranbolu", "Eski evleriyle gezginlerin ilgisini çeken bir ilçe."],
+            ["Alanya", "Yazın nüfusu artan bir Akdeniz ilçesi."],
+            ["Eskişehir", "Üniversite öğrencilerinin kent yaşamına renk kattığı bir il."],
+            ["Kapadokya", "Doğal oluşumlarıyla öne çıkan bir Anadolu bölgesi."],
+            ["Karadeniz", "Birden fazla ülkenin kıyılarını paylaşmasıyla bilinir."],
+            ["Japonya", "Uzak Doğu’ya yapılan kültür gezilerinin duraklarından."],
+            ["Brezilya", "Futbolun gündelik hayatın parçası olduğu bir ülke."],
+            ["İngiltere", "Eski sanayi kentleriyle de tanınan bir Avrupa ülkesi."],
+            ["İtalya", "Tarihî kentleri ve mutfağı için gidilen bir Akdeniz ülkesi."],
+          ],
+          medium: [
+            ["Pamukkale", "Hem doğa hem tarih meraklılarını ağırlayan bir turizm merkezi."],
+            ["Çanakkale Boğazı", "Gemilerin geçişinde akıntıların önem taşıdığı bir yer."],
+            ["Nemrut Dağı", "Gün doğumunda fotoğrafçıların uğradığı bir zirve."],
+            ["Van Gölü", "Doğu Anadolu’da kıyısında yerleşimler bulunan bir su kütlesi."],
+            ["Güney Kore", "Popüler kültür ürünlerini dünyaya ihraç eden bir Asya ülkesi."],
+            ["Yeni Zelanda", "Doğa manzaraları sinemaya taşınan bir ada ülkesi."],
+            ["Ege Denizi", "Adalar arasında tekne gezileri yapılan bir coğrafya."],
+            ["Kız Kulesi", "İstanbul kartpostallarında yer alan tarihî bir yapı."],
+            ["Efes Antik Kenti", "Batı Anadolu’daki arkeoloji gezilerinin duraklarından biri."],
+            ["Galata Kulesi", "Tepesinden şehri seyretmek için sıra beklenebilir."],
+            ["Büyük Okyanus", "Kıtalar arası yolculuklarda aşılması günler sürebilir."],
+            ["Kuzey Kutbu", "Keşif seferlerinin zorlu hava koşullarıyla anıldığı bir yer."],
+            ["Sahra Çölü", "Geceyle gündüz arasında sıcaklık farkının yüksek olduğu bölge."],
+            ["Amsterdam", "Kanalların şehir yaşamına karıştığı bir Avrupa kenti."],
+          ],
+          hard: [
+            ["Kaz Dağları", "Ege’ye yakın orman yürüyüşleri için tercih edilen bir bölge."],
+            ["Ihlara Vadisi", "Doğa yürüyüşü sırasında tarihî yapılar da görülebilir."],
+            ["Likya Yolu", "Akdeniz kıyısında birkaç gün sürebilen bir gezi güzergâhı."],
+            ["Salda Gölü", "Suyun rengiyle fotoğraflara konu olan bir doğa alanı."],
+            ["Machu Picchu", "Yüksekte kurulmuş eski bir yerleşim."],
+            ["Büyük Set Resifi", "Dalış meraklılarının görmek istediği doğal oluşumlardan."],
+          ],
+        },
+        { category: 'Yemek', clue: 'Yemek',
+          easy: [
+            ["İskender kebap", "Masaya geldiğinde üzerine kızgın tereyağı gezdirilebilir."],
+            ["Lahmacun", "Yanına bol yeşillik ve limon yakışır."],
+            ["Mantı", "Üzerine sarımsaklı yoğurt konan hamur işlerinden."],
+            ["Mercimek çorbası", "Esnaf lokantasında güne başlarken de istenir."],
+            ["Kuru fasulye", "Pilavla aynı tabakta sıkça karşınıza çıkar."],
+            ["İçli köfte", "Şekil verirken el becerisi isteyen bir lezzet."],
+            ["Karnıyarık", "Yaz sebzesiyle kıymanın buluştuğu bir ana yemek."],
+            ["Sütlaç", "Soğuk yenir, üstü fırında kızartılabilir."],
+            ["Baklava", "Bayram ziyaretlerinde ikram edilen şerbetli tatlılardan."],
+            ["Yaprak sarma", "Kalabalık sofralar için hazırlığına erkenden başlanır."],
+          ],
+          medium: [
+            ["Hünkâr Beğendi", "Klasik mutfaktan, et ve sebzenin aynı tabakta buluştuğu bir yemek."],
+            ["Ezogelin çorbası", "Bakliyat ve baharatla hazırlanan sıcak bir başlangıç."],
+            ["Tavuklu pilav", "Sokak tezgâhlarında ayranla birlikte satılır."],
+            ["Biber dolması", "Etli de zeytinyağlı da hazırlanabilen bir ev yemeği."],
+            ["Çökertme kebabı", "Ege mutfağından yoğurtla sunulan bir et yemeği."],
+            ["Peynirli gözleme", "Kahvaltıda sıcak sıcak servis edilen bir hamur işi."],
+            ["İmambayıldı", "Yaz sebzeleriyle yapılan, soğuk da sunulan bir klasik."],
+            ["Künefe", "Sıcak servis edilen şerbetli tatlılardan biri."],
+            ["Ayva tatlısı", "Kışın üzerine kaymak koyarak servis edilir."],
+            ["Patates salatası", "Çay saatinde yeşillik ve limonla sofraya gelebilir."],
+            ["Fırında makarna", "Üstü kızardığında dilimlenerek servis edilir."],
+            ["Kabak mücveri", "Rendelenmiş sebzeyle yapılır, yoğurtla iyi gider."],
+            ["Su böreği", "Kat kat hazırlanan bir kahvaltı klasiği."],
+            ["Tahinli pide", "Fırından çıkınca tatlı niyetine de yenir."],
+          ],
+          hard: [
+            ["Patlıcan kebabı", "Mangalda sebzeyle et yan yana pişer."],
+            ["Vişneli ekmek kadayıfı", "Meyvenin hafif ekşiliği şerbeti dengeler."],
+            ["Arnavut ciğeri", "Soğan ve maydanozla sunulan bir meyhane klasiği."],
+            ["Kayseri yağlaması", "İç Anadolu’dan, kıyma ve hamurla hazırlanan bir lezzet."],
+            ["Zeytinyağlı enginar", "İlkbaharda tezgâha çıkan sebzelerle yapılan hafif bir yemek."],
+            ["Analı kızlı", "Bulgur ve kıymanın başrolde olduğu yöresel bir tarif."],
+          ],
+        },
+        { category: 'Hayvan ve doğa', clue: 'Hayvan ve doğa',
+          easy: [
+            ["Penguen", "Karada ağır, suda ise oldukça çeviktir."],
+            ["Zürafa", "Afrika’da sürüler hâlinde görülen bir otçul."],
+            ["Kelebek", "Büyürken görünümü ciddi ölçüde değişir."],
+            ["Yunus", "Sosyal gruplar hâlinde yaşayan bir deniz memelisi."],
+            ["Kutup ayısı", "Soğuk bölgelerde avlanmaya uyum sağlamıştır."],
+            ["Deniz kaplumbağası", "Üreme döneminde kıyıya dönen canlılardan."],
+            ["Ayçiçeği", "Geniş tarlalarda yetiştirilen yağ bitkilerinden."],
+            ["Gökkuşağı", "Gökyüzünde renklerin öne çıktığı bir doğa olayı."],
+            ["Şelale", "Yakınına gelmeden sesini duyabilirsiniz."],
+            ["Kanguru", "Avustralya’nın kendine özgü memelilerinden."],
+          ],
+          medium: [
+            ["Uğur böceği", "Bahçıvanların bitkiler üzerinde görmekten hoşlandığı bir canlı."],
+            ["Bukalemun", "Ağaç dallarında avını bekleyen bir sürüngen."],
+            ["Kardelen", "Havalar henüz ısınmadan çiçeklenebilir."],
+            ["Su aygırı", "Afrika’da nehir kıyısında görülebilen iri bir memeli."],
+            ["Deniz yıldızı", "Sığ sularda kayaların üzerinde rastlanabilir."],
+            ["Ağaçkakan", "Ormanda varlığını çoğu zaman sesiyle belli eder."],
+            ["Yusufçuk", "Göletlerin çevresinde uçarken görebilirsiniz."],
+            ["Kar leoparı", "Asya’nın yüksek kesimlerinde yaşayan bir yırtıcı."],
+            ["Güneş tutulması", "Gözlem için gökyüzünün açık olması beklenir."],
+            ["Kuzey ışıkları", "Fotoğrafçılar gecenin karanlığında peşine düşer."],
+            ["Kaktüs", "Kuraklığa dayanabilen bir süs bitkisi."],
+            ["Orkide", "Evde yetiştirilirken nem dengesine dikkat edilir."],
+            ["Yıldırım", "Fırtınalı havalarda açık alanda tehlike yaratır."],
+            ["Gelgit", "Kıyıdaki teknelerin hareket saatini etkileyebilir."],
+          ],
+          hard: [
+            ["Kırmızı panda", "Asya ormanlarında dallara tırmanan küçük bir memeli."],
+            ["Sinek kuşu", "Çiçeklerden beslenirken havada kalabilir."],
+            ["Ateş böceği", "Yaz akşamları kırsalda dikkat çeken küçük bir canlı."],
+            ["Mercan resifi", "Su altında çok sayıda türe barınak sağlar."],
+            ["Salkım söğüt", "Dere kenarlarında gölgesinden yararlanılan bir ağaç."],
+            ["Kelaynak", "Koruma çalışmalarıyla gündeme gelen kanatlı türlerden."],
+          ],
+        },
+        { category: 'Eşya', clue: 'Eşya',
+          easy: [
+            ["Buzdolabı", "Mutfağın gün boyu çalışan eşyalarından."],
+            ["Kahve fincanı", "Misafir gelince takım hâlinde çıkarılır."],
+            ["Çamaşır makinesi", "Çalışırken farklı programlar arasında seçim yapılır."],
+            ["Kulaklık", "Toplu taşımada başkalarını rahatsız etmemek için kullanılır."],
+            ["Şemsiye", "Hava durumuna bakıp yanınıza alabilirsiniz."],
+            ["Diş fırçası", "Seyahatte unutulursa yenisi alınan kişisel bakım eşyası."],
+            ["Çaydanlık", "Kalabalık kahvaltılarda sık sık yeniden doldurulur."],
+            ["Kitaplık", "Taşınırken içini boşaltmak uzun sürebilir."],
+            ["Güneş gözlüğü", "Yaz tatilinde de karlı havada da işe yarar."],
+            ["Anahtarlık", "Seyahatten dönerken hatıra olarak alınabilir."],
+          ],
+          medium: [
+            ["El feneri", "Elektrik kesildiğinde evde aranan ilk şeylerden."],
+            ["Düdüklü tencere", "Mutfakta zamandan tasarruf etmenizi sağlar."],
+            ["Tornavida", "Küçük ev tamirlerinde takım kutusundan çıkar."],
+            ["Uzatma kablosu", "Konserden ev ofisine kadar farklı yerlerde kullanılır."],
+            ["Fotoğraf makinesi", "Gezilerde bir anı saklamak için yanınıza alırsınız."],
+            ["Yağmurluk", "Açık havada antrenmana çıkanlar da giyer."],
+            ["Kol saati", "Hem işlevi hem görünüşü için seçilen bir aksesuar."],
+            ["Pusula", "Doğa yürüyüşünde rota belirlerken işe yarar."],
+            ["Masa lambası", "Gece çalışırken odadakileri uyandırmadan kullanılabilir."],
+            ["Uzaktan kumanda", "Salonda kaybolunca minderlerin arasına da bakılır."],
+            ["Pikap", "Müzik meraklılarının evinde nostaljik bir köşe yaratabilir."],
+            ["Gazoz açacağı", "Eski bakkal tezgâhlarının üzerinde sıkça görülürdü."],
+            ["Sırt çantası", "Günübirlik bir gezide ihtiyaçlarınızı taşırsınız."],
+            ["Çalar saat", "Telefon yaygınlaşmadan önce başucunda dururdu."],
+          ],
+          hard: [
+            ["Projeksiyon cihazı", "Kalabalık bir gruba sunum yapılırken kullanılır."],
+            ["Dikiş yüksüğü", "İnce işlerde parmakları koruyan küçük bir yardımcı."],
+            ["Su terazisi", "Raf monte ederken düzgün durmasını sağlar."],
+            ["Teleskop", "Uzakta kalan ayrıntıları incelemeye yarar."],
+            ["Alyan anahtarı", "Demonte mobilya paketinden de çıkabilir."],
+            ["Zımba teli", "Ofiste küçük kutular içinde saklanan bir sarf malzemesi."],
+          ],
+        },
+        { category: 'Ünlü isim', clue: 'Ünlü isim',
+          easy: [
+            ["Barış Manço", "Birkaç kuşağın hem sahneden hem ekrandan tanıdığı bir müzisyen."],
+            ["Sezen Aksu", "Başkalarının da yorumladığı şarkılara imza attı."],
+            ["Kemal Sunal", "Komedi filmlerinde mahalleden birini canlandırırken izledik."],
+            ["Cem Yılmaz", "Tek kişilik gösterilerden sinemaya da uzanan bir kariyer."],
+            ["Tarkan", "Doksanlarda müzik listelerinde yükselen bir erkek solist."],
+            ["Ajda Pekkan", "Farklı dönemlerde yabancı bestelere Türkçe yorumlar getirdi."],
+            ["Şener Şen", "Güldürürken dramatik rollerde de iz bırakan oyuncu."],
+            ["Türkan Şoray", "Yeşilçam’da hem kamera önünde hem arkasında yer aldı."],
+            ["Beyazıt Öztürk", "Gece kuşağında konuklarıyla sohbet etti."],
+            ["Acun Ilıcalı", "Spor yayınlarından eğlence programlarına geçti."],
+          ],
+          medium: [
+            ["Adile Naşit", "Aile komedilerinin unutulmaz kadın oyuncularından."],
+            ["Sadri Alışık", "Siyah beyaz filmlerde İstanbul’un sokaklarına hayat verdi."],
+            ["Münir Özkul", "Tiyatro sahnesinden sinemaya geçen usta oyunculardan."],
+            ["Haluk Bilginer", "Yurt dışında da kamera karşısına geçen bir oyuncu."],
+            ["Neşet Ertaş", "Anadolu’nun sözlü geleneğini sahneye taşıyan bir müzisyen."],
+            ["Levent Kırca", "Televizyonda gündemi mizahla yorumladı."],
+            ["Candan Erçetin", "Repertuvarında farklı dillerden eserlere de yer verdi."],
+            ["Sertab Erener", "Türkiye’yi uluslararası bir müzik yarışmasında temsil etti."],
+            ["Kenan Doğulu", "Yaz konserlerinin hareketli pop şarkılarıyla tanınır."],
+            ["Fazıl Say", "Konser salonlarında kendi bestelerini de seslendirdi."],
+            ["Zeki Müren", "Radyo yayınlarından büyük gazino sahnelerine geçti."],
+            ["Mazhar Alanson", "Grup çalışmaları dışında oyunculuk da yaptı."],
+            ["Gülse Birsel", "Televizyonda yazdığı karakterlerle aynı sahneyi paylaştı."],
+            ["Ata Demirer", "Hem taklit yeteneğini hem müziği gösterilerine taşıdı."],
+          ],
+          hard: [
+            ["Afife Jale", "Tiyatro tarihimizde öncü kadınlar arasında anılır."],
+            ["Ara Güler", "İstanbul’un eski hâlini görsel hafızamızda yaşatan bir sanatçı."],
+            ["Cahit Arf", "Akademik çalışmaları yurt dışında da tanınan bilim insanı."],
+            ["Sabiha Gökçen", "Cumhuriyet’in ilk yıllarında öncülük eden kadınlardan."],
+            ["İdil Biret", "Küçük yaşta yeteneğiyle dikkat çeken klasik müzik yorumcusu."],
+            ["Haldun Dormen", "Birçok oyuncunun yetiştiği tiyatro topluluklarını yönetti."],
+          ],
+        },
+        { category: 'Film ve dizi', clue: 'Film ve dizi',
+          easy: [
+            ["Hababam Sınıfı", "Kalabalık bir oyuncu kadrosuyla çekilmiş Yeşilçam komedisi."],
+            ["Tosun Paşa", "Kostümleriyle de akılda kalan dönem komedilerinden."],
+            ["Bizim Aile", "Yetmişlerde aynı çatı altında geçen bir Yeşilçam hikâyesi."],
+            ["Aile Arasında", "Bir kutlama hazırlığının işleri karıştırdığı yerli komedi."],
+            ["Avrupa Yakası", "İş arkadaşlarının da komşular kadar önemli olduğu bir sitcom."],
+            ["Yalan Dünya", "Televizyon sektörüne de takılan bir yerli komedi dizisi."],
+            ["Kurtlar Vadisi", "Suç dünyasındaki güç mücadelelerini anlatan bir yapım."],
+            ["Arka Sokaklar", "İstanbul’da geçen uzun soluklu bir polisiye."],
+            ["Yüzüklerin Efendisi", "Farklı toplulukların bir araya geldiği fantastik bir yolculuk."],
+            ["Buz Devri", "Beklenmedik dostlukların kurulduğu bir animasyon serisi."],
+          ],
+          medium: [
+            ["Süt Kardeşler", "Büyük bir konakta yanlış anlaşılmalar birbirini izler."],
+            ["Selvi Boylum Al Yazmalım", "Bir edebiyat eserinden uyarlanan yerli aşk hikâyesi."],
+            ["Babam ve Oğlum", "Geçmişle hesaplaşmanın öne çıktığı bir aile dramı."],
+            ["Eşkıya", "Doksanlarda yerli sinemaya seyirci çeken yapımlardan."],
+            ["Vizontele", "Taşra hayatını hem güldürerek hem hüzünlendirerek anlatır."],
+            ["Kış Uykusu", "Yurt dışında festival başarısı kazanmış yerli bir dram."],
+            ["Leyla ile Mecnun", "Mahalle hayatını gerçeküstü olaylarla harmanlayan bir dizi."],
+            ["İkinci Bahar", "İstanbul’da esnafın gündelik hayatına konuk olduğumuz bir yapım."],
+            ["Kardeş Payı", "Birlikte iş yapan karakterlere dayanan bir mahalle komedisi."],
+            ["Tatlı Hayat", "Yabancı bir diziden uyarlanan aile komedisi."],
+            ["Çocuklar Duymasın", "Kuşak farklılıklarını salondaki sohbetlere taşıyan bir dizi."],
+            ["Yaprak Dökümü", "Klasik bir Türk romanının televizyon uyarlaması."],
+            ["Geleceğe Dönüş", "Bilim kurguyla komediyi buluşturan bir sinema serisi."],
+            ["Yeşil Yol", "Bir romandan uyarlanan Amerikan hapishane dramı."],
+          ],
+          hard: [
+            ["Bir Zamanlar Anadolu'da", "Kırsalda yürütülen bir soruşturmayı konu alır."],
+            ["İyi Kötü ve Çirkin", "Eski bir western klasiği."],
+            ["Ölü Ozanlar Derneği", "Gençlerin gelecek kararlarını etkileyen bir okul hikâyesi."],
+            ["Neşeli Günler", "Ayrı düşen bir ailenin etrafında gelişen yerli komedi."],
+            ["Şahsiyet", "İnternet üzerinden yayınlanan bir yerli suç dizisi."],
+            ["Masumlar Apartmanı", "Geçmişin izlerini taşıyan kardeşlerin hikâyesi."],
+          ],
+        },
+        { category: 'Günlük ifade', clue: 'Günlük ifade',
+          easy: [
+            ["Kimler gelmiş", "Beklenmedik bir misafiri görünce söylenebilir."],
+            ["Afiyet olsun", "Sofrada başkalarına yöneltilen bir iyi dilek."],
+            ["Kolay gelsin", "İşinin başındaki birine seslenirken kullanılır."],
+            ["Geçmiş olsun", "Tatsız bir olayın ardından destek vermek için söylenir."],
+            ["Hoş geldiniz", "Kapıyı açtığınızda misafirlerinize söyleyebilirsiniz."],
+            ["İyi akşamlar", "Günün ilerleyen saatlerinde sohbete giriş sözlerinden."],
+            ["Görüşürüz", "Arkadaşlar ayrılırken söylenen kısa bir söz."],
+            ["Teşekkür ederim", "Küçük bir iyiliğin ardından verilebilecek bir karşılık."],
+            ["Hayırlı olsun", "Yeni bir başlangıcı kutlarken söylenir."],
+            ["İyi yolculuklar", "Otogarda vedalaşırken duyulabilecek bir dilek."],
+          ],
+          medium: [
+            ["Ellerine sağlık", "Özenle hazırlanmış bir sofradan kalkarken söylenebilir."],
+            ["Kusura bakma", "Bir arkadaşınıza geciktiğinizi söylerken kullanabilirsiniz."],
+            ["Güle güle kullan", "Birinin yeni aldığı eşyayı görünce söylenebilir."],
+            ["Çaylar benden", "Arkadaş masasında ikram sırasını üstlenirken söylenir."],
+            ["Kapıyı çeker misin", "Evden en son çıkan kişiden istenebilecek bir şey."],
+            ["Gözün aydın", "Beklenen haber sonunda geldiğinde söylenebilir."],
+            ["Rica ederim", "Birine yardımcı olduktan sonra verilen nazik bir karşılık."],
+            ["İyi ki doğdun", "Kutlama sırasında sevdiklerinize söylediğiniz bir söz."],
+            ["Yolun açık olsun", "Yeni bir maceraya atılan birine söylenebilir."],
+            ["Bir dakika bekler misin", "Telefon konuşmasında kısa bir ara isterken söylenir."],
+            ["Bir kahvenizi içerim", "Misafirlikte ikram teklifine verilen bir yanıt."],
+            ["Hoşça kal", "Birinden ayrılırken ona yöneltilen bir dilek."],
+            ["Memnun oldum", "İlk kez tanıştığınız kişiye söylenebilir."],
+            ["Kendine iyi bak", "Sevdiklerinizle vedalaşırken son sözünüz olabilir."],
+          ],
+          hard: [
+            ["Ağzına sağlık", "Birinin anlattıklarını beğendiğinizde söylenebilir."],
+            ["Bereket versin", "Çarşıda alışverişin ardından duyulabilecek bir dilek."],
+            ["Hesabı alabilir miyiz", "Restoranda kalkmaya hazırlanırken sorulabilir."],
+            ["Müsait bir yerde inecek var", "Toplu taşımada şoföre seslenirken kullanılır."],
+            ["Darısı başına", "Bir sevincin yakın çevrede de yaşanmasını dilerken söylenir."],
+            ["Sağlıcakla kal", "Mektubun sonuna yazılabilecek bir veda sözü."],
+          ],
+        },
+      ]
+      const themePuzzles = themeSets.flatMap(group =>
+        ['easy','medium','hard'].flatMap(difficulty => group[difficulty].map(([answer, hint]) => ({
+          id: `tema-${puzzleSlug(answer)}`, topic: group.category === 'Futbol' ? 'football' : 'culture',
+          category: group.category, clue: group.clue, speaker: 'Anonim', contentType: 'theme',
+          answer, hint, reviewed: true, verified: true, enabled: true, difficulty,
+        }))))
       const puzzles = [
         ...culturePuzzles(proverbAnswers, 'proverb', 'Atasözü', 'atasozu'),
         ...culturePuzzles(idiomAnswers, 'idiom', 'Deyim', 'deyim'),
+        ...themePuzzles,
         ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Modern Söz', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
       ]
       let puzzleEditorNotice = ''
@@ -226,9 +695,23 @@
       let customPuzzleImportSummary = ''
       let customPuzzleImportErrors = []
       let setupNotice = ''
-      let settings = { topic: 'mixed', playerCount: normalizePlayerCount(4) }
+      const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
+      let settings = { ...defaultSettings }
+      let roundNumber = 1
+      let gameEnded = ''
+      let paused = false
+      let roundGain = 0
+      let hintVisible = false
+      let celebrate = false
+      let recovery = null
+      let lastBackup = null
+      const answerKeys = new Map()
       let scores = createScoreState()
       const roundStorageKey = 'demodefelek.round.v1'
+      const layoutKey = roundStorageKey + '.compact'
+      const scoreOnly = new URLSearchParams(location.search).get('skor') === '1'
+      let compactStage = readSaved(layoutKey, false, value => typeof value === 'boolean')
+      const backupKey = roundStorageKey + '.resume'
       let roundStarted = false
       let roundWarning = ''
       let puzzleIndex = 0
@@ -267,7 +750,7 @@
       let masterGain = null
       let activeCue = null
       let cueVersion = 0
-      const recordedEffects = loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
+      const recordedEffects = scoreOnly ? {} : loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
       let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
@@ -311,39 +794,47 @@
         return pool[puzzleIndex % pool.length]
       }
 
-      function currentPuzzlePool() {
-        const activePuzzles = uniqueSelectablePuzzles()
-        const scoped = settings.topic === 'mixed' ? activePuzzles : activePuzzles.filter((puzzle) => puzzle.topic === settings.topic)
-        return scoped.length > 0 ? scoped : activePuzzles
+      function answerKey(answer) {
+        if (!answerKeys.has(answer)) {
+          if (answerKeys.size > 2048) answerKeys.clear()
+          answerKeys.set(answer, normalizeTurkishText(answer))
+        }
+        return answerKeys.get(answer)
       }
 
-      function uniqueSelectablePuzzles() {
-        const byAnswer = new Map()
-        if (customPuzzleSettings.includeBuiltInPuzzles) {
-          managedPuzzles.filter(isPuzzleSelectable).forEach((puzzle) => {
-            const key = normalizeTurkishText(puzzle.answer)
-            if (!byAnswer.has(key)) byAnswer.set(key, puzzle)
-          })
-        }
+      function currentPuzzlePool() {
+        return uniqueSelectablePuzzles(settings.categories)
+      }
+
+      function eligiblePuzzles() {
+        const list = customPuzzleSettings.includeBuiltInPuzzles ? managedPuzzles.filter(isPuzzleSelectable) : []
         if (customPuzzleSettings.includeCustomPuzzles) {
-          customPuzzles.filter((puzzle) => puzzle.isCustom && puzzle.enabled).forEach((puzzle) => {
-            const key = normalizeTurkishText(puzzle.answer)
-            if (!byAnswer.has(key)) byAnswer.set(key, puzzle)
-          })
+          list.push(...customPuzzles.filter(p => p.isCustom && p.enabled))
+        }
+        return list
+      }
+
+      function uniqueSelectablePuzzles(categories = null) {
+        const allowed = categories && new Set(categories)
+        const byAnswer = new Map()
+        for (const puzzle of eligiblePuzzles()) {
+          if (allowed && !allowed.has(puzzle.category)) continue
+          const key = answerKey(puzzle.answer)
+          if (!byAnswer.has(key)) byAnswer.set(key, puzzle)
         }
         return [...byAnswer.values()]
       }
 
       function isPuzzleSelectable(puzzle) {
         if (!puzzle.enabled || !puzzle.reviewed || !puzzle.verified) return false
-        return Boolean(normalizeTurkishText(puzzle.answer))
+        return Boolean(answerKey(puzzle.answer))
       }
 
       function selectNextPuzzleIndex(avoid = '') {
         const pool = currentPuzzlePool()
         if (!pool.length) return 0
-        const keys = pool.map(puzzle => normalizeTurkishText(puzzle.answer))
-        const played = new Set(puzzleHistory.map(item => normalizeTurkishText(item.answer)))
+        const keys = pool.map(puzzle => answerKey(puzzle.answer))
+        const played = new Set(puzzleHistory.map(item => answerKey(item.answer)))
         const indices = keys.map((_, index) => index)
         let available = indices.filter(index => !played.has(keys[index]))
         if (!available.length) {
@@ -356,6 +847,19 @@
         if (avoid && available.length > 1) {
           const previous = normalizeTurkishText(avoid)
           available = available.filter(index => keys[index] !== previous)
+        }
+        // Difficulty is a preference. Never recycle a question to meet it.
+        if (settings.progressive) {
+          const stage = roundNumber === settings.roundCount ? 'hard'
+            : roundNumber <= Math.ceil(settings.roundCount / 3) ? 'easy' : 'medium'
+          const preferred = available.filter(index => pool[index].difficulty === stage)
+          if (preferred.length) available = preferred
+        }
+        const prior = puzzleHistory.at(-1)
+        if (prior) {
+          const previous = prior.category || pool.find(p => answerKey(p.answer) === answerKey(prior.answer))?.category
+          const other = available.filter(index => pool[index].category !== previous)
+          if (other.length) available = other
         }
         return available[Math.floor(Math.random() * available.length)]
       }
@@ -615,12 +1119,16 @@
         return [...document.querySelectorAll('[data-puzzle-row]')].map((row) => {
           const id = row.getAttribute('data-puzzle-row')
           const current = managedPuzzles.find((puzzle) => puzzle.id === id) || {}
+          const answer = row.querySelector('[data-puzzle-answer]')?.value || ''
+          const category = row.querySelector('[data-puzzle-category]')?.value || ''
+          const changed = current.contentType === 'theme' &&
+            (answerKey(answer) !== answerKey(current.answer) || current.category !== category)
           return sanitizeManagedPuzzle({
             ...current,
             id,
             enabled: row.querySelector('[data-puzzle-enabled]')?.checked === true,
-            category: row.querySelector('[data-puzzle-category]')?.value || '',
-            answer: row.querySelector('[data-puzzle-answer]')?.value || '',
+            category, answer,
+            ...(changed ? { hint: '', clue: category } : {}),
             speaker: row.querySelector('[data-puzzle-speaker]')?.value || '',
             difficulty: row.querySelector('[data-puzzle-difficulty]')?.value || 'medium',
             verified: row.querySelector('[data-puzzle-verified]')?.checked === true,
@@ -963,7 +1471,7 @@
 
         const confirmed = confirm(`Bu işlem mevcut özel soru havuzunu tamamen değiştirecek. Elle eklediğiniz sorular dahil tüm mevcut özel sorular silinecek ve yalnızca yüklediğiniz dosyadaki sorular kullanılacak. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
         if (!confirmed) {
-          customPuzzleImportSummary = 'Import iptal edildi. Mevcut özel soru havuzu korunuyor.'
+          customPuzzleImportSummary = 'Yükleme iptal edildi. Mevcut özel soru havuzu korunuyor.'
           renderConfig()
           return
         }
@@ -1011,7 +1519,7 @@
       }
 
       function startNameEdit(index) {
-        if (isSpinning() || savePendingPlayer !== null) return
+        if (isSpinning() || recovery || gameEnded || savePendingPlayer !== null) return
         editingPlayer = index
         editDraft = contestants[index]
         editError = ''
@@ -1108,14 +1616,19 @@
       function puzzlePanel(host = false) {
         const locked = isGameActionLocked()
         const keyboard = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'
-        const extraLetters = guessableLetters(currentPuzzle().answer).filter((letter) => !keyboard.includes(letter))
+        // Keep the same keys for a whole category. A lone Q would give away Quaresma.
+        const extraLetters = currentPuzzle().contentType === 'theme' ? 'QWX'
+          : guessableLetters(currentPuzzle().answer).filter((letter) => !keyboard.includes(letter))
         return `
           <section class="panel puzzle-panel">
             <div class="category-strip">
               <span>${escapeHtml(currentPuzzle().category)}</span>
+              <strong class="round-count">Tur ${roundNumber}/${settings.roundCount}</strong>
               <span>${[...normalizeTurkish(currentPuzzle().answer)].filter(isGuessableLetter).length} harf</span>
             </div>
             ${puzzleHeading(currentPuzzle())}
+            ${hintVisible && currentPuzzle().hint ? `<p class="puzzle-hint">İpucu · ${escapeHtml(currentPuzzle().hint)}</p>` : ''}
+            ${puzzleSolved ? `<div class="round-award" role="status">★ ${escapeHtml(contestants[activePlayer])} turu kazandı${roundGain ? ' · +' + formatPoints(roundGain) + ' puan' : ''}</div>${confetti()}` : ''}
             <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
@@ -1123,7 +1636,7 @@
                 <button onclick="solve()" ${locked ? 'disabled' : ''}>Tahmin Et</button>
               </div>
               <p class="eyebrow letter-prompt">${awaitingLetter ? 'Harf seç' : 'Harfler'}</p>
-              <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter ? 'data-next-action' : ''}>
+              <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter && !paused ? 'data-next-action' : ''}>
                 ${[...keyboard, ...extraLetters].map((letter) => {
                   const used = guessed.includes(letter) || wrongLetters.includes(letter)
                   return `<button ${used || locked ? 'disabled' : ''} class="${guessed.includes(letter) ? 'used-correct' : wrongLetters.includes(letter) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
@@ -1170,7 +1683,7 @@
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
-        const spinDisabled = isSpinning() || awaitingLetter
+        const spinDisabled = isSpinning() || awaitingLetter || paused
         const spinButtonLabel = puzzleSolved ? 'Yeni Bulmaca' : 'Çarkı Çevir'
         const segments = wheelSegments
           .map((segment, index) => wheelSegment(segment, index, angle))
@@ -1200,6 +1713,7 @@
               <div class="spin-rule" role="status"></div>
               ${soundControls(true)}
             </dialog>` : face}
+          ${paused ? '<button class="primary resume-play" onclick="togglePause()">Sohbet molası · Devam et</button>' : ''}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
           <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
@@ -1213,6 +1727,7 @@
       }
 
       function visibleExpectedAction() {
+        if (paused) return 'Sohbet molası. Süre durdu.'
         if (wheelState === 'spinning') return 'Çark dönüyor.'
         if (puzzleSolved) return 'Tur bitti. Yeni bulmacaya geçin.'
         if (awaitingLetter) return 'Bir harf seçin.'
@@ -1244,7 +1759,7 @@
       }
 
       function isGameActionLocked() {
-        return isSpinning() || isRoundComplete()
+        return !!(gameEnded || recovery || paused || isSpinning() || isRoundComplete())
       }
 
       function roundFlowPanel() {
@@ -1422,6 +1937,39 @@
         return MIN_SPIN_DURATION_MS + Math.floor(Math.random() * (MAX_SPIN_DURATION_MS - MIN_SPIN_DURATION_MS + 1))
       }
 
+      function toggleLayout() {
+        compactStage = !compactStage
+        writeSaved(layoutKey, compactStage)
+        document.body.classList.toggle('compact-stage', compactStage)
+        closeSettings(true)
+      }
+
+      function openScoreWindow() {
+        const url = new URL(location.href)
+        url.search = '?skor=1'
+        url.hash = ''
+        const popup = window.open(url.href, 'scores-' + location.pathname.replace(/[^a-z0-9]/gi,'-'), 'popup,width=1200,height=165')
+        if (!popup) document.querySelector('#fullscreen-status').textContent = 'Puan penceresi için açılır pencerelere izin verin.'
+        else closeSettings()
+      }
+
+      function renderScoreWindow() {
+        const data = readBackup()
+        contestants = loadContestantNames()
+        const count = data?.settings.playerCount || 4
+        document.title = 'Demodefelek · Puanlar'
+        document.body.className = 'score-window'
+        document.querySelector('nav').hidden = true
+        app.innerHTML = `<section class="score-cards" aria-label="Yarışmacı puanları" style="--seats:${count}">
+          ${(data?.scores || createScoreState()).slice(0,count).map((s,i) => `
+            <article class="mini-score ${data && !data.gameEnded && data.activePlayer === i ? 'on-turn' : ''}">
+              <b>${escapeHtml(data?.playerNames?.[i] || contestants[i])}</b>
+              <div><span>Tur <strong>${formatPoints(s.round)}</strong></span>
+                <span>Toplam <strong>${formatPoints(s.total+s.round)}</strong></span></div>
+            </article>`).join('')}
+        </section>`
+      }
+
       function soundControls(compact = false) {
         const id = compact ? 'wheel-controls' : 'host-controls'
         return `<div class="host-settings">
@@ -1436,6 +1984,8 @@
               <button type="button" data-fullscreen>
                 <span aria-hidden="true">⛶</span> <span data-fullscreen-label>Tam ekran</span>
               </button>
+              <button type="button" id="layout-toggle" onclick="toggleLayout()">Kompakt görünüm</button>
+              <button type="button" id="score-window" onclick="openScoreWindow()">Puan penceresi</button>
               <div id="fullscreen-status" role="status"></div>`}
             <div class="sound-level">
               <label>Efekt sesi
@@ -1456,6 +2006,9 @@
               <button type="button" onclick="previewSound()">Dinle</button>
               <span role="status" id="preview-message"></span>
               <div id="game-resets" hidden>
+                <button type="button" id="show-hint" onclick="showHint()">İpucu göster</button>
+                <button type="button" id="pause-play" onclick="togglePause()">Sohbet molası</button>
+                <button type="button" id="end-game" onclick="finishGame()">Oyunu Bitir</button>
                 <button type="button" id="restart-round" onclick="restartRound()">Turu Yeniden Başlat</button>
                 <button type="button" onclick="newGame()">Yeni Oyun</button>
               </div>`}
@@ -1479,7 +2032,13 @@
         closeSettings()
         if (!opening) return
         if (popup.id === 'host-controls') {
-          document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning()
+          document.querySelector('#layout-toggle').textContent = compactStage ? 'Normal görünüm' : 'Kompakt görünüm'
+          document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning() || !!gameEnded || !!recovery
+          document.querySelector('#end-game').disabled = !currentPuzzle()
+          document.querySelector('#pause-play').disabled = !awaitingLetter
+          document.querySelector('#pause-play').textContent = paused ? 'Süreyi sürdür' : 'Sohbet molası'
+          document.querySelector('#show-hint').disabled = !currentPuzzle()?.hint || puzzleSolved
+          document.querySelector('#show-hint').textContent = hintVisible ? 'İpucunu gizle' : 'İpucu göster'
           document.querySelector('#restart-round').disabled = isGameActionLocked() || !currentPuzzle()
         }
         popup.hidden = false
@@ -1939,6 +2498,9 @@
           <details class="setup-details">
             <summary>Oyun Kuralları</summary>
             <ul class="setup-rule-list">
+              <li>Herkes tüm turlarda oynar. Sadece çözülen bulmacalar tur sayılır. Bitmemiş bulmacayı değiştirmek tur puanlarını siler, kalıcı puanlar korunur.</li>
+              <li>Son turdan sonra kalıcı puanlar sıralanır. Eşit puanda derece paylaşılır. Erken bitirirseniz açık turun puanları eklenmez.</li>
+              <li>Kolaydan zora seçeneğinde ilk üçte birde kolay, son turda zor ve arada orta sorular önceliklidir. Uygun soru kalmazsa seçili kategorilerden farklı zorlukta soru gelir.</li>
               <li>Sunucu oyunu yönetir. Yarışmacılar sırayla çarkı çevirir.</li>
               <li>Puan, 2X veya Serbest Harf gelince harf seçmek için 30 saniyeniz var.</li>
               <li>Doğru harfte sıra sizde kalır. Yanlış harf, yanlış cevap veya süre sonu sırayı değiştirir.</li>
@@ -2053,10 +2615,9 @@
         `
       }
 
-      // Keep recovery local to this tab. It is independent of saved questions
-      // and is only read on an actual reload, never on a fresh visit.
+      // Reload this tab directly. Offer the persistent copy on a fresh visit.
       function saveRound() {
-        if (!roundStarted && roundWarning) return
+        if (recovery || (!roundStarted && roundWarning)) return
         try {
           const puzzle = currentPuzzle()
           if (!puzzle) {
@@ -2064,7 +2625,8 @@
             return
           }
           const spin = pendingSpinResult || displayedSpinResult
-          sessionStorage.setItem(roundStorageKey, JSON.stringify({
+          const snapshot = JSON.stringify({
+            roundNumber, gameEnded, paused, hintVisible, roundGain, playerNames: contestants,
             version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
             guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
             history: puzzleHistory.map((item) => item.answer),
@@ -2072,7 +2634,19 @@
             rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
             segmentIndex: spin?.segmentIndex ?? null,
             pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
-          }))
+          })
+          sessionStorage.setItem(roundStorageKey, snapshot)
+          if (!roundStarted) return
+          try {
+            if (localStorage.getItem(backupKey) !== lastBackup) {
+              roundWarning = 'Başka sekmede daha yeni bir kayıt var. Bu sekmenin puanlarını ayrıca not edin.'
+              return
+            }
+            localStorage.setItem(backupKey, snapshot)
+            lastBackup = snapshot
+          } catch {
+            roundWarning = 'Kalıcı kayıt başarısız. Bu sekmeyi kapatmayın.'
+          }
         } catch {
           // Do not silently restore stale points after a failed write.
           try { sessionStorage.removeItem(roundStorageKey) } catch {}
@@ -2089,6 +2663,19 @@
           typeof letter === 'string' && isGuessableLetter(letter) && letter === normalizeTurkish(letter))
         return data?.version === 1 && count === normalizePlayerCount(count) &&
           ['mixed', 'culture', 'football'].includes(data.settings.topic) &&
+          (data.settings.categories == null || (Array.isArray(data.settings.categories) &&
+            data.settings.categories.length && data.settings.categories.every(v => typeof v === 'string'))) &&
+          (data.settings.progressive === undefined || typeof data.settings.progressive === 'boolean') &&
+          (data.playerNames === undefined || (Array.isArray(data.playerNames) && data.playerNames.length === MAX_PLAYERS &&
+            data.playerNames.every(name => typeof name === 'string' && name.trim() && name.length <= 24))) &&
+          (data.settings.roundCount === undefined || (Number.isInteger(data.settings.roundCount) &&
+            data.settings.roundCount > 0 && data.settings.roundCount <= 50)) &&
+          (data.roundNumber === undefined || (Number.isInteger(data.roundNumber) &&
+            data.roundNumber >= 1 && data.roundNumber <= data.settings.roundCount)) &&
+          [undefined,'','complete','manual'].includes(data.gameEnded) &&
+          (!data.paused || (data.paused === true && data.awaitingLetter)) &&
+          (data.gameEnded !== 'complete' || (data.roundNumber === data.settings.roundCount && data.puzzleSolved)) &&
+          (!data.gameEnded || (!data.pending && !data.awaitingLetter && !data.initial && data.scores?.every?.(s=>s?.round===0))) &&
           validPlayer(data.activePlayer) && validPlayer(data.startingPlayer) &&
           Array.isArray(data.scores) && data.scores.length === MAX_PLAYERS &&
           data.scores.every((score) => validScore(score?.round) && validScore(score?.total)) &&
@@ -2109,22 +2696,55 @@
             isPuzzleFullyRevealed(data.puzzle.answer, data.guessed)))
       }
 
-      function restoreRound() {
-        let data
+      function readBackup() {
         try {
-          if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') {
-            // A fresh visit must not resurrect an earlier tab session on the next reload.
-            sessionStorage.removeItem(roundStorageKey)
-            return
+          lastBackup = localStorage.getItem(backupKey)
+          if (!lastBackup) return null
+          const data = JSON.parse(lastBackup)
+          if (!validRound(data) || data.initial) throw Error()
+          return data
+        } catch {
+          roundWarning = 'Oyun yedeği okunamadı. Bu cihazda puanları ayrıca not edin.'
+          return null
+        }
+      }
+
+      function restoreRound() {
+        const backup = readBackup()
+        try {
+          const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
+          const raw = reload && sessionStorage.getItem(roundStorageKey)
+          if (raw) {
+            const data = JSON.parse(raw)
+            if (!validRound(data)) throw Error()
+            if (!backup || raw === lastBackup) return applySnapshot(data)
           }
-          const raw = sessionStorage.getItem(roundStorageKey)
-          if (!raw) return
-          data = JSON.parse(raw)
-          if (!validRound(data)) throw new Error('Invalid round')
+          sessionStorage.removeItem(roundStorageKey)
         } catch {
           roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
           return
         }
+        recovery = backup
+      }
+
+      function continueSaved() {
+        if (!recovery) return
+        const data = readBackup()
+        if (!data) { recovery = null; route(); return }
+        recovery = null
+        applySnapshot(data)
+        showGameView()
+      }
+
+      function applySnapshot(data) {
+        roundNumber = data.roundNumber ?? 1
+        gameEnded = data.gameEnded || ''
+        paused = !!data.paused
+        hintVisible = !!data.hintVisible
+        roundGain = Number.isSafeInteger(data.roundGain) ? data.roundGain : 0
+        settings = { ...defaultSettings, ...data.settings }
+        if (!data.settings.categories && data.settings.topic === 'football') settings.categories = ['Futbol']
+        if (data.playerNames) contestants = data.playerNames.map(normalizeSavedName)
         // Older snapshots only existed after play began. Never treat a game
         // with scores as an untouched board when applying new settings.
         roundStarted = data.initial !== true || data.scores.some(s => s.round || s.total)
@@ -2133,7 +2753,6 @@
           if (index >= 0) puzzleIndex = index
           return
         }
-        settings = data.settings
         scores = data.scores
         activeRoundPuzzle = data.puzzle
         puzzleIndex = data.puzzleIndex
@@ -2170,15 +2789,125 @@
           wheel = segment.label
           wheelState = 'settled'
         }
-        if (awaitingLetter && currentView === 'game') startTimer(timerRemaining)
+        if (!paused && awaitingLetter && currentView === 'game') startTimer(timerRemaining)
+      }
+
+      function rankPlayers() {
+        const rows = scores.slice(0,activePlayerCount()).map((score, seat) => ({
+          seat, name: contestants[seat], points: score.total,
+        })).sort((a,b) => b.points - a.points || a.seat - b.seat)
+        let place = 1
+        rows.forEach((row,i) => {
+          if (i && rows[i-1].points !== row.points) place = i+1
+          row.place = place
+        })
+        return rows
+      }
+
+      function confetti() {
+        if (!celebrate || matchMedia('(prefers-reduced-motion: reduce)').matches) return ''
+        return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,i) =>
+          `<i style="left:${(i*37+2)%100}%;--drift:${i%2?1:-1};animation-delay:${i%7*55}ms"></i>`).join('')}</div>`
+      }
+
+      function renderRecovery() {
+        return `<section class="show-centre"><article class="welcome panel">
+          <p class="eyebrow">Demodefelek · Kayıtlı oyun</p>
+          <h1>${recovery.gameEnded ? 'Sonuçlar hazır' : 'Yarışmaya devam'}</h1>
+          <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount || 8}
+            ${recovery.paused ? ' · Sohbet molası' : ''}</p>
+          <div class="end-buttons">
+            <button class="primary" onclick="continueSaved()">${recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
+            <button onclick="newGame()">Yeni Oyun</button>
+            <button onclick="goToConfig()">Kurulum</button>
+          </div>
+          <small>Yeni oyun onaylanana kadar bu kayıt korunur.</small>
+        </article></section>`
+      }
+
+      function renderStandings() {
+        const rows = rankPlayers()
+        const winners = rows.filter(r => r.place === 1)
+        const complete = gameEnded === 'complete'
+        const completed = roundNumber - (puzzleSolved ? 0 : 1)
+        const title = !rows[0].points ? 'Henüz puan yok' : winners.length > 1 ? 'Ortak birincilik' : 'Kazanan'
+        return `<section class="show-centre final-screen" aria-label="Oyun sonuçları">
+          <article class="final-card">
+            <p class="score-caption">Demodefelek · ${complete ? 'Final' : 'Oyun sona erdi'} · ${completed}/${settings.roundCount} tur tamamlandı</p>
+            <div class="champion">
+              <svg viewBox="0 0 80 76" width="76" height="72" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true">
+                <path d="M19 10H5q0 28 22 28m34-28h14q0 28-22 28M40 48v17m-18 5h36" stroke-linecap="round"/>
+                <path d="M18 5h44c0 27-8 44-22 44S18 32 18 5Z" fill="currentColor"/>
+                <path d="m40 12 3.5 7 8 1-6 5.5 1.5 8-7-4-7 4 1.5-8-6-5.5 8-1Z" fill="#0c4e78" stroke="none"/>
+              </svg>
+              <div><strong>${title}</strong>
+                <h1>${rows[0].points ? winners.map(r=>escapeHtml(r.name)).join(' · ') : 'Oyun bitti'}</h1>
+              </div>
+            </div>
+            ${complete ? `<p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b></p>` : ''}
+            <ol class="standings" aria-label="Genel sıralama">
+              ${rows.map(row => `<li data-place="${row.place}" class="${row.place === 1 && row.points ? 'gold' : ''}">
+                <span>${row.place}.</span><b>${escapeHtml(row.name)}</b>
+                <strong>${formatPoints(row.points)} <small>puan</small></strong>
+              </li>`).join('')}
+            </ol>
+            ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
+            <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
+              <button onclick="newGame()">Aynı ayarlarla oyna</button></div>
+          </article>${confetti()}
+        </section>`
+      }
+
+      function finishGame() {
+        if (currentView !== 'game' || gameEnded || isSpinning() || recovery || !currentPuzzle()) return
+        if (!confirm('Oyun bitirilsin mi? Yalnız tamamlanan turların toplamı sıralamaya girer. Açık turun geçici puanları silinir.')) return
+        closeSettings()
+        stopAllSounds()
+        activeRoundPuzzle = currentPuzzle()
+        clearTimer()
+        resetActiveRoundScores()
+        paused = awaitingLetter = false
+        roundStarted = true
+        gameEnded = 'manual'
+        celebrate = true
+        route()
+      }
+
+      function redrawHost() {
+        const draft = document.querySelector('#solve-input')?.value
+        closeSettings()
+        route()
+        const field = document.querySelector('#solve-input')
+        if (field && draft) field.value = draft
+      }
+
+      function togglePause() {
+        if (currentView !== 'game' || !awaitingLetter || isSpinning() || gameEnded || recovery || puzzleSolved) return
+        paused = !paused
+        if (paused) clearTimer()
+        else startTimer(timerRemaining)
+        redrawHost()
+      }
+
+      function showHint() {
+        if (isSpinning() || puzzleSolved || gameEnded || recovery || !currentPuzzle()?.hint) return
+        hintVisible = !hintVisible
+        redrawHost()
       }
 
       function renderGame() {
         ensurePlayerState()
         saveRound()
-        document.body.className = ''
+        document.body.className = compactStage ? 'compact-stage' : ''
+        if (recovery) { app.innerHTML = renderRecovery(); return }
+        if (gameEnded) {
+          app.innerHTML = renderStandings()
+          if (celebrate) window.scrollTo(0,0)
+          celebrate = false
+          return
+        }
         const gameActionLocked = isGameActionLocked()
-        const newPuzzleLocked = isSpinning()
+        const newPuzzleLocked = isSpinning() || paused
         const configLocked = isSpinning()
         if (!currentPuzzle()) {
           app.innerHTML = `
@@ -2197,7 +2926,7 @@
           <section class="host-shell">
             <header class="panel room-head">
               <div>
-                <p class="eyebrow">${settings.topic === 'football' ? 'Futbol' : settings.topic === 'culture' ? 'Genel Kültür' : 'Karma'} / ${activePlayerCount()} Yarışmacı</p>
+                <p class="eyebrow">${phaseName()} · ${activePlayerCount()} Yarışmacı</p>
                 <h1>Demodefelek</h1>
               </div>
               <div class="header-status">
@@ -2243,12 +2972,112 @@
             </section>
           </section>
         `
+        celebrate = false
+      }
+
+      function phaseName() {
+        if (roundNumber === settings.roundCount) return 'Final'
+        if (roundNumber === 1) return 'Açılış'
+        return 'Yarış'
+      }
+
+      function availableCategories() {
+        const counts = new Map()
+        for (const p of eligiblePuzzles()) counts.set(p.category, (counts.get(p.category) || 0) + 1)
+        return [...counts].sort(([a], [b]) => a === 'Futbol' ? -1 : b === 'Futbol' ? 1 : a.localeCompare(b, 'tr'))
+      }
+
+      function categoryPicker() {
+        const options = availableCategories()
+        const selected = settings.categories
+        return `<fieldset class="category-picker" id="category-picker">
+          <legend>Kategoriler</legend>
+          <div class="preset-buttons">
+            <button type="button" onclick="pickCategories('all')">Tümü</button>
+            <button type="button" onclick="pickCategories('football')" ${options.some(([key]) => key === 'Futbol') ? '' : 'disabled'}>Yalnız futbol</button>
+            <button type="button" onclick="pickCategories('clear')">Seçimi temizle</button>
+          </div>
+          <div class="category-grid">${options.map(([key, count]) => `
+            <label><input type="checkbox" name="category" value="${escapeHtml(key)}"
+              ${!selected || selected.includes(key) ? 'checked' : ''} />
+              <span>${escapeHtml(key)}</span><small>${count}</small></label>`).join('')}
+          </div>
+        </fieldset>`
+      }
+
+      function pickCategories(mode) {
+        for (const field of document.querySelectorAll('[name=category]')) {
+          field.checked = mode === 'all' || (mode === 'football' && field.value === 'Futbol')
+        }
+        document.querySelector('#category-picker').dataset.changed = 'true'
+        updatePlan()
+      }
+
+      function planFields() {
+        const presets = [5,8,12,20]
+        return `<label>Tur sayısı
+          <select id="round-count">
+            ${presets.map(n => `<option value="${n}" ${n === settings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
+            <option value="custom" ${presets.includes(settings.roundCount) ? '' : 'selected'}>Özel</option>
+          </select>
+          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="1" max="50" value="${settings.roundCount}" hidden />
+        </label>
+        <label>Soru sırası
+          <select id="round-mode">
+            <option value="mixed">Karışık</option>
+            <option value="progressive" ${settings.progressive ? 'selected' : ''}>Kolaydan zora</option>
+          </select>
+        </label>`
+      }
+
+      function planValues() {
+        const select = document.querySelector('#round-count')
+        const input = document.querySelector('#round-custom')
+        input.hidden = select.value !== 'custom'
+        const roundCount = Number(input.hidden ? select.value : input.value)
+        const choices = [...document.querySelectorAll('[name=category]')]
+        const categories = choices.filter(el => el.checked).map(el => el.value)
+        const count = uniqueSelectablePuzzles(categories).length
+        const message = !choices.length ? 'Oynanabilir soru bulunamadı. Bir soru ekleyin veya hazır havuzu açın.'
+          : !count ? 'En az bir kategori seçin.'
+          : !Number.isInteger(roundCount) || roundCount < 1 || roundCount > 50 ? '1 ile 50 arasında bir tam sayı girin.' : ''
+        const all = choices.length === categories.length && document.querySelector('#category-picker').dataset.changed !== 'true'
+        return { roundCount, categories: all ? null : categories, count, message }
+      }
+
+      function updatePlan() {
+        const { roundCount, count, message } = planValues()
+        const plan = document.querySelector('#plan-summary')
+        // Approx. 10s per wheel, 7–10 spins, 11–16s per decision, plus 40–65s for hosting.
+        const low = Math.round(roundCount * (7 * 21 + 40) / 60)
+        const high = Math.round(roundCount * (10 * 26 + 65) / 60)
+        plan.textContent = message || `${count} soru · ${roundCount} tur · Yaklaşık ${low}–${high} dk` +
+          (count < roundCount ? ' · Havuz bitince sorular yeniden karılır.' : '')
+        plan.classList.toggle('invalid', !!message)
+      }
+
+      function addThemeQuestions() {
+        const rows = readPuzzleEditorRows()
+        const known = new Set(rows.map(p => answerKey(p.answer)))
+        const ids = new Set(rows.map(p => p.id))
+        const additions = themePuzzles.filter(p => !ids.has(p.id) && !known.has(answerKey(p.answer)))
+        const merged = [...rows, ...additions]
+        const error = validateManagedPuzzles(merged)
+        if (error) return alert(error)
+        if (!additions.length || !confirm(`${additions.length} yeni soru eklenecek. Hazır listedeki düzenlemelerinizle birlikte kaydedilsin mi?`)) return
+        if (!saveManagedPuzzles(merged)) return
+        renderConfig({reset: puzzleListStorageKey})
       }
 
       function renderConfig({ rows, reset, clearManual } = {}) {
+        const picker = document.querySelector('#category-picker')
+        const selectedDraft = picker?.dataset.changed === 'true'
+          ? [...picker.querySelectorAll(':checked')].map(el => el.value) : null
         const table = document.querySelector('.puzzle-table-wrapper')
         const scroll = table && [table.scrollLeft, table.scrollTop]
-        rows ??= table && reset !== puzzleListStorageKey ? readPuzzleEditorRows() : managedPuzzles
+        const keepEditor = !rows && table && reset !== puzzleListStorageKey
+        const keptTable = keepEditor && table.removeChild(table.querySelector('table'))
+        rows ??= keptTable ? [] : managedPuzzles
         const drafts = [...document.querySelectorAll('.config-screen [id][data-edited]')]
           .filter(({ id }) => !(clearManual && id.startsWith('custom-')) &&
             !(reset === customPuzzleStorageKey && id.startsWith('edit-')))
@@ -2263,17 +3092,10 @@
             <section class="panel">
               <p class="eyebrow">Yarışma ayarları</p>
               <h1>Oyunu Ayarla</h1>
+              <p class="plan-note">Herkes son tura kadar oynar. Eşit puanlı yarışmacılar aynı sırayı paylaşır.</p>
               ${unreadableKeys.size ? '<p role="alert">Bazı tarayıcı kayıtları okunamadı. Bu kayıtların üzerine yazılmayacak.</p>' : ''}
               ${setupNotice ? `<p>${escapeHtml(setupNotice)}</p>` : ''}
-              <div class="config-grid">
-                <label>
-                  Konu
-                  <select id="topic-select">
-                    <option value="mixed" ${settings.topic === 'mixed' ? 'selected' : ''}>Karma</option>
-                    <option value="football" ${settings.topic === 'football' ? 'selected' : ''}>Futbol</option>
-                    <option value="culture" ${settings.topic === 'culture' ? 'selected' : ''}>Genel Kültür</option>
-                  </select>
-                </label>
+              <div class="config-grid plan-fields">
                 <label>
                   Yarışmacı Sayısı
                   <select id="player-count-select">
@@ -2282,10 +3104,16 @@
                     <option value="3" ${settings.playerCount === 3 ? 'selected' : ''}>3</option>
                     <option value="4" ${settings.playerCount === 4 ? 'selected' : ''}>4</option>
                   </select>
-                  <span>Yarışmacı sayısı 1 ile 4 arasında olabilir.</span>
                 </label>
+                ${planFields()}
               </div>
-              <button class="primary" onclick="applyConfig()">Oyunu Aç</button>
+              ${categoryPicker()}
+              ${!managedPuzzles.some(p=>p.contentType === 'theme') ? '<button onclick="addThemeQuestions()">Yeni kategorileri listeme ekle</button>' : ''}
+              <div class="plan-actions">
+                <div><strong id="plan-summary" role="status"></strong>
+                <small>Tur başına 7–10 çevirme ve sunucu konuşması varsayılır. Molalar süreyi uzatabilir.</small></div>
+                <button class="primary" onclick="applyConfig()">Oyunu Aç</button>
+              </div>
             </section>
             <section class="panel">
               ${renderContentSummary()}
@@ -2366,11 +3194,13 @@
             </section>
             <section class="panel">
               <h2>Yayın ekranı</h2>
-              <p>Sayfayı aynı sekmede yenilersen son tur ve puanlar geri yüklenir. Kaynağı veya sekmeyi kapatmak bu kaydı silebilir.</p>
+              <p>F5 aynı sekmede oyunu sürdürür. Aynı tarayıcı profilinde yeniden açınca kayıtlı oyuna dönebilirsiniz. Gizli pencerede veya site verileri silinirse kayıt kalmayabilir.</p>
+              <p>Ayarlar menüsünden kompakt görünümü seçebilir ve puanları ayrı bir pencerede açabilirsiniz. Puanları OBS’de Pencere Yakalama ile alın. Ayrı bir tarayıcı profili bu kaydı paylaşmaz.</p>
               <p>Sunucu oyunu tek ekrandan yönetir. Yarışmacıların ayrıca giriş yapması gerekmez.</p>
             </section>
           </section>
         `
+        if (keptTable) document.querySelector('.puzzle-table-wrapper').replaceChildren(keptTable)
         for (const draft of drafts) {
           const field = document.getElementById(draft.id)
           if (!field) continue
@@ -2378,16 +3208,24 @@
           else field.value = draft.value
           field.dataset.edited = ''
         }
+        if (selectedDraft) {
+          document.querySelector('#category-picker').dataset.changed = 'true'
+          document.querySelectorAll('[name=category]').forEach(el => {el.checked = selectedDraft.includes(el.value)})
+        }
+        updatePlan()
         if (table && reset !== puzzleListStorageKey) {
           document.querySelector('.puzzle-table-wrapper').scrollTo(...scroll)
         }
       }
 
       app.addEventListener('input', ({ target }) => {
+        if (target.name === 'category') target.closest('fieldset').dataset.changed = 'true'
+        if (target.name === 'category' || target.closest('.plan-fields')) updatePlan()
         if (target.id && target.type !== 'file' && target.closest('.config-screen')) target.dataset.edited = ''
       })
 
       function resetTurnState() {
+        paused = hintVisible = false
         stopAllSounds()
         clearTimer()
         closeSettings(true)
@@ -2433,25 +3271,42 @@
       }
 
       function newGame() {
-        if (currentView !== 'game' || isSpinning() || !confirmNewGame(false)) return
+        if (currentView !== 'game' || isSpinning()) return
+        if (recovery) {
+          if (!uniqueSelectablePuzzles(recovery.settings.categories).length) return goToConfig()
+          if (!confirmNewGame(false)) return
+          settings = { ...defaultSettings, ...recovery.settings }
+          if (recovery.playerNames) contestants = recovery.playerNames.map(normalizeSavedName)
+          beginGame(recovery.puzzle.answer)
+          return
+        }
+        if (!currentPuzzlePool().length) return goToConfig()
+        if (!confirmNewGame(false)) return
         beginGame()
       }
 
       function applyConfig() {
         if (currentView !== 'setup' || isSpinning()) return
-        if (roundStarted && !confirmNewGame(true)) return
+        const plan = planValues()
+        if (plan.message) { updatePlan(); document.querySelector('#plan-summary').scrollIntoView({block:'nearest'}); return }
+        if ((roundStarted || recovery) && !confirmNewGame(true)) return
         const oldAnswer = roundStarted ? currentPuzzle()?.answer : ''
         const rawPlayerCount = document.querySelector('#player-count-select').value
         const normalizedPlayerCount = normalizePlayerCount(rawPlayerCount)
         setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
         settings = {
-          topic: document.querySelector('#topic-select').value,
+          topic: 'mixed', categories: plan.categories, roundCount: plan.roundCount,
+          progressive: document.querySelector('#round-mode').value === 'progressive',
           playerCount: normalizedPlayerCount,
         }
         beginGame(oldAnswer)
       }
 
       function beginGame(oldAnswer = currentPuzzle()?.answer) {
+        recovery = null
+        gameEnded = ''
+        roundNumber = 1
+        celebrate = false
         scores = createScoreState()
         roundWarning = ''
         activeRoundPuzzle = null
@@ -2470,6 +3325,7 @@
       }
 
       function spin() {
+        if (gameEnded || recovery || paused) return
         if (isSpinning()) {
           return
         }
@@ -2740,6 +3596,7 @@
         guessed = guessableLetters(currentPuzzle().answer)
         const bankedPoints = scores[activePlayer].round
         const totalGain = bankedPoints + 500
+        roundGain = totalGain
         scores[activePlayer].total += totalGain
         resetActiveRoundScores()
         awaitingLetter = false
@@ -2750,6 +3607,9 @@
         displayedSpinResult = null
         timerRemaining = 30
         eventMessage = `${contestants[activePlayer]} turu kazandı.`
+        hintVisible = false
+        if (roundNumber === settings.roundCount) gameEnded = 'complete'
+        celebrate = true
         const winId = `win-${Date.now()}`
         playRoundWin(winId)
         const result = fullAnswer ? 'cevabı doğru bildi' : 'son harfi açtı'
@@ -2831,7 +3691,10 @@
         const value = normalizeTurkishText(input.value)
         if (!value) return
         const playerName = contestants[activePlayer]
-        if (value === normalizeTurkishText(currentPuzzle().answer)) {
+        const target = answerKey(currentPuzzle().answer)
+        // A foreign capital I (e.g. Icardi) is often entered as lowercase i on a Turkish keyboard.
+        if (value === target || (currentPuzzle().contentType === 'theme' &&
+          /(?:^| )I[a-z]/.test(currentPuzzle().answer) && value === answerKey(currentPuzzle().answer.replace(/\bI(?=[a-z])/g,'İ')))) {
           finalizePuzzleIfSolved(playerName, true)
         } else {
           const previousRoundScore = scores[activePlayer].round
@@ -2857,11 +3720,18 @@
       }
 
       function nextPuzzle() {
-        if (isSpinning()) return
+        if (isSpinning() || paused || gameEnded || recovery) return
         prepareNextPuzzle()
       }
 
       function prepareNextPuzzle() {
+        if (isSpinning() || gameEnded || recovery || paused) return
+        if (!currentPuzzlePool().length) {
+          alert('Seçili kategorilerde soru kalmadı. Kurulumdan havuzu kontrol edin.')
+          return
+        }
+        if (puzzleSolved) roundNumber++
+        hintVisible = celebrate = false
         stopAllSounds()
         const previousPuzzle = currentPuzzle()
         activeRoundPuzzle = null
@@ -3041,40 +3911,48 @@
         }
         if (!setup && currentView === 'setup') {
           fadeCue()
-          if (awaitingLetter) startTimer(timerRemaining)
+          if (awaitingLetter && !paused) startTimer(timerRemaining)
         }
         currentView = setup ? 'setup' : 'game'
         if (setup) return renderConfig()
         renderGame()
       }
 
-      puzzleIndex = selectNextPuzzleIndex()
-      restoreRound()
-      document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
-      document.addEventListener('pointerdown', dismissOutside)
-      document.addEventListener('focusin', dismissOutside)
-      document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
-      document.addEventListener('fullscreenchange', syncFullscreen)
-      // Desktop browsers may reserve Escape. Handle it when delivered to the page.
-      document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
-        if (document.querySelector('[data-settings][aria-expanded="true"]')) {
+      if (scoreOnly) {
+        renderScoreWindow()
+        window.addEventListener('storage', event => {
+          if (!event.key || event.key === backupKey || event.key === contestantStorageKey) renderScoreWindow()
+        })
+        window.addEventListener('pageshow', renderScoreWindow)
+      } else {
+        puzzleIndex = selectNextPuzzleIndex()
+        restoreRound()
+        document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
+        document.addEventListener('pointerdown', dismissOutside)
+        document.addEventListener('focusin', dismissOutside)
+        document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
+        document.addEventListener('fullscreenchange', syncFullscreen)
+        // Desktop browsers may reserve Escape. Handle it when delivered to the page.
+        document.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+          if (document.querySelector('[data-settings][aria-expanded="true"]')) {
+            event.preventDefault()
+            closeSettings(true)
+            return
+          }
+          if (!document.fullscreenElement || isSpinning()) return
           event.preventDefault()
-          closeSettings(true)
-          return
-        }
-        if (!document.fullscreenElement || isSpinning()) return
-        event.preventDefault()
-        document.querySelector('[data-fullscreen]').click()
-      })
-      syncFullscreen()
-      document.querySelectorAll('[data-view]').forEach((link) => {
-        link.addEventListener('click', handleNavClick)
-      })
-      window.addEventListener('hashchange', () => {
-        if ((location.hash === '#setup') !== (currentView === 'setup')) route()
-      })
-      route()
+          document.querySelector('[data-fullscreen]').click()
+        })
+        syncFullscreen()
+        document.querySelectorAll('[data-view]').forEach((link) => {
+          link.addEventListener('click', handleNavClick)
+        })
+        window.addEventListener('hashchange', () => {
+          if ((location.hash === '#setup') !== (currentView === 'setup')) route()
+        })
+        route()
+      }
     </script>
   </body>
 </html>

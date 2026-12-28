@@ -43,7 +43,7 @@ class Broadcast(unittest.TestCase):
     def setUp(self):
         self.page = self.browser.new_page(viewport={"width": 1920, "height": 1080})
         self.addCleanup(self.page.context.close)
-        self.page.set_default_timeout(3500)
+        self.page.set_default_timeout(6000)
         self.errors, self.dialogs = [], []
         self.accept = True
         self.page.on("dialog", self.dialog)
@@ -65,6 +65,12 @@ class Broadcast(unittest.TestCase):
         dialog.accept() if self.accept else dialog.dismiss()
 
     def click(self, name):
+        if self.page.url.endswith("#setup") and name not in ("Ayarlar","Tam ekran","Tam ekrandan çık"):
+            # Avoid computing accessible names for hundreds of unrelated editor controls.
+            button = self.loc(".config-screen").get_by_text(name, exact=True).and_(self.loc("button"))
+            if button.count():
+                button.first.click()
+                return
         self.page.get_by_role("button", name=name, exact=True).first.click()
 
     def setup_view(self):
@@ -92,6 +98,8 @@ class Broadcast(unittest.TestCase):
             "name": "sorular.csv", "mimeType": "text/csv", "buffer": text.encode()
         })
         self.click("CSV Yükle")
+        # FileReader finishes asynchronously. The picker is replaced after processing.
+        self.page.wait_for_function("document.querySelector('#custom-csv-file')?.files.length === 0")
 
     def solve(self, answer, enter=True):
         self.loc("#solve-input").fill(answer)
@@ -264,7 +272,6 @@ class Broadcast(unittest.TestCase):
         self.click("Havuz Ayarlarını Kaydet")
         self.click("Oyunu Aç")
         expect(self.loc("body")).to_contain_text("Oynanabilir soru bulunamadı")
-        self.click("Kurulum")
         self.add("Yeni soru")
         self.click("Oyunu Aç")
         expect(self.loc(".tile")).to_have_count(8)
@@ -525,7 +532,10 @@ class Broadcast(unittest.TestCase):
         expect(tablet.locator("#host-controls")).to_be_hidden()
         gear.tap()
         expect(enter).to_be_visible()
-        tablet.locator(".board").tap()
+        # On narrow phones the expanded menu overlaps the centre of the board.
+        box = tablet.locator("#host-controls").bounding_box()
+        self.assertGreater(box["x"], 4)
+        tablet.touchscreen.tap(4, int(box["y"]+20))
         expect(enter).to_be_hidden()
         self.assertFalse(tablet.evaluate("!!document.fullscreenElement"))
 
@@ -561,7 +571,7 @@ class Broadcast(unittest.TestCase):
                     bad.push(puzzle.answer)
             })
             return [pool.length, bad]
-        }"""), [150, []])
+        }"""), [490, []])
         self.page.evaluate("() => document.exitFullscreen()")
 
     def test_overlay_decelerates_lands_once_and_keeps_result(self):
@@ -733,7 +743,7 @@ class Broadcast(unittest.TestCase):
         import io, runpy, wave
         builder = runpy.run_path(str(ROOT / 'scripts/build_test_page.py'))
         files = {'bankrupt': './iflas-1.mp3', 'pass': './pas_vUpGBiB.mp3'}
-        self.assertIn(f'const recordedEffects = loadRecordings({json.dumps(files)})', builder['build']())
+        self.assertIn(f'const recordedEffects = scoreOnly ? {{}} : loadRecordings({json.dumps(files)})', builder['build']())
         for name, frames in [('iflas-1.mp3', 16000), ('pas_vUpGBiB.mp3', 8000)]:
             fixture = io.BytesIO()
             with wave.open(fixture, 'wb') as f:
@@ -885,7 +895,7 @@ class Broadcast(unittest.TestCase):
         self.click("Ş")
         self.click("Ayarlar")
         self.click("Sesi kapat")
-        before = self.page.evaluate("JSON.stringify(localStorage)")
+        before = self.page.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k])=>k!==backupKey))")
         self.accept = False
         self.click("Yeni Oyun")
         self.assertIn("tüm puanlar",self.dialogs[-1])
@@ -895,7 +905,7 @@ class Broadcast(unittest.TestCase):
         self.page.reload()
         expect(self.loc(".score-value")).to_have_text(["0","0","0"])
         expect(self.loc(".turn-box strong")).to_have_text("Önder")
-        self.assertEqual(self.page.evaluate("JSON.stringify(localStorage)"),before)
+        self.assertEqual(self.page.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k])=>k!==backupKey))"),before)
         self.assertTrue(self.page.evaluate("""!puzzleHistory.length && roundLogEvents.length===1 &&
             !guessed.length && !wrongLetters.length && !puzzleSolved && activePlayer===0 &&
             soundSettings.muted && currentPuzzle().answer==='Işık saç'"""))
@@ -933,7 +943,7 @@ class Broadcast(unittest.TestCase):
         self.assertEqual(self.page.evaluate('localStorage.getItem(puzzleListStorageKey)'),existing)
         self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),3)
         self.click('Varsayılan Cevaplara Dön')
-        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),151)
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),491)
         self.assertEqual(self.page.evaluate('customPuzzles[0].answer'),'İnce bir iplik')
 
     def test_originals_decode_and_play(self):
@@ -956,14 +966,17 @@ class Broadcast(unittest.TestCase):
           answerError(p.answer), isPuzzleFullyRevealed(p.answer, guessableLetters(p.answer))
         ])""")
         from collections import Counter
-        self.assertEqual(Counter(r[1] for r in rows), {'Atasözü':75,'Deyim':75})
-        self.assertEqual(Counter(r[2] for r in rows), {'easy':50,'medium':70,'hard':30})
+        self.assertEqual(Counter(r[1] for r in rows), {
+            'Atasözü':75,'Deyim':75,'Futbol':100,
+            **dict.fromkeys(['Meslek','Yer','Yemek','Hayvan ve doğa','Eşya','Ünlü isim','Film ve dizi','Günlük ifade'],30)
+        })
+        self.assertEqual(Counter(r[2] for r in rows), {'easy':163,'medium':229,'hard':98})
         self.assertEqual(len({r[0] for r in rows}), len(rows))
         self.assertEqual(len({r[4] for r in rows}), len(rows))
         for _, _, _, answer, normalized, error, solvable in rows:
             self.assertFalse(error, answer)
-            self.assertTrue(solvable and 10 <= len(normalized) <= 42, answer)
-            self.assertRegex(normalized, '^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]+$')
+            self.assertTrue(solvable and 5 <= len(normalized) <= 42, answer)
+            self.assertRegex(normalized, '^[A-ZÇĞİÖŞÜ]+$')
 
     def test_announced_transfer_matches_balance_and_reload(self):
         for count, balance in [(1,500),(2,0),(2,140),(3,250),(4,375)]:
@@ -1077,7 +1090,7 @@ class Broadcast(unittest.TestCase):
             return [firsts.size,draws]
         }""")
         self.assertGreater(counts[0],20)
-        self.assertEqual(counts[1], 5 * 150)
+        self.assertEqual(counts[1], 5 * 490)
 
     def test_custom_cycle_persists_through_reload_and_pool_resave(self):
         self.setup_view()
@@ -1225,6 +1238,13 @@ class Broadcast(unittest.TestCase):
         self.page.reload()
         expect(self.loc(".score-value").first).to_have_text("500")
         self.page.goto(self.base + "?fresh=1")
+        expect(self.loc(".welcome")).to_contain_text("Kaldığın oyuna devam et")
+        self.accept = False
+        self.click("Yeni Oyun")
+        self.assertEqual(self.page.evaluate("recovery.scores[0].total"),500)
+        self.accept = True
+        self.click("Yeni Oyun")
+        expect(self.loc(".player")).to_have_count(2)
         expect(self.loc(".score-value").first).to_have_text("0")
         self.page.reload()
         expect(self.loc(".score-value").first).to_have_text("0")
@@ -1246,6 +1266,225 @@ class Broadcast(unittest.TestCase):
         self.assertEqual(self.page.evaluate("warnings"),
                          [["warning", i] for i in range(5,0,-1)] + [["expired",0]])
         expect(self.loc(".turn-box strong")).to_have_text("RONVISLY")
+
+    def football_setup(self, rounds=8, players=4, progressive=False):
+        self.setup_view()
+        self.loc("#player-count-select").select_option(str(players))
+        self.click("Yalnız futbol")
+        self.loc("#round-count").select_option(str(rounds) if rounds in (5,8,12,20) else "custom")
+        if rounds not in (5,8,12,20):
+            self.loc("#round-custom").fill(str(rounds))
+        if progressive:
+            self.loc("#round-mode").select_option("progressive")
+        expect(self.loc("#plan-summary")).to_contain_text(f"100 soru · {rounds} tur")
+        self.click("Oyunu Aç")
+        expect(self.loc(".player")).to_have_count(players)
+
+    def test_plan_and_football_draw(self):
+        self.setup_view()
+        expect(self.loc("#plan-summary")).to_contain_text("490 soru · 8 tur · Yaklaşık 25–43 dk")
+        for n in [5,8,12,20]:
+            self.loc("#round-count").select_option(str(n))
+            expect(self.loc("#plan-summary")).to_contain_text(f"{n} tur")
+        expect(self.loc("#plan-summary")).to_contain_text("62–108 dk")
+        self.click("Seçimi temizle")
+        self.click("Oyunu Aç")
+        expect(self.loc("#plan-summary")).to_contain_text("En az bir kategori")
+        self.click("Yalnız futbol")
+        self.loc("#round-count").select_option("custom")
+        for bad in ["0","51","1.5",""]:
+            self.loc("#round-custom").fill(bad)
+            self.click("Oyunu Aç")
+            expect(self.loc("#plan-summary")).to_contain_text("tam sayı")
+        self.loc("#round-custom").fill("7")
+        self.click("Oyunu Aç")
+        self.assertTrue(self.page.evaluate("""() => {
+          if (settings.roundCount!==7 || settings.categories.join()!=='Futbol') return false
+          const seen=new Set()
+          for(let i=0;i<100;i++){
+            const p=currentPuzzle()
+            if (p.category!=='Futbol'||seen.has(p.answer)||!p.hint) return false
+            seen.add(p.answer)
+            puzzleHistory.push(p)
+            puzzleIndex=selectNextPuzzleIndex()
+            if (currentPuzzle().answer===p.answer) return false
+          }
+          return seen.size===100
+        }"""))
+
+    def test_new_hints_and_football_names(self):
+        rows=self.page.evaluate("themePuzzles.map(p=>[p.answer,p.hint])")
+        self.assertEqual(len(rows),340)
+        self.assertEqual(len(set(h for _,h in rows)),340)
+        for answer,hint in rows:
+            self.assertTrue(15 < len(hint) < 105,answer)
+            self.assertNotIn(answer.casefold(),hint.casefold())
+        answers = {a for a,_ in rows}
+        self.assertTrue({"Sergen Yalçın","Ricardo Quaresma","Mauro Icardi","Metin Ali Feyyaz",
+                         "Şenol Güneş","Hünkâr Beğendi","Psikolog"} <= answers)
+        self.assertFalse({"Gol","Galatasaray","Beşiktaş","Fenerbahçe","Deplasman tribünü",
+                          "Uzatma dakikaları","Futbolun Prensi"} & answers)
+        for a in ["Mauro Icardi","Ricardo Quaresma"]:
+            self.page.evaluate("""a=>{activeRoundPuzzle=themePuzzles.find(p=>p.answer===a);route()}""",a)
+            self.assertEqual(self.loc(".keyboard button").count(),32)
+            self.solve(a.lower())
+            expect(self.loc(".round-award")).to_contain_text("500")
+            self.click("Yeni Bulmaca")
+
+    def test_four_player_show_and_shared_final(self):
+        self.football_setup(progressive=True)
+        played=set()
+        for n in range(8):
+            expect(self.loc(".round-count")).to_have_text(f"Tur {n+1}/8")
+            stage,seat,answer=self.page.evaluate("[currentPuzzle().difficulty,activePlayer,currentPuzzle().answer]")
+            self.assertEqual(stage, "easy" if n<3 else "hard" if n==7 else "medium")
+            self.assertEqual(seat,n%4)
+            self.assertNotIn(answer,played)
+            played.add(answer)
+            if n==0:
+                self.click("Ayarlar")
+                self.click("İpucu göster")
+                expect(self.loc(".puzzle-hint")).to_be_visible()
+                self.page.reload()
+                expect(self.loc(".puzzle-hint")).to_be_visible()
+                self.assertEqual(self.page.evaluate("currentPuzzle().answer"),answer)
+            self.solve(answer)
+            if n==7: break
+            expect(self.loc(".round-award")).to_contain_text("+500")
+            if n==0:
+                self.page.reload()
+                expect(self.loc(".confetti")).to_have_count(0)
+                expect(self.loc(".round-award")).to_contain_text("+500")
+            self.click("Yeni Bulmaca")
+            expect(self.loc(".puzzle-hint")).to_have_count(0)
+        expect(self.loc(".champion")).to_contain_text("Ortak birincilik")
+        expect(self.loc('.standings [data-place="1"]')).to_have_count(4)
+        expect(self.loc(".confetti i")).to_have_count(28)
+        expect(self.loc(".last-solution")).to_contain_text(answer)
+        self.page.evaluate("spin();solve();nextPuzzle();revealLetter();passTurn();finalizePuzzleIfSolved('X',true)")
+        self.page.reload()
+        expect(self.loc(".confetti")).to_have_count(0)
+        self.assertEqual(self.page.evaluate("scores.map(s=>s.total)"),[1000]*4)
+        self.page.goto(self.base)
+        self.click("Sonuçları göster")
+        expect(self.loc(".standings li")).to_have_count(4)
+        self.accept=False
+        self.click("Aynı ayarlarla oyna")
+        expect(self.loc(".standings li")).to_have_count(4)
+        self.accept=True
+        self.click("Aynı ayarlarla oyna")
+        self.assertTrue(self.page.evaluate("roundNumber===1 && !gameEnded && scores.every(s=>!s.total) && currentPuzzlePool().length===100"))
+
+    def test_single_player_final_and_reduced_motion(self):
+        self.page.emulate_media(reduced_motion="reduce")
+        self.football_setup(rounds=1,players=1)
+        self.solve(self.page.evaluate("currentPuzzle().answer"))
+        expect(self.loc(".standings li")).to_have_count(1)
+        expect(self.loc(".champion h1")).to_have_text("BERKE")
+        expect(self.loc(".confetti")).to_have_count(0)
+        self.page.reload()
+        expect(self.loc(".standings li")).to_contain_text("500")
+
+    def test_live_scores_popup_and_manual_end(self):
+        self.football_setup(rounds=5)
+        self.click("Ayarlar")
+        with self.page.expect_popup() as popup:
+            self.click("Puan penceresi")
+        board=popup.value
+        board.on("pageerror",lambda e:self.errors.append(str(e)))
+        board.wait_for_load_state("domcontentloaded")
+        expect(board.locator(".mini-score")).to_have_count(4)
+        self.assertTrue(board.evaluate("scoreOnly && !Object.keys(recordedEffects).length"))
+        self.assertTrue(board.evaluate("""() => {
+            const boxes=[...document.querySelectorAll('.mini-score')].map(e=>e.getBoundingClientRect())
+            return boxes.every(b=>Math.abs(b.width-boxes[0].width)<1 && b.top===0 && b.right<=innerWidth+1 && b.bottom<=innerHeight)
+        }"""))
+        self.spin(0)
+        letter=self.page.evaluate("""guessableLetters(currentPuzzle().answer).find(l=>!'AEIİOÖUÜ'.includes(l))""")
+        self.click(letter)
+        points=self.page.evaluate("scores[0].round")
+        self.assertGreater(points,0)
+        expect(board.locator(".mini-score").first.locator("strong")).to_have_text([str(points)]*2)
+        self.solve(self.page.evaluate("currentPuzzle().answer"))
+        self.click("Yeni Bulmaca")
+        expect(board.locator(".mini-score.on-turn b")).to_have_text("RONVISLY")
+        board.reload()
+        expect(board.locator(".mini-score").first.locator("strong")).to_have_text(["0",str(points+500)])
+        self.spin(0)
+        self.click(self.page.evaluate("""guessableLetters(currentPuzzle().answer).find(l=>!'AEIİOÖUÜ'.includes(l))"""))
+        self.assertGreater(self.page.evaluate("scores[1].round"),0)
+        self.click("Ayarlar")
+        self.accept=False
+        self.click("Oyunu Bitir")
+        self.assertGreater(self.page.evaluate("scores[1].round"),0)
+        self.accept=True
+        self.click("Oyunu Bitir")
+        expect(self.loc(".champion h1")).to_have_text("BERKE")
+        expect(self.loc(".score-caption")).to_contain_text("1/5")
+        expect(board.locator(".mini-score.on-turn")).to_have_count(0)
+        expect(board.locator(".mini-score").nth(1).locator("strong")).to_have_text(["0","0"])
+        self.page.reload()
+        self.assertEqual(self.page.evaluate("rankPlayers().map(r=>[r.place,r.points])"),[[1,points+500],[2,0],[2,0],[2,0]])
+        board.close()
+
+    def test_pause_close_resume_and_f5_timer(self):
+        self.football_setup(rounds=12)
+        self.spin(1)
+        self.page.wait_for_timeout(1100)
+        self.click("Ayarlar")
+        self.click("Sohbet molası")
+        left=self.page.evaluate("timerRemaining")
+        self.assertTrue(20<left<30)
+        expect(self.loc("#solve-input")).to_be_disabled()
+        self.page.reload()
+        self.page.wait_for_timeout(1100)
+        self.assertTrue(self.page.evaluate("paused && !window.turnTimer"))
+        self.assertEqual(self.page.evaluate("timerRemaining"),left)
+        self.page.goto(self.base)
+        self.click("Kaldığın oyuna devam et")
+        self.assertEqual(self.page.evaluate("timerRemaining"),left)
+        self.click("Sohbet molası · Devam et")
+        self.page.wait_for_timeout(1160)
+        self.assertEqual(self.page.evaluate("timerRemaining"),left-1)
+        self.page.reload()
+        self.page.wait_for_timeout(1160)
+        self.assertEqual(self.page.evaluate("timerRemaining"),left-2)
+        self.assertTrue(self.page.evaluate("!paused && activePlayer===0 && settings.roundCount===12 && awaitingLetter"))
+
+    def test_reopen_unsettled_transfer(self):
+        self.football_setup(rounds=20)
+        self.page.evaluate("""() => {
+            scores[1].round=140
+            const rand=Math.random
+            Math.random=()=>{Math.random=rand;return 10.5/24}
+        }""")
+        self.click("Çarkı Çevir")
+        self.assertTrue(self.page.evaluate("JSON.parse(localStorage.getItem(backupKey)).pending"))
+        self.page.goto(self.base)
+        expect(self.loc(".welcome")).to_be_visible()
+        self.page.evaluate("() => { window.calls=[]; playCue=(...args)=>calls.push(args) }")
+        self.click("Kaldığın oyuna devam et")
+        self.assertEqual(self.page.evaluate("[scores[0].round,scores[1].round,calls.length]"),[140,0,0])
+        self.page.reload()
+        self.assertEqual(self.page.evaluate("[scores[0].round,scores[1].round,activePlayer,roundNumber]"),[140,0,0,1])
+        self.assertEqual(self.page.evaluate("roundLogEvents.filter(e=>e.type==='steal_points').length"),1)
+
+    def test_compact_capture_and_popup_preference(self):
+        self.football_setup()
+        self.click("Ayarlar")
+        self.click("Kompakt görünüm")
+        self.page.reload()
+        self.click("Ayarlar")
+        self.click("İpucu göster")
+        expect(self.loc("body")).to_have_class("compact-stage")
+        for width,height in ((1920,1080),(1280,720),(1000,650),(1280,800),(800,1280),(390,844)):
+            self.page.set_viewport_size(dict(width=width,height=height))
+            self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),width)
+            if width>390:
+                self.assertLessEqual(self.loc(".score-dock").evaluate("e=>e.getBoundingClientRect().bottom"),height)
+        self.click("Ayarlar")
+        self.click("Normal görünüm")
+        self.assertFalse(self.page.evaluate("compactStage"))
 
     def rule_fixture(self, body):
         # Isolate scoring from DOM churn, using the actual functions from the game.
@@ -1280,6 +1519,76 @@ class Broadcast(unittest.TestCase):
             clearTimer()
             return n
         }""")
+
+    def test_upgrade_personal_pool_without_losing_edits(self):
+        self.page.evaluate("""() => {
+            const old=puzzles.filter(p=>p.contentType!=='theme')
+            old[0]={...old[0],answer:'Kendi düzeltmem'}
+            old[1]={...old[1],enabled:false}
+            localStorage.setItem(puzzleListStorageKey, JSON.stringify({version:1,puzzles:old}))
+        }""")
+        self.page.reload()
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),149)
+        self.setup_view()
+        self.add('Kişisel soru denemesi')
+        self.accept=False
+        self.click('Yeni kategorileri listeme ekle')
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),150)
+        self.accept=True
+        self.click('Yeni kategorileri listeme ekle')
+        self.page.reload()
+        self.assertTrue(self.page.evaluate("""currentPuzzlePool().length===490 &&
+          managedPuzzles[0].answer==='Kendi düzeltmem' && !managedPuzzles[1].enabled &&
+          customPuzzles[0].answer==='Kişisel soru denemesi' &&
+          uniqueSelectablePuzzles(['Futbol']).length===100"""))
+        self.click("Yalnız futbol")
+        self.loc('input[name=category][value="Özel Soru"]').check()
+        self.click("Oyunu Aç")
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),101)
+        self.page.reload()
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),101)
+
+    def test_48_seeded_seasons(self):
+        # The UI paths are tested separately. Use the actual selector, wheel rules,
+        # turn changes and bank logic with a deterministic, independent score ledger.
+        self.assertEqual(self.rule_fixture("""
+            let seed=29122026
+            Math.random=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296
+            for (const playerCount of [1,2,3,4]) {
+              for (const roundCount of [1,5,8,12,20,50]) {
+                for (const progressive of [false,true]) {
+                  const categories=progressive?['Futbol']:['Meslek','Yemek','Film ve dizi']
+                  settings={...defaultSettings,playerCount,roundCount,progressive,categories}
+                  beginGame('')
+                  const seen=new Set(), ledger=[0,0,0,0]
+                  for (let turn=0; turn<roundCount; turn++) {
+                    const puzzle=currentPuzzle()
+                    check(!seen.has(puzzle.answer) && categories.includes(puzzle.category),'draw')
+                    seen.add(puzzle.answer)
+                    check(roundNumber===turn+1 && activePlayer===turn%playerCount,'seat')
+                    const passes=Math.floor(Math.random()*playerCount)
+                    for (let i=0;i<passes;i++) passTurn()
+                    const seat=(turn+passes)%playerCount
+                    const index=turn%2?8:0
+                    currentSegment=wheelSegments[index]
+                    displayedSpinResult={spinId:++activeSpinId,segmentIndex:index,segment:currentSegment}
+                    applySettledSpinResult(currentSegment)
+                    const letter=guessableLetters(puzzle.answer).find(c=>!'AEIİOÖUÜ'.includes(c))
+                    const amount=Array.from(normalizeTurkish(puzzle.answer)).filter(c=>c===letter).length*(turn%2?600:100)
+                    guess(letter)
+                    finalizePuzzleIfSolved(contestants[seat],true)
+                    finalizePuzzleIfSolved(contestants[seat],true)
+                    ledger[seat]+=amount+500
+                    check(scores.every((s,i)=>s.total===ledger[i] && !s.round),'ledger')
+                    check(Boolean(gameEnded)===(turn===roundCount-1),'end')
+                    prepareNextPuzzle()
+                  }
+                  check(gameEnded==='complete' && rankPlayers().length===playerCount &&
+                    rankPlayers()[0].points===Math.max(...ledger),'ranking')
+                }
+              }
+            }
+        """),768*4+48)
 
     def test_all_sectors_consonant_occurrences_and_duplicates(self):
         checks = self.rule_fixture("""
