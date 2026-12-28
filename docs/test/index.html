@@ -3094,8 +3094,8 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 2'
-      const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
+      const buildLabel = 'Test · 29.12.2026 · 3'
+      const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
       let gameEnded = ''
@@ -5403,6 +5403,8 @@
       function savedRound(raw) {
         const data = JSON.parse(raw)
         if (!validRound(data)) throw Error('Invalid round')
+        // Games saved before round counts were configurable used eight rounds.
+        data.settings.roundCount ??= 8
         // Compatible v1 snapshots keep the original segment index, turn and balance.
         if (['2X', '600 PUAN'].includes(data.lastWheelLabel)) data.lastWheelLabel = '600 puan'
         if (!data.puzzle.hint && !data.puzzle.isCustom) {
@@ -5543,7 +5545,7 @@
         return `<section class="show-centre"><article class="welcome panel">
           <p class="eyebrow">Demodefelek · Kayıtlı oyun</p>
           <h1>${recovery.gameEnded ? 'Sonuçlar hazır' : 'Yarışmaya devam'}</h1>
-          <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount || 8}
+          <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount}
             ${recovery.paused ? ' · Sohbet molası' : ''}</p>
           <div class="end-buttons">
             <button class="primary" onclick="continueSaved()">${recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
@@ -5581,7 +5583,7 @@
               </li>`).join('')}
             </ol>
             <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
-              <button onclick="replayGame()">Aynı ayarlarla oyna</button></div>
+              ${validNewRoundCount(settings.roundCount) ? '<button onclick="replayGame()">Aynı ayarlarla oyna</button>' : ''}</div>
           </article>${confetti()}
         </section>`
       }
@@ -5765,14 +5767,18 @@
         updatePlan()
       }
 
+      function validNewRoundCount(count) {
+        return Number.isInteger(count) && count >= 4 && count <= 48 && count % 4 === 0
+      }
+
       function planFields() {
-        const presets = [5,8,12,20]
+        const presets = [4,8,12,16,20]
         return `<label>Tur sayısı
           <select id="round-count">
-            ${presets.map(n => `<option value="${n}" ${n === settings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
-            <option value="custom" ${presets.includes(settings.roundCount) ? '' : 'selected'}>Özel</option>
+            ${presets.map(n => `<option value="${n}" ${n === defaultSettings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
+            <option value="custom">Özel</option>
           </select>
-          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="1" max="50" value="${settings.roundCount}" hidden />
+          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="4" max="48" step="4" value="${defaultSettings.roundCount}" hidden />
         </label>
         <label>Soru sırası
           <select id="round-mode">
@@ -5792,7 +5798,7 @@
         const count = uniqueSelectablePuzzles(categories).length
         const message = !choices.length ? 'Oynanabilir soru bulunamadı. Bir soru ekleyin veya hazır havuzu açın.'
           : !count ? 'En az bir kategori seçin.'
-          : !Number.isInteger(roundCount) || roundCount < 1 || roundCount > 50 ? '1 ile 50 arasında bir tam sayı girin.' : ''
+          : !validNewRoundCount(roundCount) ? '4 ile 48 arasında 4’ün katı bir tur sayısı girin.' : ''
         const all = choices.length === categories.length && document.querySelector('#category-picker').dataset.changed !== 'true'
         return { roundCount, categories: all ? null : categories, count, message }
       }
@@ -6053,7 +6059,7 @@
 
       function replayGame() {
         if (currentView !== 'game' || !gameEnded || isSpinning()) return
-        if (!currentPuzzlePool().length) return goToConfig()
+        if (!validNewRoundCount(settings.roundCount) || !currentPuzzlePool().length) return goToConfig()
         if (confirmNewGame(false)) beginGame()
       }
 
