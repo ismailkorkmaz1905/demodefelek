@@ -5826,7 +5826,7 @@
         overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
         overlay.classList.add('has-result')
         // The wheel has already stopped. Only the pointer occasionally flexes.
-        if (Math.random() < 0.1) overlay.classList.add('pawl-flex')
+        if (Math.random() < 0.33) overlay.classList.add('pawl-flex')
         // The board and the turn clock stay locked until the result fades out.
         window.setTimeout(() => {
           overlay.classList.add('is-closing')
