@@ -1371,6 +1371,29 @@
         animation: resultIn 230ms ease-out;
       }
 
+      .wheel-panel > .wheel b.long-result { font-size: 15px; }
+      .spin-overlay.has-result b.long-result { font-size: 4.5vmin; }
+      .spin-rule:empty { display: none; }
+      .spin-rule {
+        position: absolute;
+        z-index: 6;
+        top: calc(50% + 18vmin);
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 90vw;
+        padding: .45em .9em;
+        border: 2px solid #ffda70;
+        border-radius: .6em;
+        background: #082e4c;
+        color: #fff2d6;
+        font: 800 clamp(16px, 3.2vmin, 42px)/1.2 var(--font-heading);
+        text-align: center;
+        text-wrap: balance;
+        box-shadow: 0 .3em .9em #041a2c66;
+        pointer-events: none;
+      }
+
       .selected-segment { stroke: #ffe9a5; stroke-width: .85px; }
       @keyframes overlayIn { from { opacity: 0; } }
       @keyframes wheelEnter { from { transform: scale(.88); } }
@@ -1805,16 +1828,172 @@
       const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR']
       let contestants = loadContestantNames()
       let currentView = location.hash === '#setup' ? 'setup' : 'game'
-      const proverbAnswers = [
-        'Ayağını yorganına göre uzat', 'Damlaya damlaya göl olur', 'Sakla samanı gelir zamanı', 'Ak akçe kara gün içindir', 'Bir elin nesi var iki elin sesi var',
-        'Taşıma su ile değirmen dönmez', 'Ne ekersen onu biçersin', 'Dost kara günde belli olur', 'Gülü seven dikenine katlanır', 'Komşu komşunun külüne muhtaçtır',
-        'İşleyen demir ışıldar', 'Ağaç yaşken eğilir', 'Üzüm üzüme baka baka kararır', 'Yalancının mumu yatsıya kadar yanar', 'Söz gümüşse sükut altındır',
-      ]
-      const idiomAnswers = [
-        'Ağzında bakla ıslanmamak', 'Etekleri zil çalmak', 'Burnundan solumak', 'İpe un sermek', 'Pireyi deve yapmak',
-        'Kılı kırk yarmak', 'Gözden düşmek', 'Gözden geçirmek', 'Burnu havada olmak', 'Dilinde tüy bitmek',
-        'Eli ayağına dolaşmak', 'Kafasına dank etmek', 'Küplere binmek', 'Ağzı kulaklarına varmak', 'Nabza göre şerbet vermek',
-      ]
+      const proverbAnswers = {
+        easy: [
+          'Ayağını yorganına göre uzat',
+          'Damlaya damlaya göl olur',
+          'Sakla samanı gelir zamanı',
+          'Ak akçe kara gün içindir',
+          'Bir elin nesi var iki elin sesi var',
+          'Taşıma su ile değirmen dönmez',
+          'Ne ekersen onu biçersin',
+          'Dost kara günde belli olur',
+          'Gülü seven dikenine katlanır',
+          'Komşu komşunun külüne muhtaçtır',
+          'İşleyen demir ışıldar',
+          'Ağaç yaşken eğilir',
+          'Üzüm üzüme baka baka kararır',
+          'Yalancının mumu yatsıya kadar yanar',
+          'Söz gümüşse sükût altındır',
+          'Acele işe şeytan karışır',
+          'Birlikten kuvvet doğar',
+          'Gülme komşuna gelir başına',
+          'Akıl yaşta değil baştadır',
+          'Bugünün işini yarına bırakma',
+          'Güneş balçıkla sıvanmaz',
+          'Tatlı dil yılanı deliğinden çıkarır',
+          'Hamama giren terler',
+          'Akıl akıldan üstündür',
+          'Dikensiz gül olmaz',
+        ],
+        medium: [
+          'Ateş olmayan yerden duman çıkmaz',
+          'Balık baştan kokar',
+          'Bir çiçekle bahar olmaz',
+          'Can çıkmayınca huy çıkmaz',
+          'Çivi çiviyi söker',
+          'Dağ dağa kavuşmaz, insan insana kavuşur',
+          'Denize düşen yılana sarılır',
+          'Dost acı söyler',
+          'El elden üstündür',
+          'Ev alma, komşu al',
+          'Fazla mal göz çıkarmaz',
+          'Görünen köy kılavuz istemez',
+          'Gün doğmadan neler doğar',
+          'Her işte bir hayır vardır',
+          'Her yiğidin bir yoğurt yiyişi vardır',
+          'İki karpuz bir koltuğa sığmaz',
+          'İyilik eden iyilik bulur',
+          'Kaçan balık büyük olur',
+          'Kalem kılıçtan keskindir',
+          'Keskin sirke küpüne zarar',
+          'Kervan yolda düzülür',
+          'Kusursuz dost arayan dostsuz kalır',
+          'Lafla peynir gemisi yürümez',
+          'Mal canın yongasıdır',
+          'Misafir umduğunu değil bulduğunu yer',
+          'Mum dibine ışık vermez',
+          'Rüzgâr eken fırtına biçer',
+          'Sabreden derviş muradına ermiş',
+          'Son pişmanlık fayda etmez',
+          'Sütten ağzı yanan yoğurdu üfleyerek yer',
+          'Taş yerinde ağırdır',
+          'Ucuz etin yahnisi yavan olur',
+          'Ummadık taş baş yarar',
+          'Yazın başı pişenin kışın aşı pişer',
+          'Zararın neresinden dönülse kârdır',
+        ],
+        hard: [
+          'Abanın kadri yağmurda bilinir',
+          'Aç tavuk kendini darı ambarında sanır',
+          'Alet işler, el övünür',
+          'Armut dibine düşer',
+          'Bir fincan kahvenin kırk yıl hatırı vardır',
+          'Boş çuval ayakta durmaz',
+          'Davulun sesi uzaktan hoş gelir',
+          'El elin eşeğini türkü çağırarak arar',
+          'Gönül ferman dinlemez',
+          'İğneyi kendine, çuvaldızı başkasına batır',
+          'Çobansız koyunu kurt kapar',
+          'Korkunun ecele faydası yoktur',
+          'Minareyi çalan kılıfını hazırlar',
+          'Sakınılan göze çöp batar',
+          'Terzi kendi söküğünü dikemez',
+        ],
+      }
+      const idiomAnswers = {
+        easy: [
+          'Ağzı açık kalmak',
+          'Ateş püskürmek',
+          'Başının etini yemek',
+          'Can kulağıyla dinlemek',
+          'Çam devirmek',
+          'Dört gözle beklemek',
+          'Dünyalar onun olmak',
+          'El ele vermek',
+          'Göz kulak olmak',
+          'Göz boyamak',
+          'Havanda su dövmek',
+          'Havalara uçmak',
+          'İçi içine sığmamak',
+          'İğne atsan yere düşmez',
+          'Kulak kabartmak',
+          'Küçük dilini yutmak',
+          'Pabucu dama atılmak',
+          'Saçını süpürge etmek',
+          'Saman altından su yürütmek',
+          'Sırra kadem basmak',
+          'Tepesi atmak',
+          'Aklı bir karış havada olmak',
+          'Yaka silkmek',
+          'Yüzü gülmek',
+          'Zaman öldürmek',
+        ],
+        medium: [
+          'Ağzında bakla ıslanmamak',
+          'Etekleri zil çalmak',
+          'Burnundan solumak',
+          'İpe un sermek',
+          'Pireyi deve yapmak',
+          'Kılı kırk yarmak',
+          'Gözden düşmek',
+          'Gözden geçirmek',
+          'Burnu havada olmak',
+          'Dilinde tüy bitmek',
+          'Eli ayağına dolaşmak',
+          'Kafasına dank etmek',
+          'Küplere binmek',
+          'Ağzı kulaklarına varmak',
+          'Nabza göre şerbet vermek',
+          'Ağzından bal damlamak',
+          'Baltayı taşa vurmak',
+          'Bir taşla iki kuş vurmak',
+          'Buz kesilmek',
+          'Çantada keklik',
+          'Diken üstünde oturmak',
+          'Dillere destan olmak',
+          'Elden ayaktan düşmek',
+          'Fırsat kollamak',
+          'Gözü gibi bakmak',
+          'İki ayağını bir pabuca sokmak',
+          'Kaşla göz arasında',
+          'Kulağına küpe olmak',
+          'Mumla aramak',
+          'Renk vermemek',
+          'Ocağına düşmek',
+          'Ömür törpüsü olmak',
+          'Suya sabuna dokunmamak',
+          'Elini taşın altına koymak',
+          'Yüreği ağzına gelmek',
+        ],
+        hard: [
+          'Aba altından sopa göstermek',
+          'Ağzıyla kuş tutmak',
+          'Bir bardak suda fırtına koparmak',
+          'Boyundan büyük işlere kalkışmak',
+          'Çorbada tuzu bulunmak',
+          'Dereyi görmeden paçaları sıvamak',
+          'Devede kulak kalmak',
+          'Dişinden tırnağından artırmak',
+          'Eteklerindeki taşları dökmek',
+          'Gözünün yaşına bakmamak',
+          'İnce eleyip sık dokumak',
+          'Kaş yaparken göz çıkarmak',
+          'Kırk dereden su getirmek',
+          'Sinekten yağ çıkarmak',
+          'Yüzünden düşen bin parça olmak',
+        ],
+      }
       const approvedCandidateAnswers = [
         'Biz bitti demeden bitmez', 'Martıların yerini işgal ettik', 'Doğruların kaderidir yalnızlık', 'Sen seneye var mısın mesela', 'Kargalar sürüyle, kartal yalnız uçar',
         'En kötü gününde en şık olacaksın', 'Sen hüzünlüsün diye dünya durup sana yol vermeyecek', 'Her tercih bir vazgeçiştir', 'İnsan en çok kendinde olmayan şeyden bahseder',
@@ -1822,9 +2001,17 @@
       function puzzleSlug(value) {
         return normalizeTurkish(value).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').replaceAll('ğ', 'g').replaceAll('ü', 'u').replaceAll('ş', 's').replaceAll('ö', 'o').replaceAll('ç', 'c').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
       }
+      function culturePuzzles(byDifficulty, type, category, slug) {
+        return Object.entries(byDifficulty).flatMap(([difficulty, answers]) => answers.map(answer => ({
+          id: `${slug}-${puzzleSlug(answer)}`, topic: 'culture', category,
+          speaker: `Türk ${type === 'proverb' ? 'Atasözü' : 'Deyimi'}`, contentType: type, clue: category,
+          context: type === 'proverb' ? 'Yaygın Türk atasözü.' : 'Yaygın Türk deyimi.',
+          answer, verified: true, reviewed: true, enabled: true, difficulty, popularityScore: 80,
+        })))
+      }
       const puzzles = [
-        ...proverbAnswers.map((answer) => ({ id: `atasozu-${puzzleSlug(answer)}`, topic: 'culture', category: 'Atasözü', speaker: 'Türk Atasözü', contentType: 'proverb', clue: 'Atasözü', context: 'Yaygın Türk atasözü.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'easy', popularityScore: 80 })),
-        ...idiomAnswers.map((answer) => ({ id: `deyim-${puzzleSlug(answer)}`, topic: 'culture', category: 'Deyim', speaker: 'Türk Deyimi', contentType: 'idiom', clue: 'Deyim', context: 'Yaygın Türk deyimi.', answer, verified: true, reviewed: true, enabled: true, difficulty: 'medium', popularityScore: 80 })),
+        ...culturePuzzles(proverbAnswers, 'proverb', 'Atasözü', 'atasozu'),
+        ...culturePuzzles(idiomAnswers, 'idiom', 'Deyim', 'deyim'),
         ...approvedCandidateAnswers.map((answer) => ({ id: `candidate-${puzzleSlug(answer)}`, topic: 'mixed', category: 'Modern Söz', speaker: 'Anonim', contentType: 'social_media_meme', clue: 'Modern Söz', context: 'Kaynak doğrulaması bekleyen aday.', answer, sourceTitle: '', sourceUrl: '', sourceTime: '', verified: false, reviewed: true, enabled: false, difficulty: 'medium', popularityScore: 0 })),
       ]
       let puzzleEditorNotice = ''
@@ -2756,6 +2943,21 @@
         return segment.kind === 'points' ? `${formatPoints(segment.value)} puan` : segment.label
       }
 
+      function segmentExplanation(segment) {
+        switch (segment.kind) {
+          case 'double': return `Doğru sessiz harf başına ${segment.value * 2} puan`
+          case 'bankrupt': return 'Tur puanı sıfırlanır'
+          case 'pass': return activePlayerCount() === 1 ? 'Puan korunur, yeniden çevir' : 'Sıra değişir, puan korunur'
+          case 'free': return 'Ücretsiz harf seçimi puan kazandırmaz'
+          case 'again': return 'Aynı oyuncu yeniden çevirir'
+          case 'steal': {
+            const amount = Math.min(250, leadingRival()?.score.round || 0)
+            return amount ? `Turda en çok puanı olan rakipten ${amount} puan` : 'Alınacak puan yok, yeniden çevir'
+          }
+          default: return ''
+        }
+      }
+
       function wheelPanel() {
         const angle = 360 / wheelSegments.length
         const spinDurationMs = pendingSpinResult?.spinDurationMs || displayedSpinResult?.spinDurationMs || MIN_SPIN_DURATION_MS
@@ -2778,7 +2980,7 @@
               <g>${labels}</g>
               <g>${studs}</g>
             </svg>
-            <b aria-live="polite" ${isSpinning() ? 'tabindex="-1" autofocus' : ''}>${visibleWheelResult()}</b>
+            <b aria-live="polite" ${visibleWheelResult().length > 10 ? 'class="long-result"' : ''} ${isSpinning() ? 'tabindex="-1" autofocus' : ''}>${visibleWheelResult()}</b>
           </div>`
         return `
           ${isSpinning() ? `
@@ -2786,6 +2988,7 @@
             <dialog class="spin-overlay" aria-label="Çark sonucu" oncancel="event.preventDefault()"
               style="--fade-ms:${OVERLAY_FADE_MS}ms">
               ${face}
+              <div class="spin-rule" role="status"></div>
               ${soundControls(true)}
             </dialog>` : face}
           <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
@@ -4130,7 +4333,10 @@
         playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
         lastWheelLabel = segmentResultText(pendingSpinResult.segment)
         const overlay = document.querySelector('.spin-overlay')
-        overlay.querySelector('b').textContent = lastWheelLabel
+        const center = overlay.querySelector('b')
+        center.textContent = lastWheelLabel
+        center.classList.toggle('long-result', lastWheelLabel.length > 10)
+        overlay.querySelector('.spin-rule').textContent = segmentExplanation(pendingSpinResult.segment)
         overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
         overlay.classList.add('has-result')
         // The board and the turn clock stay locked until the result fades out.
@@ -4147,7 +4353,11 @@
         wheelState = 'settled'
         currentSegment = displayedSpinResult.segment
         wheel = displayedSpinResult.segmentLabel
-        eventMessage = `${displayedSpinResult.playerName} • ${segmentResultText(currentSegment)}`
+        // Keep the rule readable after the overlay closes, without extending the spin lock.
+        const explanation = segmentExplanation(currentSegment)
+        eventMessage = explanation
+          ? `${segmentResultText(currentSegment)} • ${explanation}`
+          : `${displayedSpinResult.playerName} • ${segmentResultText(currentSegment)}`
         addRoundLogEvent({
           id: `spin-${displayedSpinResult.spinId}`,
           type: 'spin',
@@ -4527,14 +4737,18 @@
         return [...normalizeTurkish(answer)].filter((char) => isGuessableLetter(char) && char === target).length
       }
 
-      function stealFromLeader() {
-        const playerCount = activePlayerCount()
-        const rivals = scores
-          .slice(0, playerCount)
+      function leadingRival() {
+        return scores
+          .slice(0, activePlayerCount())
           .map((score, index) => ({ score, index }))
           .filter((player) => player.index !== activePlayer)
           .sort((a, b) => b.score.round - a.score.round || a.index - b.index)
-        const target = rivals[0]
+          .at(0)
+      }
+
+      function stealFromLeader() {
+        const playerCount = activePlayerCount()
+        const target = leadingRival()
         if (!target || target.score.round <= 0) {
           awaitingLetter = false
           if (displayedSpinResult) displayedSpinResult.needsRespin = true
