@@ -1136,6 +1136,9 @@
         min-width: 230px;
       }
 
+      .round-info-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; }
+      .solve-bonus { display:block; font:800 15px/1.2 var(--font-body); color:#075169; white-space:nowrap; }
+
       .control-panel p {
         margin: 0;
       }
@@ -2082,6 +2085,18 @@
       [aria-pressed=true] .sound-on,[aria-pressed=false] .sound-off { display:none; }
       .spin-overlay [data-sfx-toggle] { position:absolute; right:14px; top:14px; z-index:10; border:1px solid #8fb8c6; }
       .sound-level { grid-column:1/-1; }
+      #score-edit { width:min(470px,94vw); max-height:90dvh; padding:20px; font:600 16px/1.35 var(--font-body); }
+      #score-edit::backdrop { background:#042139cf; }
+      #score-edit form { display:grid; gap:14px; }
+      #score-edit h2,#score-edit p,#score-edit button { margin:0; }
+      #score-edit label { gap:4px; min-width:0; color:var(--text); }
+      #score-edit small { font-weight:600; }
+      #score-edit .score-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+      #score-edit .score-actions { display:flex; gap:10px; justify-content:flex-end; }
+      #score-preview { padding:10px; border-radius:8px; background:#f8efd5; }
+      #score-edit [hidden],#score-edit-open[hidden] { display:none; }
+      #score-edit-open { grid-column:1/-1; justify-content:center; }
+
       #rules {
         width:min(1120px,95vw); max-height:92dvh; color:#103d51; padding:clamp(12px,2vw,24px);
         font:600 clamp(16px,1.25vw,21px)/1.32 var(--font-body);
@@ -2096,7 +2111,13 @@
       #rules section { background:#faf5e9; border-radius:12px; padding:14px; }
       #rules button,#show-hint { background:#0b516d; color:#fff; margin:0; }
       #show-hint { min-height:34px; font-size:16px; padding:3px 9px; white-space:nowrap; }
-      #show-hint[aria-expanded=true] { color:#ffdc7e; }
+      #show-hint:disabled { opacity:1; background:#e0edef; color:#284b58; }
+      .player-status { display:flex; gap:7px; align-items:center; }
+      .hint-balance { color:#104e62; white-space:nowrap; font-size:clamp(11px,1vw,14px); font-weight:700; }
+      @media (min-width:600px) and (max-width:815px) {
+        .score-dock .player .player-name { grid-column:1; }
+      }
+      #show-hint:enabled[aria-expanded=true] { color:#ffdc7e; }
       .category-strip .difficulty,.category-strip .letter-count { font-size:.84em; font-weight:700; }
       .rule-note,.compact-event {
         background:#f7efd8; padding:9px; border-left:4px solid #e5ae27;
