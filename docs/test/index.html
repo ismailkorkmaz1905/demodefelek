@@ -2072,7 +2072,7 @@
       .wheel-panel > .wheel b.long-result { font-size:clamp(11px,1.2vw,17px); }
       .spin-overlay .wheel::before { transform-origin:50% 8%; }
       @media(prefers-reduced-motion:no-preference) {
-        .spin-overlay.has-result .wheel::before { animation:pawl 330ms ease-out; }
+        .spin-overlay.pawl-flex .wheel::before { animation:pawl 330ms ease-out; }
       }
       @keyframes pawl {
         0%,100% { transform:translateX(-50%) rotate(0); }
@@ -2278,22 +2278,25 @@
       <header><h2 id="rules-title">Oyun kuralları</h2>
         <form method="dialog"><button autofocus>Kapat</button></form></header>
       <section>
-        <h3>Harfler</h3>
-        <p>Harf seçmek için <b>30 saniyen</b> var. Doğru sessiz harf, çark değeri × tekrar sayısı kadar kazandırır. Örneğin üç S, 600’lük dilimde 1.800 puan eder.</p>
-        <p>Sesli harf <b>200 tur puanı</b> tutar. Puan kazandırmaz, yanlışsa ücreti geri gelmez. Doğru harfte sıra sende kalır.</p>
-        <p>Yanlış harf, yanlış cevap veya sürenin dolması sırayı değiştirir. Yanlış tam cevapta ayrıca en fazla 250 tur puanı düşer.</p>
+        <h3>Nasıl oynanır?</h3>
+        <p>Sıra sendeyse çarkı çevir ya da doğrudan tam cevabı söyle.</p>
+        <p>Harf seçmek için <b>30 saniyen</b> var. Seçtiğin sessiz harf kaç kez geçiyorsa çarktaki puanı o kadar kez alırsın.</p>
+        <p>Sesli harf için <b>200 tur puanı</b> ödersin. Doğruysa puan kazanmazsın, yanlışsa ödediğin puan geri gelmez.</p>
+        <p>Doğru harfte sıra sende kalır. Yanılırsan ya da süren biterse sıra geçer. Yanlış tam cevapta ayrıca en fazla <b>250 tur puanı</b> kaybedersin.</p>
       </section>
       <section>
-        <h3>Çark</h3>
-        <p><b>İFLAS</b> sadece bu turun puanını siler. <b>PAS</b> puanı korur. İkisinde de sıra değişir.</p>
-        <p><b>Serbest Harf</b> ile sesli de ücretsizdir. Puan kazanmazsın. <b>Tekrar Çevir</b> gelirse sıra sende.</p>
-        <p><b>Rakipten 250</b> en yüksek tur puanlı rakipten en fazla 250 aktarır. Eşitlikte ilk koltuk öncelikli. Puan yoksa yeniden çevir.</p>
+        <h3>Çarkta ne var?</h3>
+        <p><b>İflas</b> sadece bu turdaki puanını siler. <b>Pas</b> puanını korur. İkisinde de sıra geçer.</p>
+        <p><b>Rakipten 250</b> gelirse bu turda en çok puanı olan rakibinden en fazla 250 puan alırsın. Puanlar eşitse listede önce gelen rakipten alırsın. Puan yoksa tekrar çevir.</p>
+        <p><b>Serbest Harf</b> ile istediğin harfi ücretsiz seçersin. Puan kazanmazsın.</p>
+        <p><b>Tekrar Çevir</b> gelirse çarkı yine sen çevirirsin.</p>
       </section>
       <section>
-        <h3>Tur ve final</h3>
-        <p>Sıra sendeyken çarkı çevirmeden de çözebilirsin. Doğru cevap veya son harf turu bitirir. Son harfi sunucu açarsa o anda oynayan kazanır.</p>
-        <p>Kazanan <b>tur puanını ve +500 bonusu</b> alır. Diğerlerinin sadece o turdaki puanları silinir. Ekrandaki toplam, tur bitene kadar geçici puanı da içerir.</p>
-        <p>Eleme yok. Yalnız çözülen turlar sayılır. En yüksek toplam kazanır, eşitlikte derece paylaşılır.</p>
+        <h3>Kim kazanır?</h3>
+        <p>Bulmacayı çözen, tur puanını ve <b>500 ek puan</b> alır. Diğerleri sadece o turun puanlarını kaybeder.</p>
+        <p>Son harf açıldığında sıra kimdeyse turu o kazanır. Sunucu açsa da kural aynı.</p>
+        <p>Ekrandaki toplam, tur boyunca geçici puanları da gösterir.</p>
+        <p>Kimse elenmez. Oyun sonunda en yüksek toplamı olan kazanır. Eşitlik varsa birincilik paylaşılır.</p>
       </section>
     </dialog>
     <script>
@@ -2318,21 +2321,21 @@
           ["Damlaya damlaya göl olur", "Küçük birikimlerin zamanla ulaştığı sonucu düşünün."],
           ["Sakla samanı gelir zamanı", "Bugün işe yaramayan bir eşya ileride aranabilir."],
           ["Ak akçe kara gün içindir", "Bollukta yapılan birikim darlıkta işe yarar."],
-          ["Bir elin nesi var iki elin sesi var", "Yardımlaşmayı ritmik bir soruyla anlatır."],
+          ["Bir elin nesi var iki elin sesi var", "İş birliğinin gücünü vurgulayan sözlerden."],
           ["Taşıma su ile değirmen dönmez", "Dışarıdan gelen geçici destekle iş yürütmek zordur."],
           ["Ne ekersen onu biçersin", "Yaptıklarınızın sonucuyla karşılaşırsınız."],
           ["Dost kara günde belli olur", "Gerçek yakınlık sıkıntı anında anlaşılır."],
-          ["Gülü seven dikenine katlanır", "Sevdiğiniz şeyin zorluğunu da göze alırsınız."],
+          ["Gülü seven dikenine katlanır", "Bağlılık bazen fedakârlık gerektirir."],
           ["Komşu komşunun külüne muhtaçtır", "Yakın oturanlar en ufak ihtiyaçta birbirine başvurur."],
           ["İşleyen demir ışıldar", "Çalışan insan becerisini korur."],
           ["Ağaç yaşken eğilir", "Eğitimde erken başlamanın önemini anlatır."],
           ["Üzüm üzüme baka baka kararır", "Yakın arkadaşlar zamanla birbirine benzer."],
           ["Yalancının mumu yatsıya kadar yanar", "Gerçek er ya da geç ortaya çıkar."],
           ["Söz gümüşse sükût altındır", "Bazen susmak konuşmaktan daha değerlidir."],
-          ["Acele işe şeytan karışır", "Telaşla yapılan işte hata çıkabilir."],
+          ["Acele işe şeytan karışır", "Telaş yüzünden gözden kaçan ayrıntıları hatırlatır."],
           ["Birlikten kuvvet doğar", "Bir arada hareket etmenin yararını anlatır."],
           ["Gülme komşuna gelir başına", "Başkasının sıkıntısıyla alay edenlere bir uyarı."],
-          ["Akıl yaşta değil baştadır", "Deneyim her zaman takvimle ölçülmez."],
+          ["Akıl yaşta değil baştadır", "Gençlerin de isabetli kararlar verebileceğini hatırlatır."],
           ["Bugünün işini yarına bırakma", "Ertelemeyi alışkanlık hâline getirenlere bir öğüt."],
           ["Güneş balçıkla sıvanmaz", "Apaçık gerçeği gizlemek mümkün değildir."],
           ["Tatlı dil yılanı deliğinden çıkarır", "Nazik konuşmak en inatçı kişiyi bile ikna edebilir."],
@@ -2343,9 +2346,9 @@
         medium: [
           ["Ateş olmayan yerden duman çıkmaz", "Söylentinin arkasında bir neden aranır."],
           ["Balık baştan kokar", "Bozulmanın yöneticilerden başladığını anlatır."],
-          ["Bir çiçekle bahar olmaz", "Tek bir olumlu işaretle sonuca varılmaz."],
+          ["Bir çiçekle bahar olmaz", "İlk olumlu işarete aldanmamak gerektiğini anlatır."],
           ["Can çıkmayınca huy çıkmaz", "Yerleşmiş alışkanlıkları değiştirmek zordur."],
-          ["Çivi çiviyi söker", "Bir sıkıntıyı benzer bir uğraş unutturabilir."],
+          ["Çivi çiviyi söker", "Bazen yeni bir uğraş eski derdi unutturur."],
           ["Dağ dağa kavuşmaz, insan insana kavuşur", "Yolları ayrılan kişiler yıllar sonra karşılaşabilir."],
           ["Denize düşen yılana sarılır", "Çaresiz kalan kişi tehlikeli bir yardımı da kabul eder."],
           ["Dost acı söyler", "Sizi seven kişi duymak istemediğiniz gerçeği anlatabilir."],
@@ -2354,12 +2357,12 @@
           ["Fazla mal göz çıkarmaz", "İhtiyaçtan artanı saklamakta zarar yoktur."],
           ["Görünen köy kılavuz istemez", "Apaçık bir durum için açıklamaya gerek kalmaz."],
           ["Gün doğmadan neler doğar", "Umudu kesmek için henüz erken olabilir."],
-          ["Her işte bir hayır vardır", "Ters giden bir olay olumlu bir sonuç getirebilir."],
-          ["Her yiğidin bir yoğurt yiyişi vardır", "Aynı işi yapmanın farklı yolları vardır."],
-          ["İki karpuz bir koltuğa sığmaz", "Aynı anda iki büyük işi yürütmek zordur."],
+          ["Her işte bir hayır vardır", "Aksiliklere iyimser yaklaşmayı öğütler."],
+          ["Her yiğidin bir yoğurt yiyişi vardır", "Ustaların yöntemleri farklı olabilir."],
+          ["İki karpuz bir koltuğa sığmaz", "Sorumluluklar çoğalınca dikkatin dağılabileceğini anlatır."],
           ["İyilik eden iyilik bulur", "Başkalarına yardım etmek karşılıksız kalmaz."],
-          ["Kaçan balık büyük olur", "Elden kaçan fırsat sonradan abartılır."],
-          ["Kalem kılıçtan keskindir", "Yazının gücünü savaş araçlarıyla kıyaslar."],
+          ["Kaçan balık büyük olur", "Artık ulaşılamayan bir fırsat olduğundan değerli görünebilir."],
+          ["Kalem kılıçtan keskindir", "Düşünceleri kâğıda dökmenin etkisini vurgular."],
           ["Keskin sirke küpüne zarar", "Aşırı öfke en çok sahibini yıpratır."],
           ["Kervan yolda düzülür", "Kimi eksikler işe başladıktan sonra giderilir."],
           ["Kusursuz dost arayan dostsuz kalır", "Arkadaş seçiminde mükemmeliyetçiliğe karşı uyarır."],
@@ -2382,17 +2385,17 @@
           ["Aç tavuk kendini darı ambarında sanır", "İnsan özlemini çektiği şeyin hayalini kurar."],
           ["Alet işler, el övünür", "İyi ekipmanın başarıdaki payı bazen unutulur."],
           ["Armut dibine düşer", "Çocuklar davranışlarıyla anne babalarını andırabilir."],
-          ["Bir fincan kahvenin kırk yıl hatırı vardır", "Küçük bir ikram yıllarca unutulmaz."],
+          ["Bir fincan kahvenin kırk yıl hatırı vardır", "Küçük ikramların dostlukta kalıcı izler bırakabileceğini anlatır."],
           ["Boş çuval ayakta durmaz", "İş yapabilmek için önce temel ihtiyaçlar karşılanmalı."],
           ["Davulun sesi uzaktan hoş gelir", "Dışarıdan cazip görünen bir işin yükü yakından anlaşılır."],
           ["El elin eşeğini türkü çağırarak arar", "İnsan başkasının derdini kendi derdi kadar önemsemeyebilir."],
           ["Gönül ferman dinlemez", "Duygular emirle değişmez."],
-          ["İğneyi kendine, çuvaldızı başkasına batır", "Başkalarını eleştirmeden önce kendinizi değerlendirin."],
+          ["İğneyi kendine, çuvaldızı başkasına batır", "Eleştiride adil olmak için biraz da öz eleştiri gerekir."],
           ["Çobansız koyunu kurt kapar", "Yönetimsiz kalan topluluğun karşılaşabileceği tehlike."],
           ["Korkunun ecele faydası yoktur", "Kaygılanmak kaçınılmaz sonucu değiştirmez."],
           ["Minareyi çalan kılıfını hazırlar", "Büyük bir usulsüzlük yapan bahanesini önceden düşünür."],
           ["Sakınılan göze çöp batar", "Üzerine çok titrenen bir şey beklenmedik zarar görebilir."],
-          ["Terzi kendi söküğünü dikemez", "Usta kişi kendi işine zaman ayıramayabilir."],
+          ["Terzi kendi söküğünü dikemez", "Başkalarına yetişen usta, evindeki eksikleri ihmal edebilir."],
         ],
       }
       const idiomAnswers = {
@@ -2426,7 +2429,7 @@
         medium: [
           ["Ağzında bakla ıslanmamak", "Öğrendiği bir sırrı hemen başkalarına anlatmak."],
           ["Etekleri zil çalmak", "Sevincini saklayamamak."],
-          ["Burnundan solumak", "Öfkesi dışarıdan bile anlaşılmak."],
+          ["Burnundan solumak", "Sinirini saklayamayacak kadar öfkelenmek."],
           ["İpe un sermek", "Bir işi yapmamak için bahaneler bulmak."],
           ["Pireyi deve yapmak", "Küçük bir meseleyi gereğinden çok büyütmek."],
           ["Kılı kırk yarmak", "En küçük ayrıntıyı bile titizlikle incelemek."],
@@ -2436,20 +2439,20 @@
           ["Dilinde tüy bitmek", "Aynı uyarıyı tekrarlamaktan usanmak."],
           ["Eli ayağına dolaşmak", "Telaştan basit bir işi bile becerememek."],
           ["Kafasına dank etmek", "Bir gerçeği gecikmeli olarak kavramak."],
-          ["Küplere binmek", "Çok sinirlenmek."],
-          ["Ağzı kulaklarına varmak", "Sevinci yüz ifadesinden anlaşılmak."],
+          ["Küplere binmek", "Öfkeyle sert bir tepki vermek."],
+          ["Ağzı kulaklarına varmak", "Sevincini gülümsemesiyle belli etmek."],
           ["Nabza göre şerbet vermek", "Karşısındakinin hoşuna gidecek biçimde konuşmak."],
           ["Ağzından bal damlamak", "Sözleriyle dinleyenlere keyif vermek."],
-          ["Baltayı taşa vurmak", "Kırıcı bir pot kırmak."],
-          ["Bir taşla iki kuş vurmak", "Tek hamleden iki ayrı yarar sağlamak."],
+          ["Baltayı taşa vurmak", "Farkına varmadan karşısındakini incitecek sözler söylemek."],
+          ["Bir taşla iki kuş vurmak", "Aynı hamleyle birden fazla amaca ulaşmak."],
           ["Buz kesilmek", "Korku ya da şaşkınlıkla hareketsiz kalmak."],
           ["Çantada keklik", "Elde edilmesine kesin gözüyle bakılan şey."],
           ["Diken üstünde oturmak", "Tedirginlik yüzünden rahat edememek."],
-          ["Dillere destan olmak", "Herkesin uzun süre konuştuğu bir konu olmak."],
+          ["Dillere destan olmak", "Ünü yayıldıkça herkesçe konuşulmak."],
           ["Elden ayaktan düşmek", "İlerleyen yaşla birlikte gücünü yitirmek."],
           ["Fırsat kollamak", "Harekete geçmek için uygun anı beklemek."],
           ["Gözü gibi bakmak", "Çok değer verdiği bir şeyi özenle korumak."],
-          ["İki ayağını bir pabuca sokmak", "Birine işini bitirmesi için çok az zaman tanımak."],
+          ["İki ayağını bir pabuca sokmak", "Acele ettirerek karşısındakini zor durumda bırakmak."],
           ["Kaşla göz arasında", "Kimse fark etmeden, çok kısa sürede."],
           ["Kulağına küpe olmak", "Yaşanan olumsuz bir olaydan kalıcı ders almak."],
           ["Mumla aramak", "Eskiden beğenmediği birinin yokluğunu hissetmek."],
@@ -2463,9 +2466,9 @@
         hard: [
           ["Aba altından sopa göstermek", "Üstü kapalı biçimde tehdit etmek."],
           ["Ağzıyla kuş tutmak", "Birini memnun etmek için olağanüstü çaba göstermek."],
-          ["Bir bardak suda fırtına koparmak", "Küçük bir olaydan büyük bir tartışma çıkarmak."],
+          ["Bir bardak suda fırtına koparmak", "Ufak meseleleri gereğinden fazla büyütmek."],
           ["Boyundan büyük işlere kalkışmak", "Gücünün yetmeyeceği bir görev üstlenmek."],
-          ["Çorbada tuzu bulunmak", "Ortak bir işe az da olsa katkıda bulunmak."],
+          ["Çorbada tuzu bulunmak", "Ortak çabada küçük de olsa payı olmak."],
           ["Dereyi görmeden paçaları sıvamak", "Bir iş kesinleşmeden hazırlığa başlamak."],
           ["Devede kulak kalmak", "Bütünle kıyaslandığında çok küçük bir paya sahip olmak."],
           ["Dişinden tırnağından artırmak", "Türlü ihtiyaçlarından kısarak birikim yapmak."],
@@ -2475,7 +2478,7 @@
           ["Kaş yaparken göz çıkarmak", "Düzeltmek isterken daha büyük zarara yol açmak."],
           ["Kırk dereden su getirmek", "Birini ikna etmek için sayısız gerekçe öne sürmek."],
           ["Sinekten yağ çıkarmak", "En verimsiz görünen şeyden bile kazanç sağlamak."],
-          ["Yüzünden düşen bin parça olmak", "Mutsuzluğu ya da öfkesi yüzünden okunmak."],
+          ["Yüzünden düşen bin parça olmak", "Keyifsizliğini gizleyememek."],
         ],
       }
       const approvedCandidateAnswers = [
@@ -2496,158 +2499,158 @@
       const themeSets = [
         { category: 'Futbol', clue: 'Türk futbolcu',
           easy: [
-            ["Sergen Yalçın", "Beşiktaş’ta hem on numara hem teknik direktör olarak şampiyonluk yaşadı."],
-            ["Rüştü Reçber", "2002 Dünya Kupası’nda gözlerinin altına siyah boya süren kaleci."],
-            ["Arda Güler", "Fenerbahçe’den Madrid’e giden sol ayaklı oyun kurucu."],
-            ["Nihat Kahveci", "Beşiktaş’tan sonra Real Sociedad hücumunda parladı."],
-            ["Metin Oktay", "Eski İstanbul derbilerinde fileleri delen golüyle hatırlanır."],
+            ["Sergen Yalçın", "Oyun kuruculuğuyla tanınan, sonradan teknik direktörlük de yapan bir isim."],
+            ["Rüştü Reçber", "Millî takımın büyük turnuvalarda görev verdiği kalecilerden."],
+            ["Arda Güler", "Genç yaşta Avrupa liglerine transfer olan hücum oyuncularından."],
+            ["Nihat Kahveci", "İspanya liginde forma giymiş millî forvetlerden biri."],
+            ["Metin Oktay", "İstanbul derbilerinde iz bırakan eski kuşak golcülerden."],
           ],
           medium: [
-            ["Hakan Çalhanoğlu", "Milano derbisinin iki tarafında da forma giydi."],
-            ["Burak Yılmaz", "Beşiktaş’tan Fransa’ya gitti, Lille ile şampiyonluk yaşadı."],
-            ["İlhan Mansız", "2002’de Senegal karşısında uzatmalarda sahneye çıkan Beşiktaşlı."],
-            ["Metin Tekin", "Sarı saçlarıyla İnönü’de kanattan hızla ilerlerdi."],
-            ["Oğuzhan Özyakup", "Arsenal altyapısından Beşiktaş orta sahasına uzanan bir kariyer."],
-            ["Can Bartu", "Hem parkede hem çimde millî formayı giydi."],
-            ["Alpay Özalan", "Beşiktaş savunmasından İngiltere’de Aston Villa’ya uzanan bir kariyer."],
+            ["Hakan Çalhanoğlu", "Avrupa’da uzun yıllar forma giyen millî orta saha oyuncularından."],
+            ["Burak Yılmaz", "Süper Lig’de gol krallığı yaşamış ve yurt dışında da oynamış bir forvet."],
+            ["İlhan Mansız", "Millî takımın iki binli yılların başındaki hücum oyuncularından."],
+            ["Metin Tekin", "Doksanlı yıllarda ligde kanatlarda da görev alan hücumculardan."],
+            ["Oğuzhan Özyakup", "Avrupa’da yetişip Süper Lig’de oyun kuran orta saha oyuncularından."],
+            ["Can Bartu", "Yurt dışında da forma giymiş eski kuşak millî futbolculardan."],
+            ["Alpay Özalan", "İngiltere liginde de oynamış millî savunmacılardan."],
           ],
           hard: [
-            ["Lefter Küçükandonyadis", "Büyükada’dan çıkan, tribünlerin ordinaryüs diye andığı golcü."],
-            ["Feyyaz Uçar", "Beşiktaş’ın meşhur üçlüsünde gol kralı olan santrfor."],
-            ["Tümer Metin", "Samsun’dan İstanbul’a gelen, iki ezeli rakipte de oynayan sol ayak."],
+            ["Lefter Küçükandonyadis", "Türk futbolunun eski kuşak hücum oyuncularından biri."],
+            ["Feyyaz Uçar", "Oyunculuk yıllarından sonra teknik direktörlüğe geçen golcülerden."],
+            ["Tümer Metin", "Süper Lig’de hücuma dönük orta saha rolüyle tanınan isimlerden."],
           ],
         },
         { category: 'Futbol', clue: 'Yabancı futbolcu',
           easy: [
-            ["Ricardo Quaresma", "Beşiktaş taraftarının ayağının dışıyla yaptığı ortaları beklediği Portekizli."],
-            ["Mauro Icardi", "Milano’dan İstanbul’a gelen Arjantinli santrfor."],
-            ["Lionel Messi", "Rosario’dan çıkıp Barcelona’da on numarayı taşıdı."],
-            ["Cristiano Ronaldo", "Madeira doğumlu, Manchester ve Madrid’de yedi numarayı taşıdı."],
-            ["Mario Gomez", "Bayern Münih’te de oynayan Beşiktaşlı gol kralı."],
+            ["Ricardo Quaresma", "Süper Lig’de forma giymiş, çalım becerisiyle tanınan bir kanat oyuncusu."],
+            ["Mauro Icardi", "Avrupa’nın büyük liglerinden Türkiye’ye gelen Güney Amerikalı golcülerden."],
+            ["Lionel Messi", "İspanya liginde yıllarca gol ve asistleriyle öne çıkan bir hücumcu."],
+            ["Cristiano Ronaldo", "Birden fazla Avrupa liginde gol krallığı yaşamış bir forvet."],
+            ["Mario Gomez", "Almanya millî takımında ve Süper Lig’de oynamış bir golcü."],
           ],
           medium: [
-            ["Atiba Hutchinson", "Beşiktaş orta sahasında yıllarca görev yapan Kanadalı."],
-            ["Pascal Nouma", "İnönü tribünleriyle bağ kuran Fransız forvet."],
-            ["Andrea Pirlo", "Milano ve Torino’da oyunu geriden kuran İtalyan orta saha."],
-            ["Thierry Henry", "Arsenal’de on dört numarayla soldan içeri kat ederdi."],
-            ["Roberto Carlos", "Brezilya’nın sert frikikleriyle ünlü sol beki."],
-            ["Didier Drogba", "Londra’da ve İstanbul’da forma giymiş Fildişi Sahilli golcü."],
-            ["Gianluigi Buffon", "Parma’dan Juventus’a transfer olan İtalyan file bekçisi."],
+            ["Atiba Hutchinson", "Türkiye’de uzun süre forma giyen, savunmaya da destek veren bir orta saha."],
+            ["Pascal Nouma", "Süper Lig’de tribünlerle yakın bağ kurmuş Avrupalı forvetlerden."],
+            ["Andrea Pirlo", "İtalya liginde paslarıyla oyunun temposunu belirleyen isimlerden."],
+            ["Thierry Henry", "İngiltere’de hem kanatta hem ileride etkili olmuş bir hücumcu."],
+            ["Roberto Carlos", "Avrupa’da oynayan, hücuma da katılan Güney Amerikalı beklerden."],
+            ["Didier Drogba", "İngiltere liginde de iz bırakan Afrikalı santrforlardan."],
+            ["Gianluigi Buffon", "Millî formayla birçok turnuvaya katılmış Avrupalı bir kaleci."],
           ],
           hard: [
-            ["Diego Armando Maradona", "Napoli’nin on numarası, Meksika’da dünya şampiyonu oldu."],
-            ["Gabriel Batistuta", "Floransa’da doksanlı yıllara damga vuran Arjantinli santrfor."],
-            ["Alessandro Del Piero", "Juventus’ta on numarayı uzun süre taşıyan İtalyan kaptan."],
+            ["Diego Armando Maradona", "Güney Amerika’nın geçmiş kuşaklarda iz bırakmış oyun kurucularından."],
+            ["Gabriel Batistuta", "İtalya liginde uzun süre oynamış Güney Amerikalı forvetlerden."],
+            ["Alessandro Del Piero", "Kulübünde kaptanlık da yapmış, teknik becerisiyle tanınan bir hücumcu."],
           ],
         },
         { category: 'Futbol', clue: 'Teknik direktör',
           easy: [
-            ["Şenol Güneş", "Millî takımın 2002’deki hocası, Beşiktaş’ta üst üste iki kez şampiyon oldu."],
-            ["Fatih Terim", "Galatasaray’la Avrupa’da kupa kaldırdıktan sonra Floransa’ya gitti."],
-            ["Pep Guardiola", "Barcelona ve Manchester City ile Avrupa’nın zirvesine çıktı."],
-            ["Mustafa Denizli", "İstanbul’un üç büyük kulübünde de lig şampiyonluğu yaşadı."],
-            ["Carlo Ancelotti", "Milan ve Real Madrid’le Şampiyonlar Ligi kupasını kaldırdı."],
+            ["Şenol Güneş", "Millî takımda ve Süper Lig’de görev almış yerli hocalardan."],
+            ["Fatih Terim", "Türkiye’nin yanı sıra İtalya’da da takım çalıştırmış bir Türk teknik adam."],
+            ["Pep Guardiola", "Takımlarında topa sahip olmaya önem veren Avrupalı bir çalıştırıcı."],
+            ["Mustafa Denizli", "Birden fazla kulüple Türkiye’de lig şampiyonluğu yaşayan yerli hocalardan."],
+            ["Carlo Ancelotti", "Farklı ülkelerde lig şampiyonluğu kazanmış İtalyan çalıştırıcılardan."],
           ],
           medium: [
-            ["Gordon Milne", "Beşiktaş’ta Metin, Ali ve Feyyaz’ın çalıştığı İngiliz hoca."],
-            ["Mircea Lucescu", "Galatasaray ve Beşiktaş’ta lig şampiyonluğu yaşayan Rumen teknik adam."],
-            ["Vicente del Bosque", "Beşiktaş’ta da çalışmış, İspanya ile dünya şampiyonu olmuş bir hoca."],
-            ["Jürgen Klopp", "Dortmund’dan Liverpool’a geçen gözlüklü Alman çalıştırıcı."],
-            ["Vincenzo Montella", "Roma’da uçak sevinciyle tanınan eski forvet, Türkiye’de millî takımı çalıştırdı."],
-            ["Roberto Mancini", "Manchester City ve Galatasaray kulübelerinde oturan İtalyan."],
-            ["Okan Buruk", "İstanbul’da iki ayrı kulüple lig şampiyonluğu kazanan eski orta saha."],
+            ["Gordon Milne", "Türk futbolunda iz bırakan eski kuşak Britanyalı teknik adamlardan."],
+            ["Mircea Lucescu", "Türkiye’de de uzun süre görev yapmış Doğu Avrupalı bir çalıştırıcı."],
+            ["Vicente del Bosque", "Ülkesinin millî takımıyla büyük turnuvalara katılmış bir İspanyol."],
+            ["Jürgen Klopp", "Takımlarının yoğun presiyle tanınan Alman teknik adamlardan."],
+            ["Vincenzo Montella", "Futbolculuk yıllarında ileri uçta oynamış bir İtalyan teknik adam."],
+            ["Roberto Mancini", "Hem kulüp hem millî takım düzeyinde kupa kazanmış bir İtalyan."],
+            ["Okan Buruk", "Futbolculuk ve teknik direktörlük dönemlerinde Süper Lig’de şampiyon oldu."],
           ],
           hard: [
-            ["Christoph Daum", "Hem Beşiktaş’ta hem Fenerbahçe’de lig şampiyonluğu gören Alman hoca."],
-            ["José Mourinho", "Porto ve Inter ile Avrupa’nın en büyük kulüp kupasını kazandı."],
-            ["Arrigo Sacchi", "Milan’ın Hollandalı yıldızlarla Avrupa’ya damga vurduğu dönemin hocası."],
+            ["Christoph Daum", "Türkiye’de birden fazla kulüpte çalışmış Avrupalı teknik adamlardan."],
+            ["José Mourinho", "Farklı takımlarla Avrupa kupalarında final oynamış bir çalıştırıcı."],
+            ["Arrigo Sacchi", "İtalyan futbolunda savunma anlayışını etkileyen teknik adamlardan."],
           ],
         },
         { category: 'Futbol', clue: 'Futbol tarihinden',
           easy: [
-            ["Metin Ali Feyyaz", "Beşiktaş tribünlerinin birlikte andığı hücum üçlüsü."],
-            ["Altın gol", "Eskiden uzatmada fileler havalanır havalanmaz maçı bitirirdi."],
-            ["Namağlup şampiyonluk", "Beşiktaş’ın 1991–92 sezonunu tek yenilgi almadan bitirmesi buna örnek."],
-            ["İstanbul mucizesi", "Atatürk Olimpiyat Stadı’nda devreyi üç farkla geride kapatan Liverpool’un dönüşü."],
-            ["Dünya üçüncülüğü", "Türkiye’nin 2002’de Güney Kore’yi yenerek elde ettiği derece."],
+            ["Metin Ali Feyyaz", "Bir dönemin hücum hattını anarken birlikte söylenen isimler."],
+            ["Altın gol", "Eskiden eleme maçlarının uzatmalarında uygulanan kurallardan biri."],
+            ["Namağlup şampiyonluk", "Bir takımın lig tarihine geçmesini sağlayabilecek bir sezon başarısı."],
+            ["İstanbul mucizesi", "Avrupa kupalarında unutulmaz bir geri dönüş için kullanılan ifade."],
+            ["Dünya üçüncülüğü", "Millî takımın büyük bir turnuvada elde ettiği derecelerden."],
           ],
           medium: [
-            ["Gümüş gol", "Uzatmanın ilk devresi bittiğinde öndeki takıma tur getirirdi."],
-            ["Tanju Çolak", "Avrupa’da Altın Ayakkabı kazanan Samsun doğumlu golcü."],
-            ["Taçsız Kral", "Metin Oktay’ın sinemaya da taşınan lakabı."],
-            ["Asrın golü", "Maradona’nın 1986’da kendi yarı alanından başlayıp İngiltere ağlarında bitirdiği koşu."],
-            ["Tanrı’nın Eli", "1986’da Arjantin ile İngiltere arasındaki maçın tartışmalı ilk golünün adı."],
-            ["Balkan Kupası", "Güneydoğu Avrupa takımlarının katıldığı eski bir turnuva."],
-            ["Kupa Galipleri Kupası", "Bir zamanlar ülkelerinin eleme turnuvasını kazanan kulüpler Avrupa’da burada buluşurdu."],
+            ["Gümüş gol", "Bir dönem eleme maçlarında uzatma süresini kısaltabilen bir uygulama."],
+            ["Tanju Çolak", "Avrupa’da da dikkat çekmiş eski kuşak Türk golcülerden."],
+            ["Taçsız Kral", "Türk futbolunda bir golcüye tribünlerin yakıştırdığı lakaplardan."],
+            ["Asrın golü", "Yıllar sonra bile konuşulan bir hücumu övmek için kullanılan ifade."],
+            ["Tanrı’nın Eli", "Millî takımlar arasında oynanan bir maçtaki tartışmalı pozisyona verilen ad."],
+            ["Balkan Kupası", "Yakın ülkelerin takımlarını buluşturan eski bir bölgesel turnuva."],
+            ["Kupa Galipleri Kupası", "Avrupa’da artık düzenlenmeyen kulüp turnuvalarından biri."],
           ],
           hard: [
-            ["Bosman kararı", "Sözleşmesi biten futbolcuların Avrupa’daki transfer şartlarını değiştirdi."],
-            ["Baba Hakkı", "Beşiktaş’ın hem kaptanlığını hem başkanlığını yapan Yeten’in lakabı."],
-            ["Rıza Çalımbay", "Beşiktaş’ta Atom Karınca diye anılan kaptan."],
+            ["Bosman kararı", "Avrupa futbolunda oyuncu hakları açısından önemli bir hukuki gelişme."],
+            ["Baba Hakkı", "Taraftarın eski kuşak bir kaptana duyduğu saygıyı yansıtan bir hitap."],
+            ["Rıza Çalımbay", "Futbolculuktan sonra Süper Lig’de pek çok takım çalıştıran eski bir kaptan."],
           ],
         },
         { category: 'Futbol', clue: 'Stadyum veya turnuva',
           easy: [
-            ["İnönü Stadı", "Dolmabahçe’de deniz tarafındaki kale arkasıyla hatırlanan eski saha."],
-            ["Dünya Kupası", "Millî takımlar dört yılda bir farklı kıtalardan bu turnuvaya gelir."],
-            ["Şampiyonlar Ligi", "Maç öncesi orta yuvarlağı kaplayan yıldızlı bayrağı düşünün."],
-            ["Türkiye Kupası", "Alt liglerden ekiplerin de katıldığı ulusal eleme turnuvası."],
-            ["Wembley", "Londra’da kemerli çatısıyla tanınan final sahası."],
+            ["İnönü Stadı", "İstanbul derbilerine ev sahipliği yapmış eski statlardan biri."],
+            ["Dünya Kupası", "Farklı kıtalardan millî takımların katıldığı büyük turnuvalardan."],
+            ["Şampiyonlar Ligi", "Avrupa kulüplerinin sezon boyunca mücadele ettiği turnuvalardan biri."],
+            ["Türkiye Kupası", "Farklı liglerden takımların karşılaştığı ulusal turnuvalardan."],
+            ["Wembley", "İngiltere’de önemli finallere ev sahipliği yapmış bir stat."],
           ],
           medium: [
-            ["Atatürk Olimpiyat Stadı", "Liverpool ve Milan’ın 2005’te final oynadığı saha."],
-            ["Ali Sami Yen Stadı", "Mecidiyeköy’de derbilere ev sahipliği yapan eski saha."],
-            ["Camp Nou", "Katalonya’da bordo mavi tribünleriyle tanınan stat."],
-            ["San Siro", "Milano’nun iki büyük kulübünün paylaştığı stadın semt adı."],
-            ["Avrupa Ligi", "UEFA Kupası’nın yerini alan kulüp turnuvası."],
-            ["Afrika Uluslar Kupası", "Mısır, Senegal ve Nijerya gibi millî takımların yarıştığı turnuva."],
-            ["Anfield", "Liverpool’da futbolcuların tünele çıkarken dokunduğu tabelada adı yazar."],
+            ["Atatürk Olimpiyat Stadı", "Türkiye’de uluslararası kulüp maçlarına da sahne olan büyük statlardan."],
+            ["Ali Sami Yen Stadı", "Bir İstanbul kulübünün yıllarca iç saha maçlarını oynadığı eski stat."],
+            ["Camp Nou", "İspanya’da yüksek seyirci kapasitesiyle tanınan sahalardan biri."],
+            ["San Siro", "İtalya’da hem derbilere hem Avrupa maçlarına sahne olan bir stat."],
+            ["Avrupa Ligi", "Türk kulüplerinin de boy gösterdiği uluslararası turnuvalardan."],
+            ["Afrika Uluslar Kupası", "Millî takımlar arasında düzenlenen kıta turnuvalarından biri."],
+            ["Anfield", "İngiltere’de maç öncesi tribün atmosferiyle tanınan sahalardan."],
           ],
           hard: [
-            ["Santiago Bernabéu", "Madrid’de beyaz formalı ev sahibinin sahaya çıktığı stat."],
-            ["Kulüpler Dünya Kupası", "Farklı kıtaların şampiyonlarını aynı turnuvada buluşturur."],
-            ["Avrupa Futbol Şampiyonası", "Türkiye’nin 2008’de yarı finale yükseldiği kıta turnuvası."],
+            ["Santiago Bernabéu", "Millî maçlara da ev sahipliği yapmış büyük bir Avrupa kulübünün stadı."],
+            ["Kulüpler Dünya Kupası", "Farklı liglerden takımların uluslararası düzeyde karşılaştığı bir turnuva."],
+            ["Avrupa Futbol Şampiyonası", "Millî takımımızın da katıldığı büyük turnuvalardan biri."],
           ],
         },
         { category: 'Futbol', clue: 'Taktik ve teknik',
           easy: [
-            ["Röveşata", "Kaleye sırtı dönük oyuncu havada makas hareketi yapar."],
-            ["Ofsayt tuzağı", "Savunmacılar pas atılmadan hemen önce beraber öne çıkar."],
-            ["Duvar pası", "Topu veren oyuncu rakibin arkasına kaçıp geri alır."],
-            ["Panenka penaltısı", "Kaleci bir köşeye yatarken top yavaşça ortaya bırakılır."],
-            ["Sahte dokuz", "Santrfor geriye gelerek stoperleri yerinden çıkarır."],
+            ["Röveşata", "Havadan gelen topu kaleye göndermek için kullanılan akrobatik hareketlerden."],
+            ["Ofsayt tuzağı", "Savunma hattının birlikte hareket etmesini gerektiren bir taktik."],
+            ["Duvar pası", "Dar alanda rakibi geçmek için iki oyuncunun birlikte yaptığı bir hamle."],
+            ["Panenka penaltısı", "Kaleciyi yanıltmayı amaçlayan, soğukkanlılık gerektiren bir vuruş."],
+            ["Sahte dokuz", "Hücum hattında takım arkadaşlarına alan açan bir oyuncu rolü."],
           ],
           medium: [
-            ["Ters ayaklı kanat", "Solda oynayan ve içeri kat edip sağla şut atan hücumcu buna örnektir."],
-            ["Çift ön libero", "Stoperlerin hemen önünde iki orta saha oyuncusu yan yana görev alır."],
-            ["Plase vuruş", "Kaleyi bulan denemelerde güçten çok isabet önemlidir."],
-            ["Alan savunması", "Oyuncular rakibi takip etmek yerine kendi bölgelerini korur."],
-            ["Çapraz koşu", "Hücumcu bir savunmacının önünden diğerinin arkasına doğru hareketlenir."],
-            ["Adam adama markaj", "Savunmacıya maç boyunca belirli bir rakibi takip etme görevi verilir."],
-            ["Duran top organizasyonu", "Korner ya da frikikten önce antrenmanda çalışılan plan devreye girer."],
+            ["Ters ayaklı kanat", "Kenardan başlayıp merkeze yönelen hücum oyuncuları için kullanılır."],
+            ["Çift ön libero", "Orta sahada savunma güvenliğini artırmak için kullanılan bir düzen."],
+            ["Plase vuruş", "Kaleye yönelirken güçten çok isabete önem verenlerin tercihi."],
+            ["Alan savunması", "Rakibin hareket alanını daraltmak için kullanılan bir takım düzeni."],
+            ["Çapraz koşu", "Savunma hattının dengesini bozmayı amaçlayan topsuz hareketlerden."],
+            ["Adam adama markaj", "Rakibin etkili bir oyuncusunu oyundan düşürmek için başvurulan yöntemlerden."],
+            ["Duran top organizasyonu", "Hücumda oyunu yeniden başlatırken uygulanan bir takım planı."],
           ],
           hard: [
-            ["Kademeye girmek", "Çalım yiyen takım arkadaşının arkasını kapatmak."],
+            ["Kademeye girmek", "Savunmada takım arkadaşının açığını kapatmaya çalışmak."],
             ["Önde baskı", "Rakibin rahat oyun kurmasını engellemeyi hedefler."],
-            ["Ceza yayı", "Penaltı noktasına gereken mesafeyi gösteren eğri çizgi."],
+            ["Ceza yayı", "Bazı vuruşlarda oyuncuların mesafesini belirleyen saha çizgilerinden."],
           ],
         },
         { category: 'Futbol', clue: 'Futbol kültürü ve ödüller',
           easy: [
-            ["Altın Ayakkabı", "Avrupa liglerinde atılan goller, lig katsayısıyla birlikte değerlendirilir."],
-            ["Altın Top", "France Football dergisinin verdiği bireysel ödül."],
-            ["On ikinci adam", "Sahada forması yok, desteğiyle takıma güç katıyor."],
+            ["Altın Ayakkabı", "Golcülerin sezon boyunca yarıştığı bireysel ödüllerden."],
+            ["Altın Top", "Sezonun öne çıkan futbolcularına verilen uluslararası ödüllerden."],
+            ["On ikinci adam", "Taraftarın oyuna katkısını anlatan benzetmelerden."],
           ],
           medium: [
-            ["Tribün koreografisi", "Maçtan önce binlerce karton bir araya gelerek dev bir resim oluşturur."],
-            ["Jübile maçı", "Kariyerini noktalayan bir oyuncunun vedası için düzenlenir."],
-            ["Gol krallığı", "Sezon boyunca en çok fileleri kimin havalandıracağı merak edilir."],
-            ["Fair Play ödülü", "Rakibe saygı ve sportmenlik örnekleriyle kazanılır."],
-            ["Hat-trick", "Aynı futbolcu bir maçta üç kez fileleri havalandırır."],
+            ["Tribün koreografisi", "Taraftarların karşılaşma öncesi birlikte hazırladığı görsel gösteri."],
+            ["Jübile maçı", "Bir futbolcunun kariyerini onurlandırmak için düzenlenen karşılaşma."],
+            ["Gol krallığı", "Hücum oyuncularının sezon boyunca peşinden koştuğu bir unvan."],
+            ["Fair Play ödülü", "Futbolda örnek davranışları teşvik etmek için verilir."],
+            ["Hat-trick", "Bir golcünün tek karşılaşmadaki başarısını anlatan yabancı bir terim."],
           ],
           hard: [
-            ["Şeref turu", "Kupa kaldıran oyuncular sahayı dolaşarak taraftarları selamlar."],
-            ["Kaptanlık pazubandı", "Takımı temsil eden futbolcunun kolunda taşınır."],
+            ["Şeref turu", "Büyük bir başarının ardından taraftarla paylaşılan kutlama anlarından."],
+            ["Kaptanlık pazubandı", "Sahada oyuncunun görevini belli eden aksesuarlardan biri."],
           ],
         },
         { category: 'Meslek', clue: 'Meslek',
@@ -2655,11 +2658,11 @@
             ["Psikolog", "Danışanlarıyla duygu ve davranışlar üzerine çalışır."],
             ["Ses teknisyeni", "Film ekibinde çalışır ama genellikle kadraja girmez."],
             ["Mimar", "Bir proje daha başlamadan çizimleri masaya yatırır."],
-            ["Diş hekimi", "Muayene koltuğunun hemen yanında küçük bir lavabo vardır."],
+            ["Diş hekimi", "Hastanın koltukta tedavi gördüğü bir sağlık mesleği."],
             ["İtfaiyeci", "Acil durumlarda koruyucu kıyafetle sahaya çıkar."],
-            ["Avukat", "Müvekkilinin haklarını duruşmada savunur."],
+            ["Avukat", "Bir uyuşmazlıkta taraflardan birine hukuki destek verir."],
             ["Veteriner hekim", "Çalışma yeri şehir merkezi de olabilir, çiftlik de."],
-            ["Eczacı", "Reçeteyi okur, kutuların üzerine kullanım bilgisini yazar."],
+            ["Eczacı", "Sağlık alanında çalışır, danışanlara ilaç kullanımıyla ilgili bilgi verir."],
             ["Gazeteci", "Bir bilginin peşinde farklı kaynaklarla görüşebilir."],
             ["Fotoğrafçı", "Aynı kare için ışığın değişmesini bekleyebilir."],
           ],
@@ -2667,22 +2670,22 @@
             ["Harita mühendisi", "Sahadaki ölçümleri ofiste değerlendirir."],
             ["Fizyoterapist", "Sporcuların sahaya dönüş sürecinde rol alır."],
             ["Grafik tasarımcı", "Bir markanın nasıl göründüğüyle ilgilenir."],
-            ["Gemi kaptanı", "Yolculuk boyunca bir ekibin sorumluluğunu taşır."],
+            ["Gemi kaptanı", "Uzun seferlerde hem rotadan hem ekipten sorumludur."],
             ["Marangoz", "Atölyesinde ölçüyü yanlış almak pahalıya patlayabilir."],
             ["Diyetisyen", "Kişinin günlük alışkanlıklarına göre plan hazırlar."],
             ["Arkeolog", "Geçmişi anlamak için küçük parçaları inceler."],
-            ["Yazılım geliştirici", "Yaptığı işi kullanıcıya ulaşmadan farklı koşullarda sınar."],
+            ["Yazılım geliştirici", "Bir ürünün dijital ortamda sorunsuz çalışması için uğraşır."],
             ["Anestezi uzmanı", "Ameliyathanede hastanın hayati değerlerini takip eder."],
             ["İç mimar", "Bir mekânın kullanımını değiştirecek kararlar verir."],
             ["Mali müşavir", "Şirketlerin hesap dönemlerinde yoğun çalışır."],
-            ["Pastacı", "Özel günler için kat kat süslü siparişler alır."],
+            ["Pastacı", "Özel günler için mutfakta sipariş üzerine çalışır."],
             ["Makine mühendisi", "Üretim hattının kurulmasında görev alabilir."],
             ["Tercüman", "Uluslararası toplantılarda sıkça ihtiyaç duyulur."],
           ],
           hard: [
-            ["Hava trafik kontrolörü", "Pistte bekleyen pilotlara kalkış izni verir."],
+            ["Hava trafik kontrolörü", "Uçuşların güvenli ve düzenli ilerlemesinde rol oynar."],
             ["Peyzaj mimarı", "Açık alanların tasarımında söz sahibidir."],
-            ["Görüntü yönetmeni", "Sette ışığın ve kadrajın nasıl kullanılacağını belirler."],
+            ["Görüntü yönetmeni", "Film setinde çekimlerin görsel üslubuna yön verir."],
             ["Adli tıp uzmanı", "Hazırladığı bilimsel rapor bir davaya yön verebilir."],
             ["Endüstri mühendisi", "İşlerin daha verimli yürümesini sağlayacak çözümler arar."],
             ["Restoratör", "Özgün malzemeye zarar vermeden çalışması gerekir."],
@@ -2690,22 +2693,22 @@
         },
         { category: 'Yer', clue: 'Yer',
           easy: [
-            ["Kuzguncuk", "Üsküdar ile Beylerbeyi arasında, bostanıyla da tanınan bir semt."],
+            ["Kuzguncuk", "Boğaz kıyısında, eski evleriyle tanınan bir semt."],
             ["Safranbolu", "Eski evleriyle gezginlerin ilgisini çeken bir ilçe."],
-            ["Ölüdeniz", "Muğla’da yaz aylarında kalabalıklaşan bir tatil beldesi."],
+            ["Ölüdeniz", "Yaz aylarında kalabalıklaşan bir kıyı beldesi."],
             ["Eskişehir", "Üniversite öğrencilerinin kent yaşamına renk kattığı bir il."],
             ["Kapadokya", "Doğal oluşumlarıyla öne çıkan bir Anadolu bölgesi."],
             ["Karadeniz", "Birden fazla ülkenin kıyılarını paylaşmasıyla bilinir."],
-            ["Japonya", "Kiraz çiçekleri açtığında parkları dolan ada ülkesi."],
+            ["Japonya", "Bahar aylarında parkları ziyaretçi çeken bir ada ülkesi."],
             ["Brezilya", "Futbolun gündelik hayatın parçası olduğu bir ülke."],
             ["İngiltere", "Eski sanayi kentleriyle de tanınan bir Avrupa ülkesi."],
-            ["İtalya", "Haritadaki çizme biçimiyle tanınan Akdeniz ülkesi."],
+            ["İtalya", "Tarihî kentleriyle turist çeken bir Akdeniz ülkesi."],
           ],
           medium: [
             ["Pamukkale", "Hem doğa hem tarih meraklılarını ağırlayan bir turizm merkezi."],
             ["Çanakkale Boğazı", "Gemilerin geçişinde akıntıların önem taşıdığı bir yer."],
             ["Nemrut Dağı", "Gün doğumunda fotoğrafçıların uğradığı bir zirve."],
-            ["Van Gölü", "Akdamar Adası bu suların ortasında."],
+            ["Van Gölü", "Anadolu’da kıyılarına yerleşimler kurulmuş geniş bir su kütlesi."],
             ["Güney Kore", "Popüler kültür ürünlerini dünyaya ihraç eden bir Asya ülkesi."],
             ["Yeni Zelanda", "Doğa manzaraları sinemaya taşınan bir ada ülkesi."],
             ["Ege Denizi", "Adalar arasında tekne gezileri yapılan bir coğrafya."],
@@ -2719,10 +2722,10 @@
           ],
           hard: [
             ["Kaz Dağları", "Ege’ye yakın orman yürüyüşleri için tercih edilen bir bölge."],
-            ["Ihlara Vadisi", "Aksaray’da Melendiz Çayı boyunca kayalara oyulmuş kiliseler görülür."],
+            ["Ihlara Vadisi", "İç Anadolu’da doğa yürüyüşüyle tarih gezisini birleştiren bir rota."],
             ["Likya Yolu", "Akdeniz kıyısında birkaç gün sürebilen bir gezi güzergâhı."],
             ["Salda Gölü", "Suyun rengiyle fotoğraflara konu olan bir doğa alanı."],
-            ["Machu Picchu", "And Dağları’nda bulutların arasından görünen İnka yerleşimi."],
+            ["Machu Picchu", "Güney Amerika’da yüksek kesimlerde yer alan tarihî bir yerleşim."],
             ["Büyük Set Resifi", "Dalış meraklılarının görmek istediği doğal oluşumlardan."],
           ],
         },
@@ -2735,19 +2738,19 @@
             ["Kuru fasulye", "Pilavla aynı tabakta sıkça karşınıza çıkar."],
             ["İçli köfte", "Şekil verirken el becerisi isteyen bir lezzet."],
             ["Karnıyarık", "Yaz sebzesiyle kıymanın buluştuğu bir ana yemek."],
-            ["Sütlaç", "Soğuk yenir, üstü fırında kızartılabilir."],
+            ["Sütlaç", "Lokantalarda sıcak yemeğin ardından istenen sütlü tatlılardan."],
             ["Baklava", "Bayram ziyaretlerinde ikram edilen şerbetli tatlılardan."],
-            ["Yaprak sarma", "Asmadan toplanan malzemeyle iç harcı tek tek paketlenir."],
+            ["Yaprak sarma", "İç harcını hazırlamak kadar şekil vermesi de zaman alan bir yemek."],
           ],
           medium: [
-            ["Hünkârbeğendi", "Közlenmiş patlıcanlı bir yatağın üstünde etle servis edilir."],
+            ["Hünkârbeğendi", "Közlenmiş sebzelerin eşlik ettiği bir et yemeği."],
             ["Ezogelin çorbası", "Bakliyat ve baharatla hazırlanan sıcak bir başlangıç."],
             ["Tavuklu pilav", "Sokak tezgâhlarında ayranla birlikte satılır."],
             ["Biber dolması", "Etli de zeytinyağlı da hazırlanabilen bir ev yemeği."],
             ["Çökertme kebabı", "Ege mutfağından yoğurtla sunulan bir et yemeği."],
             ["Peynirli gözleme", "Kahvaltıda sıcak sıcak servis edilen bir hamur işi."],
             ["İmambayıldı", "Yaz sebzeleriyle yapılan, soğuk da sunulan bir klasik."],
-            ["Künefe", "İnce tel hamurun arasından eriyen peynir uzar."],
+            ["Künefe", "Sıcak servis edilen şerbetli tatlılardan."],
             ["Ayva tatlısı", "Kışın üzerine kaymak koyarak servis edilir."],
             ["Patates salatası", "Çay saatinde yeşillik ve limonla sofraya gelebilir."],
             ["Fırında makarna", "Üstü kızardığında dilimlenerek servis edilir."],
@@ -2773,7 +2776,7 @@
             ["Kutup ayısı", "Soğuk bölgelerde avlanmaya uyum sağlamıştır."],
             ["Deniz kaplumbağası", "Üreme döneminde kıyıya dönen canlılardan."],
             ["Ayçiçeği", "Geniş tarlalarda yetiştirilen yağ bitkilerinden."],
-            ["Gökkuşağı", "Yağmurdan sonra güneş açtığında ufukta renkli bir yay belirebilir."],
+            ["Gökkuşağı", "Güneşli havalarda da görülebilen renkli bir gökyüzü olayı."],
             ["Şimşek", "Fırtına sırasında gökyüzünde fark edilen bir olay."],
             ["Kanguru", "Okyanusya’nın yerli memeli türlerinden."],
           ],
@@ -2786,8 +2789,8 @@
             ["Ağaçkakan", "Ormanda varlığını çoğu zaman sesiyle belli eder."],
             ["Yusufçuk", "Göl kıyısında hareketliliğiyle dikkat çeken bir böcek."],
             ["Kar leoparı", "Asya’nın yüksek kesimlerinde yaşayan bir yırtıcı."],
-            ["Güneş tutulması", "Ay, gündüz vakti ışığı bir süre keser."],
-            ["Kuzey ışıkları", "Yüksek enlemlerde gece göğünde renkli perdeler oluşur."],
+            ["Güneş tutulması", "Gözlem meraklılarının tarihini önceden takip ettiği bir gök olayı."],
+            ["Kuzey ışıkları", "Özellikle soğuk bölgelerde gökyüzünü izleyenlerin ilgisini çeker."],
             ["Kaktüs", "Kuraklığa dayanabilen bir süs bitkisi."],
             ["Orkide", "Evde yetiştirilirken nem dengesine dikkat edilir."],
             ["Yıldırım", "Fırtınalı havalarda açık alanda tehlike yaratır."],
@@ -2807,9 +2810,9 @@
             ["Buzdolabı", "Mutfağın gün boyu çalışan eşyalarından."],
             ["Kahve fincanı", "Misafir gelince takım hâlinde çıkarılır."],
             ["Çamaşır makinesi", "Çalışırken farklı programlar arasında seçim yapılır."],
-            ["Kulaklık", "Toplu taşımada başkalarını rahatsız etmemek için kullanılır."],
+            ["Kulaklık", "Yolculuk sırasında müzik dinlemek isteyenlerin yanına aldığı bir eşya."],
             ["Yağmur çizmesi", "Hava bozduğunda dolaptan çıkan bir çift eşya."],
-            ["Diş fırçası", "Macunla birlikte kullanılan kişisel bakım eşyası."],
+            ["Diş fırçası", "Sabah rutininde lavabonun yanında aranan eşyalardan."],
             ["Çaydanlık", "Kalabalık kahvaltılarda sık sık yeniden doldurulur."],
             ["Kitaplık", "Taşınırken içini boşaltmak uzun sürebilir."],
             ["Güneş gözlüğü", "Yaz tatilinde de karlı havada da işe yarar."],
@@ -2819,7 +2822,7 @@
             ["El feneri", "Elektrik kesildiğinde evde aranan ilk şeylerden."],
             ["Düdüklü tencere", "Mutfakta zamandan tasarruf etmenizi sağlar."],
             ["Tornavida", "Küçük ev tamirlerinde takım kutusundan çıkar."],
-            ["Uzatma kablosu", "Konserden ev ofisine kadar farklı yerlerde kullanılır."],
+            ["Uzatma kablosu", "Elektrikli cihazları kurarken ihtiyaç duyulabilir."],
             ["Fotoğraf makinesi", "Gezilerde bir anı saklamak için yanınıza alırsınız."],
             ["Yağmurluk", "Açık havada antrenmana çıkanlar da giyer."],
             ["Kol saati", "Hem işlevi hem görünüşü için seçilen bir aksesuar."],
@@ -2833,9 +2836,9 @@
           ],
           hard: [
             ["Projeksiyon cihazı", "Kalabalık bir gruba sunum yapılırken kullanılır."],
-            ["Dikiş yüksüğü", "İnce işlerde parmakları koruyan küçük bir yardımcı."],
-            ["Su terazisi", "Raf monte ederken düzgün durmasını sağlar."],
-            ["Teleskop", "Gece gökyüzünü incelemek için mercek ya da ayna kullanır."],
+            ["Dikiş yüksüğü", "El işiyle uğraşanların malzemeleri arasında bulunabilir."],
+            ["Su terazisi", "Evde montaj yaparken ölçüm için kullanılan araçlardan."],
+            ["Teleskop", "Uzak cisimleri gözlemlemeye yarayan optik araçlardan."],
             ["Alyan anahtarı", "Demonte mobilya paketinden de çıkabilir."],
             ["Zımba teli", "Ofiste küçük kutular içinde saklanan bir sarf malzemesi."],
           ],
@@ -2871,8 +2874,8 @@
           ],
           hard: [
             ["Afife Jale", "Tiyatro tarihimizde öncü kadınlar arasında anılır."],
-            ["Ara Güler", "İstanbul’un eski hâlini görsel hafızamızda yaşatan bir sanatçı."],
-            ["Cahit Arf", "On liralık banknotun arkasında portresi bulunan matematikçi."],
+            ["Ara Güler", "Eski kent yaşamını eserlerine taşıyan görsel sanatçılardan."],
+            ["Cahit Arf", "Çalışmalarıyla yurt dışında da tanınmış Türk bilim insanlarından."],
             ["Sabiha Gökçen", "Cumhuriyet’in ilk yıllarında öncülük eden kadınlardan."],
             ["İdil Biret", "Küçük yaşta yeteneğiyle dikkat çeken klasik müzik yorumcusu."],
             ["Haldun Dormen", "Birçok oyuncunun yetiştiği tiyatro topluluklarını yönetti."],
@@ -2887,16 +2890,16 @@
             ["Avrupa Yakası", "İş arkadaşlarının da komşular kadar önemli olduğu bir sitcom."],
             ["Yalan Dünya", "Televizyon sektörüne de takılan bir yerli komedi dizisi."],
             ["Kurtlar Vadisi", "Suç dünyasındaki güç mücadelelerini anlatan bir yapım."],
-            ["Arka Sokaklar", "İstanbul’da geçen uzun soluklu bir polisiye."],
+            ["Arka Sokaklar", "Şehir hayatını farklı vakalar üzerinden anlatan yerli bir polisiye."],
             ["Yüzüklerin Efendisi", "Farklı toplulukların bir araya geldiği fantastik bir yolculuk."],
             ["Buz Devri", "Beklenmedik dostlukların kurulduğu bir animasyon serisi."],
           ],
           medium: [
-            ["Süt Kardeşler", "Bir konakta Gulyabani korkusuna yanlış anlaşılmalar eşlik eder."],
+            ["Süt Kardeşler", "Bir konakta geçen, yanlış anlaşılmalarla dolu bir Yeşilçam komedisi."],
             ["Selvi Boylum Al Yazmalım", "Bir edebiyat eserinden uyarlanan yerli aşk hikâyesi."],
             ["Babam ve Oğlum", "Geçmişle hesaplaşmanın öne çıktığı bir aile dramı."],
             ["Eşkıya", "Doksanlarda yerli sinemaya seyirci çeken yapımlardan."],
-            ["Vizontele", "Bir kasabaya ilk televizyonun gelişi ortalığı karıştırır."],
+            ["Vizontele", "Küçük bir yerleşimde değişen gündelik hayatı anlatan yerli film."],
             ["Kış Uykusu", "Yurt dışında festival başarısı kazanmış yerli bir dram."],
             ["Leyla ile Mecnun", "Mahalle hayatını gerçeküstü olaylarla harmanlayan bir dizi."],
             ["İkinci Bahar", "İstanbul’da esnafın gündelik hayatına konuk olduğumuz bir yapım."],
@@ -2908,10 +2911,10 @@
             ["Yeşil Yol", "Bir romandan uyarlanan Amerikan hapishane dramı."],
           ],
           hard: [
-            ["Bir Zamanlar Anadolu'da", "Kırsalda yürütülen bir soruşturmayı konu alır."],
-            ["İyi Kötü ve Çirkin", "Üç silahşor bir mezarlıkta gömülü hazinenin peşine düşer."],
+            ["Bir Zamanlar Anadolu'da", "Kırsalda geçen, suç ve insan ilişkileri üzerine kurulu yerli film."],
+            ["İyi Kötü ve Çirkin", "Servet peşinde koşanların yollarının kesiştiği bir kovboy filmi."],
             ["Ölü Ozanlar Derneği", "Gençlerin gelecek kararlarını etkileyen bir okul hikâyesi."],
-            ["Neşeli Günler", "Turşunun limonla mı sirkeyle mi yapılacağı aileyi ikiye böler."],
+            ["Neşeli Günler", "Evdeki anlaşmazlıkları mizahla anlatan eski bir aile filmi."],
             ["Şahsiyet", "İnternet üzerinden yayınlanan bir yerli suç dizisi."],
             ["Masumlar Apartmanı", "Geçmişin izlerini taşıyan kardeşlerin hikâyesi."],
           ],
@@ -2925,9 +2928,9 @@
             ["Ne iyi ettin de geldin", "Sevilen biri kapıda göründüğünde söylenebilir."],
             ["Aklıma gelmişken", "Sohbette başka bir konuya geçerken duyabilirsiniz."],
             ["Haberleşiriz", "Bir sonraki buluşmanın tarihi belirsizken söylenebilir."],
-            ["Zahmet verdik", "Misafirlerin ev sahibine söylerken mahcup olabildiği bir söz."],
+            ["Zahmet verdik", "Ev sahibine teşekkür ederken mahcubiyeti de dile getiren bir söz."],
             ["Hayırlı olsun", "Yeni bir başlangıcı kutlarken söylenir."],
-            ["İyi yolculuklar", "Otogarda vedalaşırken duyulabilecek bir dilek."],
+            ["İyi yolculuklar", "Uzağa giden birine söylenen veda sözlerinden."],
           ],
           medium: [
             ["Ellerine sağlık", "Özenle hazırlanmış bir sofradan kalkarken söylenebilir."],
@@ -2937,10 +2940,10 @@
             ["Kapıyı çeker misin", "Evden en son çıkan kişiden istenebilecek bir şey."],
             ["Gözün aydın", "Beklenen haber sonunda geldiğinde söylenebilir."],
             ["Lafı mı olur", "Bir dostun minnetine samimi bir karşılık."],
-            ["İyi ki doğdun", "Pasta kesilirken ve mumlar üflenirken söylenir."],
+            ["İyi ki doğdun", "Kutlama mesajlarında sıkça karşılaşılan samimi bir söz."],
             ["Yolun açık olsun", "Yeni bir maceraya atılan birine söylenebilir."],
-            ["Bir dakika bekler misin", "Telefon konuşmasında kısa bir ara isterken söylenir."],
-            ["Bir kahvenizi içerim", "Misafirlikte ikram teklifine verilen bir yanıt."],
+            ["Bir dakika bekler misin", "Telefon görüşmesinde karşı taraftan kısa süreliğine izin isterken söylenir."],
+            ["Bir kahvenizi içerim", "Ev sahibinin ikram teklifine verilen yanıtlardan."],
             ["Benden selam söyle", "Ortak bir tanıdığınızın yanına gidecek kişiden istenir."],
             ["Memnun oldum", "İlk kez tanıştığınız kişiye söylenebilir."],
             ["Kendine iyi bak", "Sevdiklerinizle vedalaşırken son sözünüz olabilir."],
@@ -2949,7 +2952,7 @@
             ["Ağzına sağlık", "Birinin anlattıklarını beğendiğinizde söylenebilir."],
             ["Bereket versin", "Çarşıda alışverişin ardından duyulabilecek bir dilek."],
             ["Hesabı alabilir miyiz", "Masadakiler adına garsona yöneltilen bir soru."],
-            ["Müsait bir yerde inecek var", "Şehir içinde yolculuk ederken yüksek sesle söylenebilir."],
+            ["Müsait bir yerde inecek var", "Yolculuk sırasında şoföre seslenirken kullanılan ifadelerden."],
             ["Darısı başına", "Bir sevincin yakın çevrede de yaşanmasını dilerken söylenir."],
             ["Sağlıcakla kal", "Mektubun sonuna yazılabilecek bir veda sözü."],
           ],
@@ -2985,7 +2988,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 28.12.2026 · 4'
+      const buildLabel = 'Test · 28.12.2026 · 5'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -4285,6 +4288,7 @@
         compactStage = !compactStage
         writeSaved(layoutKey, compactStage)
         document.body.classList.toggle('compact-stage', compactStage)
+        syncReminders()
         closeSettings(true)
       }
 
@@ -4846,13 +4850,32 @@
       }
 
       const reminders = [
-        'Doğru sessiz harf, her tekrarda çark değeri kadar kazandırır.',
-        'Sesli harf 200 tur puanı. Yanlışsa ücret geri gelmez.',
-        'Serbest Harf ile sesli de ücretsiz. Doğruysa sıra sende.',
+        'Çark 600’de durduysa cevapta iki S bulmak 1.200 puan kazandırır.',
+        'Sesli harf için 200 tur puanı ödersin. Yanlışsa geri alamazsın.',
+        'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
         'Pas geçersen puanın korunur.',
-        'Turu kazanan tur puanına 500 bonus ekler.',
+        'Bulmacayı çözersen tur puanına 500 puan eklenir.',
       ]
+
+      let reminderTimer = null
+      let reminderIndex = 0
+
+      function stopReminders() {
+        window.clearInterval(reminderTimer)
+        reminderTimer = null
+      }
+
+      function syncReminders() {
+        if (compactStage || document.hidden || !app.querySelector('.rule-note')) return stopReminders()
+        if (reminderTimer !== null) return
+        reminderTimer = window.setInterval(() => {
+          const note = app.querySelector('.rule-note')
+          if (!note) return
+          reminderIndex = (reminderIndex + 1) % reminders.length
+          note.textContent = reminders[reminderIndex]
+        }, 30000)
+      }
 
       function openRules() {
         const dialog = document.getElementById('rules')
@@ -5322,7 +5345,7 @@
                 <p class="event">${escapeHtml(visibleLastEvent())}</p>
                 <p class="eyebrow">Sıradaki Adım</p>
                 <p role="status" class="status-line status-chip ${statusChipClass()}">${visibleExpectedAction()}</p>
-                <p class="rule-note">${reminders[(roundNumber - 1) % reminders.length]}</p>
+                <p class="rule-note">${reminders[reminderIndex]}</p>
                 ${roundFlowPanel()}
               </section>
             </section>
@@ -5802,6 +5825,8 @@
         overlay.querySelector('.spin-rule').textContent = segmentExplanation(pendingSpinResult.segment)
         overlay.querySelectorAll('.wheel-segment')[visualSegmentIndex].classList.add('selected-segment')
         overlay.classList.add('has-result')
+        // The wheel has already stopped. Only the pointer occasionally flexes.
+        if (Math.random() < 0.1) overlay.classList.add('pawl-flex')
         // The board and the turn clock stay locked until the result fades out.
         window.setTimeout(() => {
           overlay.classList.add('is-closing')
@@ -6319,8 +6344,9 @@
           if (awaitingLetter && !paused) startTimer(timerRemaining)
         }
         currentView = setup ? 'setup' : 'game'
-        if (setup) return renderConfig()
-        renderGame()
+        if (setup) renderConfig()
+        else renderGame()
+        syncReminders()
       }
 
       function keyboardLetter(event) {
@@ -6352,6 +6378,9 @@
         document.addEventListener('pointerdown', dismissOutside)
         document.addEventListener('focusin', dismissOutside)
         document.addEventListener('keydown', keyboardLetter)
+        document.addEventListener('visibilitychange', syncReminders)
+        window.addEventListener('pagehide', stopReminders)
+        window.addEventListener('pageshow', syncReminders)
         document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
         document.addEventListener('fullscreenchange', syncFullscreen)
         // Desktop browsers may reserve Escape. Handle it when delivered to the page.
