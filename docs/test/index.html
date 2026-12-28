@@ -2299,6 +2299,12 @@
       [data-fullscreen][aria-pressed=true] .enter, [data-fullscreen][aria-pressed=false] .exit { display:none; }
       nav [data-fullscreen]:hover { background:#083750; }
       nav [data-fullscreen]:focus-visible { outline:3px solid #ffdc7e; outline-offset:2px; }
+      .round-award, .last-solution { overflow-wrap:anywhere; text-wrap:balance; }
+      .round-award strong { font-weight:800; }
+      .award-terms { display:inline-block; max-width:100%; }
+      .player .wide-score { grid-template-columns:minmax(0,1fr); gap:2px; }
+      .player .wide-score span { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+      .player .wide-score strong { font-size:clamp(13px,1.2vw,20px); white-space:normal; overflow-wrap:anywhere; }
       #fullscreen-notice:empty { display:none; }
       #fullscreen-notice:not(:empty) {
         position:absolute; right:0; top:calc(100% + 8px); padding:12px; width:min(340px,90vw);
@@ -3088,7 +3094,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 1'
+      const buildLabel = 'Test · 29.12.2026 · 2'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3379,7 +3385,7 @@
                 <span class="hint-balance">İpucu <b>${hintUsers.includes(index) ? 0 : 1}</b></span>
                 <span class="connection-state">${hostRevealed ? 'Tur bitti' : index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
               </div>
-              <div class="score-row">
+              <div class="score-row${displayedTotalScore(scores[index]) >= 10000000 ? ' wide-score' : ''}">
                 <span><small class="score-label">Tur puanı</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
                 <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
               </div>
@@ -4102,7 +4108,7 @@
             ${puzzleHeading(currentPuzzle())}
             ${hintVisible && hint ? `<p class="puzzle-hint">${escapeHtml(hint)}</p>` : ''}
             ${hostRevealed ? '<div class="round-award" role="status">Sunucu cevabı açtı. Tur kazanan olmadan bitti.</div>'
-              : puzzleSolved ? `<div class="round-award" role="status">★ ${escapeHtml(contestants[activePlayer])} turu kazandı${roundGain ? ' · +' + formatPoints(roundGain) + ' puan' : ''}</div>${confetti()}` : ''}
+              : puzzleSolved ? `<div class="round-award" role="status">★ ${roundAwardText()}</div>${confetti()}` : ''}
             <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
@@ -5566,7 +5572,8 @@
                 <h1>${rows[0].points ? winners.map(r=>escapeHtml(r.name)).join(' · ') : 'Oyun bitti'}</h1>
               </div>
             </div>
-            ${complete ? `<p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b>${hostRevealed ? ' · Sunucu açtı. Son turda puan verilmedi.' : ''}</p>` : ''}
+            ${complete ? `<p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b>${hostRevealed
+              ? ' · Sunucu açtı. Son turda puan verilmedi.' : `<br>Son tur · ${roundAwardText()}`}</p>` : ''}
             <ol class="standings" aria-label="Genel sıralama">
               ${rows.map(row => `<li data-place="${row.place}" class="${row.place === 1 && row.points ? 'gold' : ''}">
                 <span>${row.place}.</span><b>${escapeHtml(row.name)}</b>
@@ -6329,8 +6336,9 @@
           if (!guessed.includes(letter)) guessed.push(letter)
           const gained = !vowel && currentSegment?.kind === 'points' ? currentSegment.value * occurrenceCount : 0
           scores[activePlayer].round += gained
-          eventMessage = gained > 0 ? `${playerName} +${formatPoints(gained)} puan aldı.`
-            : freeLetter ? `“${letter}” açıldı. Puan değişmedi.` : `“${letter}” açıldı. 200 tur puanı ödendi.`
+          eventMessage = gained > 0
+            ? `${playerName} • ${letter} harfi · ${occurrenceCount} × ${formatPoints(wheelValue)} = +${formatPoints(gained)} puan`
+            : `${playerName} • ${letter} harfi · ${freeLetter ? 'Ücretsiz, 0 puan' : '−200 tur puanı'}`
           if (!isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) {
             const cue = gained > 0 ? playScoreWin : playCorrectLetter
             cue(`letter-${activeSpinId}-${letter}`)
@@ -6356,7 +6364,7 @@
           awaitingLetter = false
           clearTimer()
           nextTurn(false)
-          eventMessage = `“${letter}” yok.${vowel && !freeLetter ? ' −200 puan.' : ''} Sıra ${contestants[activePlayer]}.`
+          eventMessage = `“${letter}” yok.${vowel && !freeLetter ? ' −200 tur puanı.' : ''} Sırada ${contestants[activePlayer]}.`
           playWrongLetter(`wrong-letter-${playerName}-${letter}-${Date.now()}`)
           addRoundLogEvent({
             id: `wrong-letter-${letter}-${Date.now()}`,
@@ -6372,11 +6380,35 @@
         route()
       }
 
-      function solutionBonus(answer, revealed) {
+      function bonusForCells(hidden, total) {
+        return total ? 500 + 50 * Math.round(1500 * hidden / (50 * total)) : 500
+      }
+
+      function solutionDetails(answer, revealed) {
         const cells = answerKey(answer)
-        if (!cells.length) return 500
         const hidden = [...cells].filter(letter => !revealed.includes(letter)).length
-        return 500 + 50 * Math.round(1500 * hidden / (50 * cells.length))
+        return { hidden, total: cells.length, bonus: bonusForCells(hidden, cells.length) }
+      }
+
+      function solutionBonus(answer, revealed) {
+        return solutionDetails(answer, revealed).bonus
+      }
+
+      function roundAwardText() {
+        const name = escapeHtml(contestants[activePlayer])
+        const answer = currentPuzzle().answer
+        const total = answerKey(answer).length
+        const win = roundLogEvents.find(event => event.type === 'solve_correct' && event.answer === answer)
+        const hidden = win?.hiddenCells
+        // Old saves and cleared logs only have a reliable total.
+        if (!Number.isInteger(hidden) || hidden < 0 || hidden > total ||
+            win.pointsChange !== roundGain || roundGain < bonusForCells(hidden, total)) {
+          return `${name} turu kazandı${roundGain ? ' · +' + formatPoints(roundGain) + ' puan' : ''}`
+        }
+        const bonus = bonusForCells(hidden, total)
+        return `<strong>${name}</strong> · ${formatPoints(roundGain - bonus)} net tur puanı
+          <span class="award-terms">+ ${formatPoints(bonus)} bonus (${hidden}/${total} harf kapalı)</span>
+          <strong class="award-terms">= ${formatPoints(roundGain)} puan</strong>`
       }
 
       function solutionBonusLabel() {
@@ -6404,13 +6436,15 @@
 
       function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
         if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
-        const bonus = solutionBonus(currentPuzzle().answer, guessed)
+        // Capture the actual cells before closePuzzle reveals the entire answer.
+        const { bonus, hidden, total } = solutionDetails(currentPuzzle().answer, guessed)
         const bankedPoints = scores[activePlayer].round
         const totalGain = bankedPoints + bonus
         roundGain = totalGain
         scores[activePlayer].total += totalGain
         closePuzzle()
-        eventMessage = `${playerName} turu kazandı. ${formatPoints(bankedPoints)} tur puanı + ${formatPoints(bonus)} bonus.`
+        // Keep the last letter calculation visible when it completes the puzzle.
+        if (fullAnswer) eventMessage = `Bonus • 500 + 1.500 × ${hidden}/${total} → ${formatPoints(bonus)} puan (en yakın 50)`
         celebrate = true
         const winId = `win-${Date.now()}`
         playRoundWin(winId)
@@ -6421,6 +6455,7 @@
           playerName,
           answer: currentPuzzle().answer,
           pointsChange: totalGain,
+          hiddenCells: hidden,
           totalScore: scores[activePlayer].total,
           message: `${playerName} ${result}. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı ve ${formatPoints(bonus)} çözüm bonusu eklendi. Toplam: ${formatPoints(scores[activePlayer].total)}.`,
         })
