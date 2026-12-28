@@ -1145,6 +1145,9 @@
         min-width: 230px;
       }
 
+      .round-info-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; }
+      .solve-bonus { display:block; font:800 15px/1.2 var(--font-body); color:#075169; white-space:nowrap; }
+
       .control-panel p {
         margin: 0;
       }
@@ -2091,6 +2094,18 @@
       [aria-pressed=true] .sound-on,[aria-pressed=false] .sound-off { display:none; }
       .spin-overlay [data-sfx-toggle] { position:absolute; right:14px; top:14px; z-index:10; border:1px solid #8fb8c6; }
       .sound-level { grid-column:1/-1; }
+      #score-edit { width:min(470px,94vw); max-height:90dvh; padding:20px; font:600 16px/1.35 var(--font-body); }
+      #score-edit::backdrop { background:#042139cf; }
+      #score-edit form { display:grid; gap:14px; }
+      #score-edit h2,#score-edit p,#score-edit button { margin:0; }
+      #score-edit label { gap:4px; min-width:0; color:var(--text); }
+      #score-edit small { font-weight:600; }
+      #score-edit .score-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+      #score-edit .score-actions { display:flex; gap:10px; justify-content:flex-end; }
+      #score-preview { padding:10px; border-radius:8px; background:#f8efd5; }
+      #score-edit [hidden],#score-edit-open[hidden] { display:none; }
+      #score-edit-open { grid-column:1/-1; justify-content:center; }
+
       #rules {
         width:min(1120px,95vw); max-height:92dvh; color:#103d51; padding:clamp(12px,2vw,24px);
         font:600 clamp(16px,1.25vw,21px)/1.32 var(--font-body);
@@ -2274,6 +2289,30 @@
   <body>
     <nav aria-label="Sunucu menüsü"><div class="nav-actions"></div></nav>
     <main id="app"></main>
+    <dialog id="score-edit" class="panel" aria-labelledby="score-edit-title" onclose="resumeAfterRules()">
+      <form id="score-form" onsubmit="event.preventDefault(); saveScoreEdit()" oninput="previewScoreEdit()">
+        <h2 id="score-edit-title">Puan düzelt</h2>
+        <label>Yarışmacı
+          <select id="score-seat" required autofocus onchange="loadScoreEdit()"></select>
+        </label>
+        <div class="score-fields">
+          <label>Tur puanı
+            <input id="edit-round" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" />
+            <small id="was-round"></small>
+          </label>
+          <label>Kalıcı toplam
+            <input id="edit-total" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" />
+            <small id="was-total"></small>
+          </label>
+        </div>
+        <p id="score-preview" role="status"></p>
+        <button type="button" id="undo-score" onclick="loadScoreEdit(true)" hidden>Son düzeltmeden önceki değerleri getir</button>
+        <div class="score-actions">
+          <button type="button" onclick="scoreDialog.close()">İptal</button>
+          <button class="primary" id="score-save" disabled>Kaydet</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="rules" class="panel" aria-labelledby="rules-title" onclose="resumeAfterRules()">
       <header><h2 id="rules-title">Oyun kuralları</h2>
         <form method="dialog"><button autofocus>Kapat</button></form></header>
@@ -2293,7 +2332,9 @@
       </section>
       <section>
         <h3>Kim kazanır?</h3>
-        <p>Bulmacayı çözen, tur puanını ve <b>500 ek puan</b> alır. Diğerleri sadece o turun puanlarını kaybeder.</p>
+        <p>Bulmacayı çözen kendi tur puanını ve <b>çözüm bonusunu</b> alır. Diğerleri sadece o turun puanlarını kaybeder.</p>
+        <p>Kapalı kutuların oranı <b>1.500</b> ile çarpılır ve <b>500</b> eklenir. Bonus en yakın 50 puana yuvarlanır.</p>
+        <p>Hiç harf açılmadıysa <b>2.000</b>, yarısı açıksa <b>1.250</b>, son harf açıldığında <b>500</b> puan. Her kutu ayrı sayılır. Boşluk ve noktalama sayılmaz.</p>
         <p>Son harf açıldığında sıra kimdeyse turu o kazanır. Sunucu açsa da kural aynı.</p>
         <p>Ekrandaki toplam, tur boyunca geçici puanları da gösterir.</p>
         <p>Kimse elenmez. Oyun sonunda en yüksek toplamı olan kazanır. Eşitlik varsa birincilik paylaşılır.</p>
@@ -4065,7 +4106,7 @@
             <button onclick="correctTurn()">Sırayı düzelt</button></div>` : ''}
           ${paused ? '<button class="primary resume-play" onclick="togglePause()">Sohbet molası · Devam et</button>' : ''}
           <button class="primary primary-spin-button wheel-spin-action" data-turn-action onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
-          <p class="compact-event" role="status">${escapeHtml(visibleLastEvent())}</p>
+          <p class="compact-event" role="status">${solutionBonusLabel()}${escapeHtml(visibleLastEvent())}</p>
           <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
       }
@@ -4299,6 +4340,88 @@
         closeSettings(true)
       }
 
+      const scoreDialog = document.getElementById('score-edit')
+      const scoreSeat = document.getElementById('score-seat')
+      const editRound = document.getElementById('edit-round')
+      const editTotal = document.getElementById('edit-total')
+      let scoreDraft = null
+
+      function canEditScores() {
+        return currentView === 'game' && !recovery && !isSpinning() && !!currentPuzzle() &&
+          editingPlayer === null && savePendingPlayer === null
+      }
+
+      function openScoreEdit() {
+        if (!canEditScores() || scoreDialog.open) return
+        closeSettings(true)
+        clearTimer()
+        scoreSeat.innerHTML = '<option value="">Yarışmacı seçin</option>' +
+          contestants.slice(0, activePlayerCount()).map((name, i) =>
+            `<option value="${i}">${i + 1}. ${escapeHtml(name)}</option>`).join('')
+        loadScoreEdit()
+        scoreDialog.showModal()
+      }
+
+      function loadScoreEdit(undo = false) {
+        const seat = scoreSeat.value === '' ? -1 : Number(scoreSeat.value)
+        const current = scores[seat]
+        scoreDraft = current ? { seat, name: contestants[seat], ...current } : null
+        const last = roundLogEvents.at(-1)
+        const previous = current && last?.type === 'score_edit' && last.playerId === seat &&
+          last.roundScore === current.round && last.totalScore === current.total && last.before
+        document.getElementById('undo-score').hidden = !previous
+        const values = undo && previous ? previous : current
+        editRound.disabled = !current || puzzleSolved || !!gameEnded
+        editTotal.disabled = !current
+        editRound.value = values?.round ?? ''
+        editTotal.value = values?.total ?? ''
+        document.getElementById('was-round').textContent = !current ? '' : editRound.disabled ? 'Tur kapandı' : 'Mevcut: ' + formatPoints(current.round)
+        document.getElementById('was-total').textContent = current ? 'Mevcut: ' + formatPoints(current.total) : ''
+        previewScoreEdit()
+      }
+
+      function previewScoreEdit() {
+        const round = Number(editRound.value), total = Number(editTotal.value)
+        const valid = [editRound, editTotal].every(field =>
+          /^[0-9]+$/.test(field.value) && Number(field.value) <= Number.MAX_SAFE_INTEGER / 8)
+        const unchanged = scoreDraft && scoreDraft.round === round && scoreDraft.total === total
+        document.getElementById('score-save').disabled = !scoreDraft || !valid || unchanged
+        document.getElementById('score-preview').textContent = !scoreDraft
+          ? 'Düzeltmek istediğiniz yarışmacıyı seçin.'
+          : !valid ? 'Sıfır veya daha büyük bir tam sayı girin.'
+          : `Ekrandaki toplam: ${formatPoints(total)} + ${formatPoints(round)} = ${formatPoints(total + round)}`
+        return valid && !unchanged ? { round, total } : null
+      }
+
+      function saveScoreEdit() {
+        if (!scoreDialog.open || !scoreDraft || !canEditScores()) return
+        const { seat, name, round, total } = scoreDraft
+        const next = previewScoreEdit()
+        if (!next || seat >= activePlayerCount() || scoreSeat.value !== String(seat) ||
+            contestants[seat] !== name || scores[seat].round !== round || scores[seat].total !== total ||
+            ((puzzleSolved || gameEnded) && next.round !== 0)) return
+        const summary = `${seat + 1}. ${name} · Tur ${formatPoints(round)} → ${formatPoints(next.round)} · Kalıcı toplam ${formatPoints(total)} → ${formatPoints(next.total)}`
+        if (!confirm(summary + '\nBu puan düzeltmesini kaydetmek istiyor musunuz?')) return
+        try {
+          if (localStorage.getItem(backupKey) !== lastBackup) {
+            alert('Başka sekmede daha yeni bir kayıt var. Puanlar değiştirilmedi.')
+            return
+          }
+        } catch {
+          alert('Oyun kaydı kontrol edilemedi. Puanlar değiştirilmedi.')
+          return
+        }
+        scoreDraft = null
+        scoreDialog.close()
+        Object.assign(scores[seat], next)
+        eventMessage = 'Puan düzeltildi. ' + summary
+        addRoundLogEvent({
+          id: `score-edit-${Date.now()}`, type: 'score_edit', playerId: seat, playerName: name,
+          before: { round, total }, roundScore: next.round, totalScore: next.total, message: eventMessage,
+        })
+        redrawHost()
+      }
+
       function openScoreWindow() {
         const url = new URL(location.href)
         url.search = '?skor=1'
@@ -4353,6 +4476,7 @@
               </button>
               <button type="button" id="layout-toggle" onclick="toggleLayout()">Kompakt görünüm</button>
               <button type="button" id="score-window" onclick="openScoreWindow()">Puan penceresi</button>
+              <button type="button" id="score-edit-open" onclick="openScoreEdit()">Puan düzelt</button>
               <div id="fullscreen-status" role="status"></div>
             <div class="sound-level">
               <label>Efekt sesi
@@ -4398,6 +4522,7 @@
         if (popup.id === 'host-controls') {
           document.querySelector('#layout-toggle').textContent = compactStage ? 'Normal görünüm' : 'Kompakt görünüm'
           document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning() || !!gameEnded || !!recovery
+          document.querySelector('#score-edit-open').hidden = !canEditScores()
           document.querySelector('#end-game').disabled = !currentPuzzle()
           document.querySelector('#pause-play').disabled = puzzleSolved || !currentPuzzle()
           document.querySelector('#pause-play').textContent = paused ? 'Devam et' : 'Sohbet molası'
@@ -4862,7 +4987,7 @@
         'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
         'Pas geçersen puanın korunur.',
-        'Bulmacayı çözersen tur puanına 500 puan eklenir.',
+        'Harfler açıldıkça çözüm bonusu 2.000 puandan 500 puana düşer.',
       ]
 
       let reminderTimer = null
@@ -5347,7 +5472,7 @@
               <section class="panel wheel-panel"><h2>Çark</h2>${wheelPanel()}</section>
               ${puzzlePanel(true)}
               <section class="panel control-panel">
-                <h2>Tur Bilgisi</h2>
+                <h2 class="round-info-heading">Tur Bilgisi ${solutionBonusLabel()}</h2>
                 <p class="eyebrow">Son Olay</p>
                 <p class="event">${escapeHtml(visibleLastEvent())}</p>
                 <p class="eyebrow">Sıradaki Adım</p>
@@ -6010,14 +6135,28 @@
         route()
       }
 
+      function solutionBonus(answer, revealed) {
+        const cells = answerKey(answer)
+        if (!cells.length) return 500
+        const hidden = [...cells].filter(letter => !revealed.includes(letter)).length
+        return 500 + 50 * Math.round(1500 * hidden / (50 * cells.length))
+      }
+
+      function solutionBonusLabel() {
+        if (puzzleSolved) return ''
+        const bonus = solutionBonus(currentPuzzle().answer, guessed)
+        return `<span class="solve-bonus">Çözüm bonusu: ${formatPoints(bonus)}</span>`
+      }
+
       function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
         if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
+        const bonus = solutionBonus(currentPuzzle().answer, guessed)
         puzzleSolved = true
         stopWheelSpin()
         clearTimer()
         guessed = guessableLetters(currentPuzzle().answer)
         const bankedPoints = scores[activePlayer].round
-        const totalGain = bankedPoints + 500
+        const totalGain = bankedPoints + bonus
         roundGain = totalGain
         scores[activePlayer].total += totalGain
         resetActiveRoundScores()
@@ -6042,7 +6181,7 @@
           answer: currentPuzzle().answer,
           pointsChange: totalGain,
           totalScore: scores[activePlayer].total,
-          message: `${playerName} ${result}. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı ve 500 bonus eklendi. Toplam: ${formatPoints(scores[activePlayer].total)}.`,
+          message: `${playerName} ${result}. Doğru cevap: "${currentPuzzle().answer}". ${formatPoints(bankedPoints)} tur puanı ve ${formatPoints(bonus)} çözüm bonusu eklendi. Toplam: ${formatPoints(scores[activePlayer].total)}.`,
         })
       }
 
@@ -6332,6 +6471,7 @@
           return
         }
         if (isSpinning() && document.querySelector('.spin-overlay')) return
+        if (scoreDialog.open) scoreDialog.close()
         if (document.querySelector('#rules[open]')) document.getElementById('rules').close()
         if (setup !== (currentView === 'setup')) {
           closeSettings()
@@ -6412,7 +6552,7 @@
             closeSettings(true)
             return
           }
-          if (!document.fullscreenElement || isSpinning() || document.querySelector('#rules[open]')) return
+          if (!document.fullscreenElement || isSpinning() || scoreDialog.open || document.querySelector('#rules[open]')) return
           event.preventDefault()
           document.querySelector('[data-fullscreen]').click()
         })
