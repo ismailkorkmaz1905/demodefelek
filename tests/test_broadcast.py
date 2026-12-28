@@ -113,6 +113,41 @@ class Broadcast(unittest.TestCase):
             self.loc(".wheel-face").evaluate("face => face.getAnimations()[0].finish()")
         expect(self.loc(".wheel.is-spinning")).to_have_count(0, timeout=13000)
 
+    def test_host_double_clicks_and_next_puzzle_to_spin(self):
+        def double(name):
+            self.page.get_by_role("button", name=name, exact=True).dblclick(delay=50)
+
+        double("Pas")
+        self.assertEqual(self.page.evaluate("activePlayer"), 1)
+        self.page.wait_for_timeout(350)
+        double("Yeni Bulmaca")
+        self.assertEqual(self.page.evaluate("[puzzleHistory.length, activePlayer]"), [1, 1])
+        self.page.wait_for_timeout(350)
+        double("Harf Aç")
+        self.assertEqual(self.page.evaluate("guessed.length"), 1)
+        self.solve(self.page.evaluate("currentPuzzle().answer"))
+        self.page.wait_for_timeout(350)
+        double("Yeni Bulmaca")
+        self.assertEqual(self.page.evaluate("[roundNumber, activePlayer, activeSpinId]"), [2, 2, 0])
+        self.assertEqual(self.page.evaluate("scores[1].total"), 500)
+        self.page.reload()
+        self.assertEqual(self.page.evaluate("[roundNumber, activePlayer, scores[1].total]"), [2, 2, 500])
+
+    def test_turn_click_guard_is_shared_and_keyboard_remains_available(self):
+        self.page.evaluate("""() => {
+            for (const action of ['passTurn', 'revealLetter', 'nextPuzzle', 'spin']) {
+                const button = document.querySelector('button[onclick="' + action + '()"]')
+                button.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true, detail:1}))
+            }
+        }""")
+        self.assertEqual(self.page.evaluate(
+            "[activePlayer, guessed.length, puzzleHistory.length, activeSpinId]"), [1, 0, 0, 0])
+        self.page.get_by_role("button", name="Pas", exact=True).press("Enter")
+        self.assertEqual(self.page.evaluate("activePlayer"), 2)
+        self.page.wait_for_timeout(350)
+        self.click("Pas")
+        self.assertEqual(self.page.evaluate("activePlayer"), 3)
+
     def test_published_files_match(self):
         for name in ("index.html", "styles.css", "iflas-1.mp3", "pas_vUpGBiB.mp3"):
             self.assertEqual((ROOT / "static-demo" / name).read_bytes(), (ROOT / "docs" / name).read_bytes())
