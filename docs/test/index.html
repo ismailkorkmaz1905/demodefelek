@@ -2334,8 +2334,9 @@
         <h3>Kim kazanır?</h3>
         <p>Bulmacayı çözen kendi tur puanını ve <b>çözüm bonusunu</b> alır. Diğerleri sadece o turun puanlarını kaybeder.</p>
         <p>Kapalı kutuların oranı <b>1.500</b> ile çarpılır ve <b>500</b> eklenir. Bonus en yakın 50 puana yuvarlanır.</p>
-        <p>Hiç harf açılmadıysa <b>2.000</b>, yarısı açıksa <b>1.250</b>, son harf açıldığında <b>500</b> puan. Her kutu ayrı sayılır. Boşluk ve noktalama sayılmaz.</p>
-        <p>Son harf açıldığında sıra kimdeyse turu o kazanır. Sunucu açsa da kural aynı.</p>
+        <p>Hiç harf açılmadıysa <b>2.000</b>, yarısı açıksa <b>1.250</b>, son harfi yarışmacı açarsa <b>500</b> puan. Her kutu ayrı sayılır. Boşluk ve noktalama sayılmaz.</p>
+        <p>Son harfi kendi hamlesiyle açan yarışmacı turu kazanır.</p>
+        <p><b>Sunucunun açtığı harfler puan kazandırmaz.</b> Sunucu son harfi açarsa tur kazanan olmadan biter. Kimse çözüm bonusu almaz. Geçici tur puanları sıfırlanır, kalıcı toplamlar korunur.</p>
         <p>Ekrandaki toplam, tur boyunca geçici puanları da gösterir.</p>
         <p>Kimse elenmez. Oyun sonunda en yüksek toplamı olan kazanır. Eşitlik varsa birincilik paylaşılır.</p>
       </section>
@@ -3079,6 +3080,7 @@
       const OVERLAY_FADE_MS = 320
       let puzzleHistory = []
       let puzzleSolved = false
+      let hostRevealed = false
       let roundLogEvents = []
       let editingPlayer = null
       let editDraft = ''
@@ -3308,10 +3310,10 @@
       function players() {
         ensurePlayerState()
         return contestants.slice(0, activePlayerCount()).map((name, index) => `
-          <article class="player ${index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA'][index]}">
+          <article class="player ${!hostRevealed && index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA'][index]}">
             <div class="player-meta">
               ${playerNameControl(index, name)}
-              <span class="connection-state">${index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
+              <span class="connection-state">${hostRevealed ? 'Tur bitti' : index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
               <div class="score-row">
                 <span><small class="score-label">Tur puanı</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
                 <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
@@ -4014,7 +4016,8 @@
             </div>
             ${puzzleHeading(currentPuzzle())}
             ${hintVisible && hint ? `<p class="puzzle-hint">${escapeHtml(hint)}</p>` : ''}
-            ${puzzleSolved ? `<div class="round-award" role="status">★ ${escapeHtml(contestants[activePlayer])} turu kazandı${roundGain ? ' · +' + formatPoints(roundGain) + ' puan' : ''}</div>${confetti()}` : ''}
+            ${hostRevealed ? '<div class="round-award" role="status">Sunucu cevabı açtı. Tur kazanan olmadan bitti.</div>'
+              : puzzleSolved ? `<div class="round-award" role="status">★ ${escapeHtml(contestants[activePlayer])} turu kazandı${roundGain ? ' · +' + formatPoints(roundGain) + ' puan' : ''}</div>${confetti()}` : ''}
             <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
@@ -4440,7 +4443,7 @@
         document.querySelector('nav').hidden = true
         app.innerHTML = `<section class="score-cards" aria-label="Yarışmacı puanları" style="--seats:${count}">
           ${(data?.scores || createScoreState()).slice(0,count).map((s,i) => `
-            <article class="mini-score ${data && !data.gameEnded && data.activePlayer === i ? 'on-turn' : ''}">
+            <article class="mini-score ${data && !data.gameEnded && !data.hostRevealed && data.activePlayer === i ? 'on-turn' : ''}">
               <b>${escapeHtml(data?.playerNames?.[i] || contestants[i])}</b>
               <div><span>Tur <strong>${formatPoints(s.round)}</strong></span>
                 <span>Toplam <strong>${formatPoints(s.total+s.round)}</strong></span></div>
@@ -4987,6 +4990,7 @@
         'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
         'Pas geçersen puanın korunur.',
+        'Sunucunun açtığı harfler puan kazandırmaz.',
         'Harfler açıldıkça çözüm bonusu 2.000 puandan 500 puana düşer.',
       ]
 
@@ -5086,7 +5090,7 @@
           }
           const spin = pendingSpinResult || displayedSpinResult
           const snapshot = JSON.stringify({
-            roundNumber, gameEnded, paused, hintVisible, roundGain, playerNames: contestants,
+            roundNumber, gameEnded, paused, hintVisible, roundGain, hostRevealed, playerNames: contestants,
             version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
             guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
             history: puzzleHistory.map((item) => item.answer),
@@ -5152,6 +5156,7 @@
             getSegmentIndexAtPointer(data.rotation, wheelSegments.length) === data.segmentIndex) &&
           (!data.pending || (segment && !data.awaitingLetter && !data.puzzleSolved)) &&
           (!data.awaitingLetter || (!data.puzzleSolved && ['points','free'].includes(segment?.kind))) &&
+          (!data.hostRevealed || (data.hostRevealed === true && data.puzzleSolved && data.roundGain === 0)) &&
           (!data.puzzleSolved || (data.scores.every((score) => !score.round) &&
             isPuzzleFullyRevealed(data.puzzle.answer, data.guessed)))
       }
@@ -5265,6 +5270,7 @@
         wrongLetters = [...new Set(data.wrongLetters.map(char => letterKey(char, foreign)))]
           .filter(char => !guessed.includes(char) && !guessableLetters(data.puzzle.answer).includes(char))
         puzzleSolved = data.puzzleSolved
+        hostRevealed = data.hostRevealed === true
         awaitingLetter = data.awaitingLetter
         timerRemaining = data.timerRemaining
         puzzleHistory = data.history.map((answer) => ({ answer }))
@@ -5347,7 +5353,7 @@
                 <h1>${rows[0].points ? winners.map(r=>escapeHtml(r.name)).join(' · ') : 'Oyun bitti'}</h1>
               </div>
             </div>
-            ${complete ? `<p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b></p>` : ''}
+            ${complete ? `<p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b>${hostRevealed ? ' · Sunucu açtı. Son turda puan verilmedi.' : ''}</p>` : ''}
             <ol class="standings" aria-label="Genel sıralama">
               ${rows.map(row => `<li data-place="${row.place}" class="${row.place === 1 && row.points ? 'gold' : ''}">
                 <span>${row.place}.</span><b>${escapeHtml(row.name)}</b>
@@ -5451,8 +5457,8 @@
               </div>
               <div class="header-status">
                 <div class="turn-box">
-                  <span class="turn-label">Sıra</span>
-                  <strong>${escapeHtml(contestants[activePlayer])}</strong>
+                  <span class="turn-label">${hostRevealed ? 'Tur' : 'Sıra'}</span>
+                  <strong>${hostRevealed ? 'Bitti' : escapeHtml(contestants[activePlayer])}</strong>
                 </div>
                 <div class="timer-box">
                   <span class="timer-unit">Süre</span>
@@ -5462,7 +5468,7 @@
                 </div>
               </div>
               <div>
-                <button class="secondary-action" data-turn-action onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
+                <button class="secondary-action" data-turn-action title="Sunucunun açtığı harfler puan kazandırmaz." onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
                 <button class="secondary-action" data-turn-action onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
                 ${puzzleSolved ? '' : `<button class="secondary-action" data-turn-action onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
               </div>
@@ -5780,6 +5786,8 @@
         // Keep spin IDs monotonic so a late animation callback stays harmless.
         rotation = spinStart = spinEnd = 0
         puzzleSolved = false
+        hostRevealed = false
+        roundGain = 0
         awaitingLetter = false
         timerRemaining = 30
         activePlayer = startingPlayer
@@ -6148,17 +6156,11 @@
         return `<span class="solve-bonus">Çözüm bonusu: ${formatPoints(bonus)}</span>`
       }
 
-      function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
-        if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
-        const bonus = solutionBonus(currentPuzzle().answer, guessed)
+      function closePuzzle() {
         puzzleSolved = true
         stopWheelSpin()
         clearTimer()
         guessed = guessableLetters(currentPuzzle().answer)
-        const bankedPoints = scores[activePlayer].round
-        const totalGain = bankedPoints + bonus
-        roundGain = totalGain
-        scores[activePlayer].total += totalGain
         resetActiveRoundScores()
         awaitingLetter = false
         currentSegment = null
@@ -6167,9 +6169,19 @@
         pendingSpinResult = null
         displayedSpinResult = null
         timerRemaining = 30
-        eventMessage = `${contestants[activePlayer]} turu kazandı.`
         hintVisible = false
         if (roundNumber === settings.roundCount) gameEnded = 'complete'
+      }
+
+      function finalizePuzzleIfSolved(playerName, fullAnswer = false) {
+        if (isGameActionLocked() || (!fullAnswer && !isPuzzleFullyRevealed(currentPuzzle().answer, guessed))) return
+        const bonus = solutionBonus(currentPuzzle().answer, guessed)
+        const bankedPoints = scores[activePlayer].round
+        const totalGain = bankedPoints + bonus
+        roundGain = totalGain
+        scores[activePlayer].total += totalGain
+        closePuzzle()
+        eventMessage = `${contestants[activePlayer]} turu kazandı.`
         celebrate = true
         const winId = `win-${Date.now()}`
         playRoundWin(winId)
@@ -6223,17 +6235,32 @@
           route()
           return
         }
+        const last = remaining.length === 1
+        if (last) {
+          clearTimer()
+          if (!confirm('Son harf cevabı tamamen açacak ve tur kazanan olmadan bitecek.\n\nKimse harf puanı veya çözüm bonusu almayacak. Tüm geçici tur puanları sıfırlanacak. Kalıcı toplamlar korunacak.\n\nSon harfi açmak istiyor musunuz?')) {
+            if (awaitingLetter) startTimer(timerRemaining)
+            return
+          }
+        }
         const revealedLetter = remaining[Math.floor(Math.random() * remaining.length)]
-        guessed.push(revealedLetter)
-        eventMessage = 'Harf açıldı.'
-        if (remaining.length > 1) playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+        if (last) {
+          hostRevealed = true
+          roundGain = 0
+          closePuzzle()
+          eventMessage = 'Puan ve çözüm bonusu verilmedi. Kalıcı toplamlar korundu.'
+        } else {
+          guessed.push(revealedLetter)
+          eventMessage = 'Sunucunun açtığı harfler puan kazandırmaz.'
+          playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+        }
         addRoundLogEvent({
           id: `host-reveal-${revealedLetter}-${Date.now()}`,
           type: 'host_action',
           letter: revealedLetter,
-          message: `Sunucu “${revealedLetter}” harfini açtı.`,
+          pointsChange: 0,
+          message: `Sunucu “${revealedLetter}” harfini açtı. ${last ? 'Tur puansız bitti.' : 'Puan verilmedi.'}`,
         })
-        finalizePuzzleIfSolved(contestants[activePlayer])
         route()
       }
 
@@ -6310,6 +6337,8 @@
         displayedSpinResult = null
         lastWheelLabel = ''
         puzzleSolved = false
+        hostRevealed = false
+        roundGain = 0
         roundLogEvents = []
         startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
         activePlayer = startingPlayer
