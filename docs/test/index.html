@@ -4031,7 +4031,7 @@
         const label = reason ? `İpucu · ${reason}`
           : hintVisible ? 'İpucunu Gizle' : hintedAnswer ? 'İpucunu Tekrar Göster' : 'İpucu Aç · 1 hak'
         return `<button id="show-hint" type="button" data-turn-action aria-expanded="${hintVisible}"
-          onclick="showHint(${activePlayer}, ${roundNumber})" ${reason ? 'disabled' : ''}>${label}</button>`
+          onclick="showHint(${activePlayer}, ${roundNumber}, event)" ${reason ? 'disabled' : ''}>${label}</button>`
       }
 
       function puzzleHeading(puzzle) {
@@ -5579,8 +5579,9 @@
         route()
       }
 
-      function showHint(seat, round) {
+      function showHint(seat, round, inputEvent) {
         if (currentView !== 'game' || isGameActionLocked() || seat !== activePlayer || round !== roundNumber) return
+        if (expireIfDue(inputEvent)) return
         const puzzle = currentPuzzle()
         if (!puzzleHint(puzzle) || hintLockReason(puzzle)) return
         if (!hintedAnswer) {
@@ -6124,7 +6125,7 @@
       }
 
       function completeSpin(completedSpinId) {
-        if (completedSpinId !== activeSpinId || !pendingSpinResult || pendingSpinResult.stopped) return
+        if (controllerBlocked || completedSpinId !== activeSpinId || !pendingSpinResult || pendingSpinResult.stopped) return
         pendingSpinResult.stopped = true
         stopWheelSpin()
         const visualSegmentIndex = getSegmentIndexAtPointer(pendingSpinResult.finalRotationDegrees, wheelSegments.length)

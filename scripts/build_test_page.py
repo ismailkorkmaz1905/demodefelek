@@ -4,8 +4,21 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 
-def build():
-    html = (DOCS / "index.html").read_text(encoding="utf-8")
+def build(*, promote=False):
+    """Return the page as text. Promotion reads the reviewed test build and never writes live files."""
+    source_dir = DOCS / "test" if promote else DOCS
+    html = (source_dir / "index.html").read_text(encoding="utf-8")
+    # While Pages serves the preceding release, do not rebuild over the reviewed fixes.
+    for marker in (
+        "navigator.locks.request(",
+        "sessionStorage.setItem(failedBaseKey,",
+        "querySelector('.spin-overlay[open]')?.close()",
+        "if (controllerBlocked || completedSpinId !== activeSpinId || !pendingSpinResult ||",
+        "showHint(${activePlayer}, ${roundNumber}, event)",
+        "if (expireIfDue(inputEvent)) return",
+    ):
+        if marker not in html:
+            raise ValueError(f"Stale game template in {source_dir}: missing {marker}")
     css = (DOCS / "styles.css").read_text(encoding="utf-8")
     replacements = {
         '<link rel="stylesheet" href="./styles.css?v=7b569ed">': '<style>\n' + css + '    </style>',
@@ -16,8 +29,10 @@ def build():
            for key in ("customPuzzles", "customPuzzleSettings", "puzzleList", "sound", "round")},
     }
     for source, replacement in replacements.items():
+        if promote:
+            source, replacement = replacement, source
         if html.count(source) != 1:
-            raise ValueError(f"Unexpected source template for {source}")
+            raise ValueError(f"Unexpected source template for {source[:60]}")
         html = html.replace(source, replacement)
     return html.rstrip() + "\n"
 
