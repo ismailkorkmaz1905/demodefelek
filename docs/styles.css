@@ -1362,6 +1362,29 @@
         animation: resultIn 230ms ease-out;
       }
 
+      .wheel-panel > .wheel b.long-result { font-size: 15px; }
+      .spin-overlay.has-result b.long-result { font-size: 4.5vmin; }
+      .spin-rule:empty { display: none; }
+      .spin-rule {
+        position: absolute;
+        z-index: 6;
+        top: calc(50% + 18vmin);
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 90vw;
+        padding: .45em .9em;
+        border: 2px solid #ffda70;
+        border-radius: .6em;
+        background: #082e4c;
+        color: #fff2d6;
+        font: 800 clamp(16px, 3.2vmin, 42px)/1.2 var(--font-heading);
+        text-align: center;
+        text-wrap: balance;
+        box-shadow: 0 .3em .9em #041a2c66;
+        pointer-events: none;
+      }
+
       .selected-segment { stroke: #ffe9a5; stroke-width: .85px; }
       @keyframes overlayIn { from { opacity: 0; } }
       @keyframes wheelEnter { from { transform: scale(.88); } }

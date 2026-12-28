@@ -114,7 +114,7 @@ class Broadcast(unittest.TestCase):
         expect(self.loc(".wheel.is-spinning")).to_have_count(0, timeout=13000)
 
     def test_published_files_match(self):
-        for name in ("index.html", "styles.css"):
+        for name in ("index.html", "styles.css", "iflas-1.mp3", "pas_vUpGBiB.mp3"):
             self.assertEqual((ROOT / "static-demo" / name).read_bytes(), (ROOT / "docs" / name).read_bytes())
         expect(self.loc(".player")).to_have_count(4)
         expect(self.loc(".tile.revealed")).to_have_count(0)
@@ -552,6 +552,7 @@ class Broadcast(unittest.TestCase):
             const pool = currentPuzzlePool()
             const bad = []
             pool.forEach((puzzle, index) => {
+                activeRoundPuzzle = puzzle
                 puzzleIndex = index
                 renderGame()
                 const board = document.querySelector('.board')
@@ -560,7 +561,7 @@ class Broadcast(unittest.TestCase):
                     bad.push(puzzle.answer)
             })
             return [pool.length, bad]
-        }"""), [30, []])
+        }"""), [150, []])
         self.page.evaluate("() => document.exitFullscreen()")
 
     def test_overlay_decelerates_lands_once_and_keeps_result(self):
@@ -731,8 +732,7 @@ class Broadcast(unittest.TestCase):
         # decoder and player, regardless of whether the two MP3s ship with this build.
         import io, runpy, wave
         builder = runpy.run_path(str(ROOT / 'scripts/build_test_page.py'))
-        files = builder['RECORDINGS']
-        self.assertEqual(files, {'bankrupt': './iflas-1.mp3', 'pass': './pas_vUpGBiB.mp3'})
+        files = {'bankrupt': './iflas-1.mp3', 'pass': './pas_vUpGBiB.mp3'}
         self.assertIn(f'const recordedEffects = loadRecordings({json.dumps(files)})', builder['build']())
         for name, frames in [('iflas-1.mp3', 16000), ('pas_vUpGBiB.mp3', 8000)]:
             fixture = io.BytesIO()
@@ -917,16 +917,136 @@ class Broadcast(unittest.TestCase):
         self.page.get_by_role("link", name="Oyun").click()
         self.assertEqual(self.page.evaluate("guessed.length"),1)
 
+    def test_preserve_curated_legacy_pool_and_custom_entries(self):
+        existing = self.page.evaluate("""() => {
+            const items = [puzzles[1], {...puzzles[2], enabled:false}, {...puzzles[3],answer:'Karlı bir kış günü'}]
+            const saved = JSON.stringify({version:1,puzzles:items})
+            localStorage.setItem(puzzleListStorageKey,saved)
+            return saved
+        }""")
+        self.page.reload()
+        self.assertEqual(self.page.evaluate("currentPuzzlePool().map(p=>p.answer)"),
+                         ['Damlaya damlaya göl olur','Karlı bir kış günü'])
+        self.setup_view()
+        self.add('İnce bir iplik')
+        self.page.reload()
+        self.assertEqual(self.page.evaluate('localStorage.getItem(puzzleListStorageKey)'),existing)
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),3)
+        self.click('Varsayılan Cevaplara Dön')
+        self.assertEqual(self.page.evaluate('currentPuzzlePool().length'),151)
+        self.assertEqual(self.page.evaluate('customPuzzles[0].answer'),'İnce bir iplik')
+
+    def test_originals_decode_and_play(self):
+        from hashlib import sha256
+        for name, digest in [
+            ('iflas-1.mp3','f0ea7ea36b6350b0c31b817a0cf4e4fa3ac638bed02cd5dec8ee64429f186e45'),
+            ('pas_vUpGBiB.mp3','d87676ac009d6b3566752a9ce0e22ce5794962b292ccf5468cc376e1c802dec7'),
+        ]:
+            self.assertEqual(sha256((ROOT/'docs'/name).read_bytes()).hexdigest(), digest)
+        self.assertTrue(self.page.evaluate("""async () => {
+            const {bankrupt,pass}=recordedEffects
+            await Promise.all([bankrupt.ready,pass.ready])
+            return bankrupt.buffer?.duration > 2.7 && pass.buffer?.duration > 2 && pass.buffer.duration < 2.6
+        }"""))
+        self.verify_recordings()
+
+    def test_curated_broadcast_pool(self):
+        rows = self.page.evaluate("""() => currentPuzzlePool().map(p => [
+          p.id, p.category, p.difficulty, p.answer, normalizeTurkishText(p.answer),
+          answerError(p.answer), isPuzzleFullyRevealed(p.answer, guessableLetters(p.answer))
+        ])""")
+        from collections import Counter
+        self.assertEqual(Counter(r[1] for r in rows), {'Atasözü':75,'Deyim':75})
+        self.assertEqual(Counter(r[2] for r in rows), {'easy':50,'medium':70,'hard':30})
+        self.assertEqual(len({r[0] for r in rows}), len(rows))
+        self.assertEqual(len({r[4] for r in rows}), len(rows))
+        for _, _, _, answer, normalized, error, solvable in rows:
+            self.assertFalse(error, answer)
+            self.assertTrue(solvable and 10 <= len(normalized) <= 42, answer)
+            self.assertRegex(normalized, '^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]+$')
+
+    def test_announced_transfer_matches_balance_and_reload(self):
+        for count, balance in [(1,500),(2,0),(2,140),(3,250),(4,375)]:
+            expected = 0 if count == 1 else min(balance,250)
+            self.page.evaluate("""([count,balance])=>{
+                settings.playerCount=count
+                activePlayer=0
+                scores=createScoreState()
+                scores[0].round=100
+                scores[1].round=balance
+                scores[0].total=800
+                const random=Math.random
+                Math.random=()=>{ Math.random=random; return 10.5/24 }
+                route()
+            }""",[count,balance])
+            self.click("Çarkı Çevir")
+            self.loc('.wheel-face').evaluate('f=>f.getAnimations()[0].finish()')
+            caption = 'En fazla 250 puan • ' + (f'Rakipten {expected} puan alındı'
+                if expected else 'Alınacak puan yok, yeniden çevir')
+            expect(self.loc('.spin-rule')).to_have_text(caption)
+            expect(self.loc('.spin-overlay')).to_have_count(0)
+            expect(self.loc('.event')).to_have_text(caption)
+            note = 'Son çark: ' + (f'Rakipten {expected} puan' if expected else 'Puan alınamadı')
+            expect(self.loc('.wheel-status-note')).to_have_text(note)
+            self.page.reload()
+            expect(self.loc('.wheel-status-note')).to_have_text(note)
+            expect(self.loc('.event')).to_have_text(caption)
+            self.assertEqual(self.page.evaluate('[scores[0].round,scores[1].round,scores[0].total,activePlayer]'),
+                [100+expected,balance-expected,800,0])
+        self.spin(16)
+        expect(self.loc('.event')).to_contain_text('350 puan silindi')
+        self.assertEqual(self.page.evaluate('[scores[0].round,scores[0].total]'), [0,800])
+
+    def test_special_result_explanations_and_no_timer_delay(self):
+        cases = [(4, 'Tur puanı sıfırlanır'), (6, 'Sıra değişir, puan korunur'),
+                 (8, 'Doğru sessiz harf başına 600 puan'), (10, 'Alınacak puan yok'),
+                 (12, 'Ücretsiz harf'), (14, 'Aynı oyuncu yeniden çevirir')]
+        for i, (index, text) in enumerate(cases):
+            self.page.set_viewport_size([{'width':1920,'height':1080}, {'width':360,'height':800},
+                                         {'width':1280,'height':800}][i%3])
+            self.page.evaluate("""n=>{const original=Math.random
+                Math.random=()=>{ Math.random=original;return (n+.5)/24 }
+            }""",index)
+            self.click("Çarkı Çevir")
+            expect(self.loc(".spin-rule")).to_be_hidden()
+            self.loc(".wheel-face").evaluate("e=>e.getAnimations()[0].finish()")
+            expect(self.loc(".spin-rule")).to_contain_text(text)
+            self.assertTrue(self.page.evaluate("""() => {
+                const box=document.querySelector('.spin-rule').getBoundingClientRect()
+                return box.width && box.left>=0 && box.right<=innerWidth && box.bottom<=innerHeight &&
+                    !awaitingLetter && RESULT_HOLD_MS===1200 && OVERLAY_FADE_MS===320
+            }"""))
+            expect(self.loc(".spin-overlay")).to_have_count(0)
+            expect(self.loc(".event")).to_contain_text(text)
+            if index in (8,12):
+                self.assertTrue(self.page.evaluate("awaitingLetter && timerRemaining===30"))
+                self.click('Pas')
+        self.assertTrue(self.page.evaluate("""() => {
+            scores[activePlayer].round=900
+            const rival=(activePlayer+1)%4
+            scores[rival].round=125
+            const before=segmentExplanation(wheelSegments[10])
+            scores[rival].round=370
+            const after=segmentExplanation(wheelSegments[10])
+            settings.playerCount=1
+            activePlayer=0
+            return before.includes('125') && after.includes('250') &&
+              segmentExplanation(wheelSegments[10]).includes('Alınacak puan yok') &&
+              !segmentExplanation(wheelSegments[6]).includes('Sıra değişir') &&
+              segmentExplanation(wheelSegments[0])===''
+        }"""))
+
     def test_first_question_is_random_and_f5_preserves_it(self):
-        self.page.add_init_script("Math.random = () => .99")
+        last = self.page.evaluate("currentPuzzlePool().length-1")
+        self.page.add_init_script("Math.random = () => .99999")
         self.page.goto(self.base + "?draw=last")
-        self.assertEqual(self.page.evaluate("puzzleIndex"),29)
+        self.assertEqual(self.page.evaluate("puzzleIndex"),last)
         self.page.add_init_script("Math.random = () => 0")
         self.page.reload()
-        self.assertEqual(self.page.evaluate("puzzleIndex"),29)
+        self.assertEqual(self.page.evaluate("puzzleIndex"),last)
         self.click("Ayarlar")
         self.click("Yeni Oyun")
-        self.assertNotEqual(self.page.evaluate("puzzleIndex"),29)
+        self.assertNotEqual(self.page.evaluate("puzzleIndex"),last)
         self.assertTrue(self.page.evaluate("puzzleHistory.length===0"))
 
     def test_random_draws_exhaust_unique_pool_before_repeating(self):
@@ -957,7 +1077,7 @@ class Broadcast(unittest.TestCase):
             return [firsts.size,draws]
         }""")
         self.assertGreater(counts[0],20)
-        self.assertEqual(counts[1],150)
+        self.assertEqual(counts[1], 5 * 150)
 
     def test_custom_cycle_persists_through_reload_and_pool_resave(self):
         self.setup_view()

@@ -1,18 +1,14 @@
-"""Build the isolated GitHub Pages rehearsal page, leaving deployed audio intact."""
-import json
+"""Build the isolated GitHub Pages rehearsal page, including the two original sound effects."""
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-RECORDINGS = {"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"}
 
 
 def build():
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     css = (DOCS / "styles.css").read_text(encoding="utf-8")
     replacements = {
-        'const recordedEffects = loadRecordings({})':
-            f'const recordedEffects = loadRecordings({json.dumps(RECORDINGS)})',
-        '<link rel="stylesheet" href="./styles.css">': '<style>\n' + css + '    </style>',
+        '<link rel="stylesheet" href="./styles.css?v=20261228">': '<style>\n' + css + '    </style>',
         '<title>Demodefelek</title>': '<title>Demodefelek · Test</title>\n    <meta name="robots" content="noindex" />',
         'data-view="game">Demodefelek</a>': 'data-view="game">Demodefelek · Test</a>',
         "'carkifelek-contestant-names-v2'": "'demodefelek.test.contestantNames.v2'",
@@ -29,5 +25,8 @@ def build():
 if __name__ == "__main__":
     target = DOCS / "test" / "index.html"
     output = build()
+    recordings = {name: (DOCS / name).read_bytes() for name in ("iflas-1.mp3","pas_vUpGBiB.mp3")}
     target.parent.mkdir(exist_ok=True)
+    for name, content in recordings.items():
+        (target.parent / name).write_bytes(content)
     target.write_bytes(output.encode("utf-8"))

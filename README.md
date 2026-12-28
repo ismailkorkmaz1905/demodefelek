@@ -75,7 +75,7 @@ https://ismailkorkmaz1905.github.io/demodefelek/test/
 
 Test ekranında üstte **Demodefelek · Test** yazar. Bu sayfa kayıtları `demodefelek.test.` önekiyle ayırır. Canlı oyundaki soruları ve oyuncu adlarını değiştirmez.
 
-Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut yalnızca `docs/test/index.html` dosyasını üretir. İFLAS ve PAS için verilen `iflas-1.mp3` ile `pas_vUpGBiB.mp3` dosyalarını aynı klasörde tut. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
+Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut `docs/test/index.html` dosyasını üretir ve `docs/` altındaki özgün İFLAS ve PAS kayıtlarını `docs/test/` klasörüne kopyalar. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
 
 ## Tarayıcı testleri
 
@@ -110,8 +110,14 @@ git push origin main
 ```text
 static-demo/index.html
 static-demo/styles.css
+static-demo/iflas-1.mp3
+static-demo/pas_vUpGBiB.mp3
 docs/index.html
 docs/styles.css
+docs/iflas-1.mp3
+docs/pas_vUpGBiB.mp3
+docs/test/
+scripts/build_test_page.py
 tests/test_broadcast.py
 README.md
 .gitignore
@@ -126,6 +132,12 @@ project-docs/BROADCAST_CHECKLIST.md
 ```
 
 `docs/` klasörü yalnızca GitHub Pages public site çıktısı için kullanılır.
+
+## Hazır sorular
+
+Standart havuzda 75 atasözü ve 75 deyim bulunur. Zorluk dağılımı 50 kolay, 70 orta ve 30 zor sorudur. Oyun her cevabı bir kez seçtikten sonra yeni bir döngüye geçer. Birden fazla seçenek varsa son cevap art arda gelmez.
+
+Daha önce düzenlenip kaydedilmiş hazır listeler güncellemeyle değişmez. **Varsayılan Cevaplara Dön** seçeneği hazır liste üzerindeki değişiklikleri siler ve 150 soruyu getirir. Özel havuza eklediğin ayrı sorular korunur.
 
 ## Özel Soru Havuzu
 
