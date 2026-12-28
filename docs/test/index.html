@@ -2751,7 +2751,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 28.12.2026 · 2'
+      const buildLabel = 'Test · 28.12.2026 · 3'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3591,13 +3591,13 @@
         editDraft = contestants[index]
         editError = ''
         route()
-        window.setTimeout(() => {
-          const input = document.querySelector(`#player-name-input-${index}`)
-          if (input) {
-            input.focus()
-            input.select()
-          }
-        }, 0)
+        // route() inserts the input synchronously. Give it the first key,
+        // including an immediate Escape, before returning from this click.
+        const input = document.querySelector(`#player-name-input-${index}`)
+        if (input) {
+          input.focus()
+          input.select()
+        }
       }
 
       function cancelNameEdit() {
