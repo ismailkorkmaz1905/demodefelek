@@ -2294,6 +2294,7 @@
   </head>
   <body>
     <nav aria-label="Sunucu menüsü"><div class="nav-actions"></div></nav>
+    <div id="save-warning" hidden role="alert" class="panel" style="background:#ffeab5;color:#412600;padding:10px;margin:8px auto;max-width:72em;font-weight:700"></div>
     <main id="app"></main>
     <dialog id="score-edit" class="panel" aria-labelledby="score-edit-title" onclose="resumeAfterRules()">
       <form id="score-form" onsubmit="event.preventDefault(); saveScoreEdit()" oninput="previewScoreEdit()">
@@ -3062,6 +3063,11 @@
       let celebrate = false
       let recovery = null
       let lastBackup = null
+      let unreadableBackup = false
+      let unreadableSession = false
+      let releaseControl = null
+      let controllerBlocked = false
+      let gameChannel = null
       const answerKeys = new Map()
       let scores = createScoreState()
       const roundStorageKey = 'demodefelek.test.round.v1'
@@ -3069,6 +3075,7 @@
       const scoreOnly = new URLSearchParams(location.search).get('skor') === '1'
       let compactStage = readSaved(layoutKey, false, value => typeof value === 'boolean')
       const backupKey = roundStorageKey + '.resume'
+      const failedBaseKey = roundStorageKey + '.failedBase'
       let roundStarted = false
       let roundWarning = ''
       let puzzleIndex = 0
@@ -3082,6 +3089,9 @@
       let startingPlayer = 0
       let awaitingLetter = false
       let timerRemaining = 30
+      let turnDeadline = null
+      let heldMs = null
+      let deadlineTimer = null
       let rotation = 0
       let spinStart = 0
       let spinEnd = 0
@@ -3383,6 +3393,7 @@
       }
 
       function writeSaved(key, value) {
+        if (controllerBlocked || scoreOnly) return false
         if (unreadableKeys.has(key)) {
           alert('Bu tarayıcı kaydı okunamadı. Eski verinin üzerine yazılmadı.')
           return false
@@ -4058,14 +4069,14 @@
             ${host ? `
               <div class="solve-row">
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
-                <button onclick="solve()" ${locked ? 'disabled' : ''}>Tahmin Et</button>
+                <button onclick="solve(event)" ${locked ? 'disabled' : ''}>Tahmin Et</button>
               </div>
               <p class="eyebrow letter-prompt">${awaitingLetter ? 'Harf seç' : 'Harfler'}</p>
               <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter && !paused ? 'data-next-action' : ''}>
                 ${[...keyboard].map((letter) => {
                   const key = letterKey(letter, foreign)
                   const used = guessed.includes(key) || wrongLetters.includes(key)
-                  return `<button ${used || locked || !awaitingLetter ? 'disabled' : ''} class="${guessed.includes(key) ? 'used-correct' : wrongLetters.includes(key) ? 'used-wrong' : ''}" onclick="guess('${letter}')">${letter}</button>`
+                  return `<button ${used || locked || !awaitingLetter ? 'disabled' : ''} class="${guessed.includes(key) ? 'used-correct' : wrongLetters.includes(key) ? 'used-wrong' : ''}" onclick="guess('${letter}', event)">${letter}</button>`
                 }).join('')}
               </div>
             ` : ''}
@@ -4192,7 +4203,7 @@
       }
 
       function isGameActionLocked() {
-        return !!(gameEnded || recovery || paused || isSpinning() || isRoundComplete())
+        return !!(controllerBlocked || gameEnded || recovery || paused || isSpinning() || isRoundComplete())
       }
 
       function roundFlowPanel() {
@@ -4393,7 +4404,8 @@
       function openScoreEdit() {
         if (!canEditScores() || scoreDialog.open) return
         closeSettings(true)
-        clearTimer()
+        if (expireIfDue()) return
+        holdTimer()
         scoreSeat.innerHTML = '<option value="">Yarışmacı seçin</option>' +
           contestants.slice(0, activePlayerCount()).map((name, i) =>
             `<option value="${i}">${i + 1}. ${escapeHtml(name)}</option>`).join('')
@@ -4466,12 +4478,12 @@
         url.search = '?skor=1'
         url.hash = ''
         const popup = window.open(url.href, 'scores-' + location.pathname.replace(/[^a-z0-9]/gi,'-'), 'popup,width=1200,height=165')
-        if (!popup) document.querySelector('#fullscreen-status').textContent = 'Puan penceresi için açılır pencerelere izin verin.'
+        if (!popup) document.querySelector('#fullscreen-status, #controller-conflict p').textContent = 'Puan penceresi için açılır pencerelere izin verin.'
         else closeSettings()
       }
 
-      function renderScoreWindow() {
-        const data = readBackup()
+      function renderScoreWindow(liveScores) {
+        const data = liveScores || readBackup()
         contestants = loadContestantNames()
         const count = data?.settings.playerCount || 4
         document.title = 'Demodefelek · Puanlar'
@@ -5055,12 +5067,16 @@
         const dialog = document.getElementById('rules')
         if (isSpinning() || dialog.open) return
         closeSettings()
-        clearTimer()
+        if (expireIfDue()) return
+        holdTimer()
         dialog.showModal()
       }
 
       function resumeAfterRules() {
-        if (currentView === 'game' && awaitingLetter && !isGameActionLocked()) startTimer(timerRemaining)
+        if (currentView === 'game' && awaitingLetter && !isGameActionLocked() && turnDeadline === null) {
+          startTimer(timerRemaining)
+          saveRound()
+        }
       }
 
       function renderManagedPuzzleEditor(rows) {
@@ -5117,43 +5133,131 @@
         `
       }
 
+      function warnSave(message) {
+        roundWarning = message
+        const box = document.getElementById('save-warning')
+        box.textContent = message
+        box.hidden = !message
+      }
+
+      // One writer per game and browser profile. A reader never requests a lock.
+      function blockController(message) {
+        controllerBlocked = true
+        clearTimer()
+        stopAllSounds()
+        stopReminders()
+        document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close())
+        document.querySelector('nav').hidden = true
+        app.innerHTML = `<section class="show-centre"><article class="panel welcome" id="controller-conflict">
+          <h1>Yönetim kilitli</h1><p role="alert">${escapeHtml(message)}</p>
+          <p>Yarışmayı yalnız bir sekmeden yönetin. Puan penceresi açık kalabilir.</p>
+          <button type="button" class="primary" onclick="takeControl(this)">Yönetimi devral</button>
+          <button type="button" onclick="openScoreWindow()">Puan penceresi</button>
+        </article></section>`
+        releaseControl?.()
+        releaseControl = null
+      }
+
+      async function takeControl(button) {
+        if (!controllerBlocked || !confirm('Yönetim bu sekmeye geçsin mi? Diğer sekmede oyun durur. Son kayıtlı oyun açılır.')) return
+        if (!navigator.locks) return location.reload()
+        button.disabled = true
+        const abort = new AbortController()
+        const timeout = setTimeout(() => abort.abort(), 4000)
+        try {
+          // Queue before requesting a voluntary release. Never steal from a busy writer.
+          const ready = navigator.locks.request(backupKey, { signal: abort.signal }, () => {})
+          gameChannel?.postMessage({ type:'transfer', until:Date.now() + 3500 })
+          await ready
+          location.reload()
+        } catch {
+          button.disabled = false
+          document.querySelector('#controller-conflict p').textContent =
+            'Devir yapılamadı. İlk sekmedeki çarkı, açık düzenlemeyi veya kayıt uyarısını kontrol edip yeniden deneyin.'
+        } finally { clearTimeout(timeout) }
+      }
+
+      function checkWriter() {
+        if (controllerBlocked || scoreOnly) return false
+        try {
+          if (localStorage.getItem(backupKey) !== lastBackup) {
+            blockController('Ortak kayıt değişti. Eski oyun durduruldu. Güncel kayıttan devam edin.')
+            return false
+          }
+        } catch { unreadableBackup = true }
+        return true
+      }
+
+      function shareScores() {
+        if (roundStarted && !recovery && !controllerBlocked) {
+          gameChannel?.postMessage({ type:'scores', scores, activePlayer, hostRevealed, gameEnded,
+            playerNames:contestants, settings:{playerCount:activePlayerCount()} })
+        }
+      }
+
+      function handleChannel({data}) {
+        if (scoreOnly) {
+          if (data?.type === 'scores') renderScoreWindow(data)
+          return
+        }
+        if (!releaseControl || !checkWriter()) return
+        if (data === 'read') shareScores()
+        if (data?.type !== 'transfer' || !(data.until > Date.now()) || isSpinning() || currentView !== 'game' || editingPlayer !== null ||
+            document.querySelector('dialog[open]') || document.querySelector('#solve-input')?.value) return
+        if (!recovery && !saveRound()) return
+        blockController('Yönetim başka sekmeye geçti. Bu sekmede oyun durdu.')
+      }
+
       // Reload this tab directly. Offer the persistent copy on a fresh visit.
       function saveRound() {
-        if (recovery || (!roundStarted && roundWarning)) return
-        try {
-          const puzzle = currentPuzzle()
-          if (!puzzle) {
-            sessionStorage.removeItem(roundStorageKey)
-            return
-          }
-          const spin = pendingSpinResult || displayedSpinResult
-          const snapshot = JSON.stringify({
-            roundNumber, gameEnded, paused, hintVisible, hintedAnswer, hintUsers, roundGain, hostRevealed, playerNames: contestants,
-            version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
-            guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
-            history: puzzleHistory.map((item) => item.answer),
-            events: roundLogEvents.slice(-100),
-            rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
-            segmentIndex: spin?.segmentIndex ?? null,
-            pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
-          })
-          sessionStorage.setItem(roundStorageKey, snapshot)
-          if (!roundStarted) return
+        if (recovery || !checkWriter()) return false
+        const puzzle = currentPuzzle()
+        if (!puzzle) return false
+        const timerMs = timeLeftMs()
+        const spin = pendingSpinResult || displayedSpinResult
+        const snapshot = JSON.stringify({
+          roundNumber, gameEnded, paused, hintVisible, hintedAnswer, hintUsers, roundGain, hostRevealed, playerNames: contestants,
+          version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
+          guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
+          timerMs, timerEndsAt: turnDeadline === null ? null : Date.now() + timerMs,
+          history: puzzleHistory.map((item) => item.answer),
+          events: roundLogEvents.slice(-100),
+          rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
+          segmentIndex: spin?.segmentIndex ?? null,
+          pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
+        })
+        let tabSaved = false
+        if (!unreadableSession) {
           try {
-            if (localStorage.getItem(backupKey) !== lastBackup) {
-              roundWarning = 'Başka sekmede daha yeni bir kayıt var. Bu sekmenin puanlarını ayrıca not edin.'
-              return
-            }
-            localStorage.setItem(backupKey, snapshot)
-            lastBackup = snapshot
-          } catch {
-            roundWarning = 'Kalıcı kayıt başarısız. Bu sekmeyi kapatmayın.'
-          }
-        } catch {
-          // Do not silently restore stale points after a failed write.
-          try { sessionStorage.removeItem(roundStorageKey) } catch {}
-          roundWarning = 'Tur kaydedilemedi. Sayfayı yenilemeyin, puanları not edin.'
+            sessionStorage.setItem(roundStorageKey, snapshot)
+            tabSaved = sessionStorage.getItem(roundStorageKey) === snapshot
+          } catch {}
         }
+        if (!roundStarted) return !unreadableBackup
+        // Independent writes: a full session store must not prevent a durable save.
+        if (!unreadableBackup) {
+          try {
+            localStorage.setItem(backupKey, snapshot)
+            if (localStorage.getItem(backupKey) !== snapshot) throw Error()
+            lastBackup = snapshot
+            try { sessionStorage.removeItem(failedBaseKey) } catch {}
+            warnSave(tabSaved ? '' : 'Sekme kaydı yazılamadı. Ortak kayıt güncel. Puanları ayrıca not edin.')
+            return true
+          } catch {}
+        }
+        let recoverable = false
+        if (tabSaved) {
+          try {
+            // This tab may retry only against exactly the backup it failed to replace.
+            sessionStorage.setItem(failedBaseKey, JSON.stringify(lastBackup))
+            recoverable = sessionStorage.getItem(failedBaseKey) === JSON.stringify(lastBackup)
+          } catch {}
+        }
+        shareScores()
+        warnSave((unreadableBackup ? 'Yedek okunamadı, üzerine yazılmadı. ' : 'Kalıcı kayıt başarısız. ') +
+          (recoverable ? 'Yalnız bu sekmede kayıt var. ' : 'Güncel puanlar geri yüklenemeyebilir. ') +
+          'Sekmeyi kapatmayın veya yenilemeyin. Puanları ayrıca not edin.')
+        return false
       }
 
       function validRound(data) {
@@ -5179,6 +5283,9 @@
           (data.gameEnded !== 'complete' || (data.roundNumber === data.settings.roundCount && data.puzzleSolved)) &&
           (!data.gameEnded || (!data.pending && !data.awaitingLetter && !data.initial && data.scores?.every?.(s=>s?.round===0))) &&
           validPlayer(data.activePlayer) && validPlayer(data.startingPlayer) &&
+          (data.hintVisible === undefined || typeof data.hintVisible === 'boolean') &&
+          (data.timerMs === undefined || (Number.isFinite(data.timerMs) && data.timerMs >= 0 && data.timerMs <= 30000)) &&
+          (data.timerEndsAt == null || (Number.isFinite(data.timerEndsAt) && data.timerEndsAt >= 0)) &&
           (data.hintUsers === undefined || (Array.isArray(data.hintUsers) && data.hintUsers.length <= count &&
             data.hintUsers.every(validPlayer) && new Set(data.hintUsers).size === data.hintUsers.length)) &&
           (data.hintedAnswer === undefined || typeof data.hintedAnswer === 'string') &&
@@ -5205,12 +5312,14 @@
       function readBackup() {
         try {
           lastBackup = localStorage.getItem(backupKey)
-          if (!lastBackup) return null
+          unreadableBackup = false
+          if (lastBackup === null) return null
           const data = savedRound(lastBackup)
           if (data.initial) throw Error()
           return data
         } catch {
-          roundWarning = 'Oyun yedeği okunamadı. Bu cihazda puanları ayrıca not edin.'
+          unreadableBackup = true
+          warnSave('Oyun yedeği okunamadı. Üzerine yazılmayacak. Bu cihazda puanları ayrıca not edin.')
           return null
         }
       }
@@ -5257,15 +5366,15 @@
           const update = sessionStorage.getItem(updateKey)
           sessionStorage.removeItem(updateKey)
           const sameTab = reload || (update && update === new URLSearchParams(location.search).get('v'))
-          const raw = sameTab && sessionStorage.getItem(roundStorageKey)
-          if (raw) {
+          const raw = sessionStorage.getItem(roundStorageKey)
+          if (raw !== null) {
             const data = savedRound(raw)
-            if (!backup || raw === lastBackup) return applySnapshot(data)
-          }
-          sessionStorage.removeItem(roundStorageKey)
+            const failedHere = sessionStorage.getItem(failedBaseKey) === JSON.stringify(lastBackup)
+            if (sameTab && (!backup || raw === lastBackup || failedHere)) return applySnapshot(data)
+          } else if (sameTab && backup) return applySnapshot(backup)
         } catch {
-          roundWarning = 'Tur kaydı okunamadı. Puanları kontrol edin.'
-          // Only the validated same-origin backup can replace a broken tab snapshot.
+          unreadableSession = true
+          warnSave('Sekme kaydı okunamadı. Üzerine yazılmayacak. Puanları kontrol edin.')
           if (backup) return applySnapshot(backup)
         }
         recovery = backup
@@ -5293,7 +5402,10 @@
         hintedAnswer = data.hintedAnswer || (hintVisible ? data.puzzle.answer : '')
         hintUsers = data.hintUsers || []
         roundGain = Number.isSafeInteger(data.roundGain) ? data.roundGain : 0
-        settings = { ...defaultSettings, ...data.settings }
+        settings = { ...data.settings }
+        for (const [key, value] of Object.entries(defaultSettings)) {
+          if (!Object.hasOwn(settings, key)) settings[key] = value
+        }
         if (!data.settings.categories && data.settings.topic === 'football') settings.categories = ['Futbol']
         if (data.playerNames) contestants = data.playerNames.map(normalizeSavedName)
         // Older snapshots only existed after play began. Never treat a game
@@ -5317,6 +5429,12 @@
         hostRevealed = data.hostRevealed === true
         awaitingLetter = data.awaitingLetter
         timerRemaining = data.timerRemaining
+        if (awaitingLetter) {
+          heldMs = data.timerMs ?? timerRemaining * 1000
+          if (!paused && data.timerEndsAt != null) {
+            heldMs = Math.max(0, Math.min(heldMs, data.timerEndsAt - Date.now()))
+          }
+        }
         puzzleHistory = data.history.map((answer) => ({ answer }))
         roundLogEvents = data.events
         eventMessage = data.eventMessage
@@ -5343,7 +5461,10 @@
           wheel = segment.label
           wheelState = 'settled'
         }
-        if (!paused && awaitingLetter && currentView === 'game') startTimer(timerRemaining)
+        if (!paused && awaitingLetter && currentView === 'game') {
+          startTimer(timerRemaining)
+          expireIfDue()
+        }
       }
 
       function rankPlayers() {
@@ -5404,7 +5525,6 @@
                 <strong>${formatPoints(row.points)} <small>puan</small></strong>
               </li>`).join('')}
             </ol>
-            ${roundWarning ? `<p role="alert">${escapeHtml(roundWarning)}</p>` : ''}
             <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
               <button onclick="replayGame()">Aynı ayarlarla oyna</button></div>
           </article>${confetti()}
@@ -5436,9 +5556,10 @@
 
       function togglePause() {
         if (currentView !== 'game' || isSpinning() || gameEnded || recovery || puzzleSolved || !currentPuzzle()) return
+        if (!paused && expireIfDue()) return
         paused = !paused
         roundStarted = true
-        if (paused) clearTimer()
+        if (paused) holdTimer()
         else if (awaitingLetter) startTimer(timerRemaining)
         redrawHost()
       }
@@ -5479,6 +5600,7 @@
         ensurePlayerState()
         saveRound()
         document.body.className = compactStage ? 'compact-stage' : ''
+        if (controllerBlocked) return
         if (recovery) { app.innerHTML = renderRecovery(); return }
         if (gameEnded) {
           app.innerHTML = renderStandings()
@@ -5527,7 +5649,6 @@
                 ${puzzleSolved ? '' : `<button class="secondary-action" data-turn-action onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
               </div>
             </header>
-            ${roundWarning ? `<p class="panel" role="alert">${escapeHtml(roundWarning)}</p>` : ''}
             <section class="stage-main">
               <section class="panel wheel-panel"><h2>Çark</h2>${wheelPanel()}</section>
               ${puzzlePanel(true)}
@@ -5942,7 +6063,7 @@
       }
 
       function spin() {
-        if (gameEnded || recovery || paused) return
+        if (controllerBlocked || gameEnded || recovery || paused) return
         if (isSpinning()) {
           return
         }
@@ -6031,7 +6152,9 @@
       }
 
       function settleSpin(completedSpinId, shouldRender = true) {
-        if (completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
+        if (controllerBlocked || completedSpinId !== activeSpinId || !pendingSpinResult?.stopped) return
+        // Release Chromium's top-layer references before the stage is replaced.
+        document.querySelector('.spin-overlay[open]')?.close()
         displayedSpinResult = pendingSpinResult
         pendingSpinResult = null
         wheelState = 'settled'
@@ -6113,8 +6236,8 @@
         timerRemaining = 30
       }
 
-      function guess(letter) {
-        if (isGameActionLocked()) return
+      function guess(letter, inputEvent) {
+        if (isGameActionLocked() || expireIfDue(inputEvent)) return
         if (!awaitingLetter) {
           eventMessage = 'Önce çarkı çevirin.'
           route()
@@ -6284,7 +6407,7 @@
       }
 
       function revealLetter() {
-        if (isGameActionLocked()) return
+        if (isGameActionLocked() || expireIfDue()) return
         const remaining = guessableLetters(currentPuzzle().answer).filter((char) => !guessed.includes(char))
         if (!remaining.length) {
           eventMessage = 'Tüm harfler açık.'
@@ -6293,7 +6416,7 @@
         }
         const last = remaining.length === 1
         if (last) {
-          clearTimer()
+          holdTimer()
           if (!confirm('Son harf cevabı tamamen açacak ve tur kazanan olmadan bitecek.\n\nKimse harf puanı veya çözüm bonusu almayacak. Tüm geçici tur puanları sıfırlanacak. Kalıcı toplamlar korunacak.\n\nSon harfi açmak istiyor musunuz?')) {
             if (awaitingLetter) startTimer(timerRemaining)
             return
@@ -6325,11 +6448,11 @@
         event.preventDefault()
         if (event.currentTarget.id !== 'solve-input') return
         if (!event.currentTarget.value.trim()) return
-        solve()
+        solve(event)
       }
 
-      function solve() {
-        if (isGameActionLocked()) return
+      function solve(inputEvent) {
+        if (isGameActionLocked() || expireIfDue(inputEvent)) return
         const input = document.querySelector('#solve-input')
         if (!input?.value.trim()) return
         const value = normalizeTurkishText(input.value)
@@ -6416,33 +6539,59 @@
         route()
       }
 
-      function startTimer(seconds) {
+      function timeLeftMs() {
+        if (turnDeadline === null) return heldMs ?? timerRemaining * 1000
+        return Math.max(0, Math.min(30000, turnDeadline - performance.now()))
+      }
+
+      function holdTimer() {
+        if (turnDeadline === null) return
+        const remaining = timeLeftMs()
         clearTimer()
-        timerRemaining = seconds
-        const deadline = performance.now() + seconds * 1000
+        heldMs = remaining
+        timerRemaining = Math.max(1, Math.ceil(remaining / 1000))
+        saveRound()
+      }
+
+      // An input queued before the deadline can arrive after a busy frame.
+      function expireIfDue(inputEvent) {
+        if (!awaitingLetter || turnDeadline === null || controllerBlocked) return false
+        const now = performance.now()
+        const stamp = inputEvent?.timeStamp
+        const at = stamp > 0 && stamp <= now ? stamp : now
+        if (at < turnDeadline) return false
+        const expiredPlayer = contestants[activePlayer]
+        clearTimer()
+        awaitingLetter = false
+        playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
+        nextTurn(false)
+        eventMessage = `Süre doldu. Sıra ${contestants[activePlayer]}.`
+        addRoundLogEvent({
+          id: `timeout-${Date.now()}`,
+          type: 'timeout',
+          playerName: expiredPlayer,
+          message: `${expiredPlayer} için süre doldu. Sıra ${contestants[activePlayer]}.`,
+        })
+        route()
+        return true
+      }
+
+      function startTimer(seconds) {
+        const ms = heldMs ?? seconds * 1000
+        clearTimer()
+        timerRemaining = Math.max(1, Math.ceil(ms / 1000))
+        turnDeadline = performance.now() + ms
+        deadlineTimer = window.setTimeout(() => {
+          if (window.turnTimer === timer) expireIfDue()
+        }, Math.ceil(ms))
         const timer = window.setInterval(() => {
           if (window.turnTimer !== timer || !awaitingLetter) return
           if (isGameActionLocked()) {
             clearTimer()
             return
           }
-          timerRemaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000))
-          if (timerRemaining <= 0) {
-            const expiredPlayer = contestants[activePlayer]
-            clearTimer()
-            awaitingLetter = false
-            playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
-            nextTurn(false)
-            eventMessage = `Süre doldu. Sıra ${contestants[activePlayer]}.`
-            addRoundLogEvent({
-              id: `timeout-${Date.now()}`,
-              type: 'timeout',
-              playerName: expiredPlayer,
-              message: `${expiredPlayer} için süre doldu. Sıra ${contestants[activePlayer]}.`,
-            })
-            route()
-            return
-          }
+          if (expireIfDue()) return
+          timerRemaining = Math.max(1, Math.ceil(timeLeftMs() / 1000))
           saveRound()
           if (timerRemaining <= 5) playTimerTick(`timer-warning-${contestants[activePlayer]}-${timerRemaining}-${Date.now()}`)
           const timers = document.querySelectorAll('.timer')
@@ -6460,6 +6609,8 @@
       function clearTimer() {
         window.clearInterval(window.turnTimer)
         window.turnTimer = null
+        window.clearTimeout(deadlineTimer)
+        deadlineTimer = turnDeadline = heldMs = null
       }
 
       function isVowel(letter) {
@@ -6555,6 +6706,7 @@
       }
 
       function route() {
+        if (controllerBlocked) return
         const setup = location.hash === '#setup'
         if (setup && isSpinning()) {
           updateHashForView('game')
@@ -6570,7 +6722,7 @@
         }
         if (setup && currentView === 'game') {
           stopAllSounds()
-          clearTimer()
+          holdTimer()
           // Pool edits in setup must not change the answer under an active turn.
           if (roundStarted) {
             activeRoundPuzzle = currentPuzzle()
@@ -6599,16 +6751,42 @@
         const key = [...document.querySelectorAll('.keyboard button')].find(b => b.textContent === letter)
         if (!key || key.disabled) return
         event.preventDefault()
-        key.click()
+        guess(letter, event)
       }
 
+      try {
+        gameChannel = new BroadcastChannel(backupKey)
+        gameChannel.onmessage = handleChannel
+      } catch { /* Without messaging, close the first tab before taking control. */ }
       if (scoreOnly) {
         renderScoreWindow()
         window.addEventListener('storage', event => {
           if (!event.key || event.key === backupKey || event.key === contestantStorageKey) renderScoreWindow()
         })
-        window.addEventListener('pageshow', renderScoreWindow)
+        window.addEventListener('pageshow', () => { renderScoreWindow(); gameChannel?.postMessage('read') })
+      } else if (!navigator.locks) {
+        blockController('Bu tarayıcı güvenli sekme kilidini desteklemiyor. Güncel bir tarayıcıda HTTPS adresini açın.')
       } else {
+        navigator.locks.request(backupKey, { ifAvailable:true }, lock => {
+          if (!lock) return blockController('Oyun başka bir sekmede yönetiliyor.')
+          const held = new Promise(resolve => { releaseControl = resolve })
+          window.addEventListener('storage', e => {
+            if (releaseControl && (!e.key || e.key === backupKey)) checkWriter()
+          })
+          window.addEventListener('pagehide', () => { controllerBlocked = true; clearTimer(); releaseControl?.(); releaseControl = null })
+          window.addEventListener('pageshow', e => { if (e.persisted) location.reload() })
+          document.addEventListener('click', event => {
+            if (!controllerBlocked && !checkWriter()) {
+              event.preventDefault()
+              event.stopImmediatePropagation()
+            }
+          }, true)
+          startController()
+          return held
+        }).catch(() => blockController('Yönetim kilidi alınamadı. Tarayıcı izinlerini kontrol edin.'))
+      }
+
+      function startController() {
         puzzleIndex = selectNextPuzzleIndex()
         restoreRound()
         document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
@@ -6629,7 +6807,10 @@
         document.addEventListener('pointerdown', dismissOutside)
         document.addEventListener('focusin', dismissOutside)
         document.addEventListener('keydown', keyboardLetter)
-        document.addEventListener('visibilitychange', syncReminders)
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) expireIfDue()
+          syncReminders()
+        })
         window.addEventListener('pagehide', stopReminders)
         window.addEventListener('pageshow', syncReminders)
         document.querySelector('[data-fullscreen]').addEventListener('click', toggleFullscreen)
