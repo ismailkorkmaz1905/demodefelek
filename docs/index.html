@@ -724,7 +724,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Canlı · 28.12.2026 · 5'
+      const buildLabel = 'Canlı · 28.12.2026 · 6'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -1793,7 +1793,7 @@
               `<option value="${i}" ${activePlayer===i?'selected':''}>${escapeHtml(name)}</option>`).join('')}</select>
             <button onclick="correctTurn()">Sırayı düzelt</button></div>` : ''}
           ${paused ? '<button class="primary resume-play" onclick="togglePause()">Sohbet molası · Devam et</button>' : ''}
-          <button class="primary primary-spin-button wheel-spin-action" onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
+          <button class="primary primary-spin-button wheel-spin-action" data-turn-action onclick="spin()" ${spinDisabled ? 'disabled' : 'data-next-action'}>${spinButtonLabel}</button>
           <p class="compact-event" role="status">${escapeHtml(visibleLastEvent())}</p>
           <p class="wheel-status-note" role="status">${lastWheelLabel ? `Son çark: <strong>${escapeHtml(lastWheelLabel)}</strong>` : 'Çark hazır'}</p>
         `
@@ -3066,9 +3066,9 @@
                 </div>
               </div>
               <div>
-                <button class="secondary-action" onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
-                <button class="secondary-action" onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
-                ${puzzleSolved ? '' : `<button class="secondary-action" onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
+                <button class="secondary-action" data-turn-action onclick="revealLetter()" ${gameActionLocked ? 'disabled' : ''}>Harf Aç</button>
+                <button class="secondary-action" data-turn-action onclick="passTurn()" ${gameActionLocked ? 'disabled' : ''}>Pas</button>
+                ${puzzleSolved ? '' : `<button class="secondary-action" data-turn-action onclick="nextPuzzle()" ${newPuzzleLocked ? 'disabled' : ''}>Yeni Bulmaca</button>`}
               </div>
             </header>
             ${roundWarning ? `<p class="panel" role="alert">${escapeHtml(roundWarning)}</p>` : ''}
@@ -4111,6 +4111,20 @@
         puzzleIndex = selectNextPuzzleIndex()
         restoreRound()
         document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
+        // Capture before inline handlers. The buttons are replaced on every turn,
+        // and the next-puzzle button becomes the spin button under the pointer.
+        const turnClickGuardMs = 300
+        let nextTurnClickAt = -Infinity
+        app.addEventListener('click', event => {
+          // Keyboard and assistive activations have no pointer click count.
+          if (!event.detail || !event.target.closest('button[data-turn-action]:enabled')) return
+          if (event.timeStamp < nextTurnClickAt) {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            return
+          }
+          nextTurnClickAt = event.timeStamp + turnClickGuardMs
+        }, true)
         document.addEventListener('pointerdown', dismissOutside)
         document.addEventListener('focusin', dismissOutside)
         document.addEventListener('keydown', keyboardLetter)
