@@ -8,9 +8,9 @@ def build():
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     css = (DOCS / "styles.css").read_text(encoding="utf-8")
     replacements = {
-        '<link rel="stylesheet" href="./styles.css?v=20261228">': '<style>\n' + css + '    </style>',
+        '<link rel="stylesheet" href="./styles.css?v=416a779">': '<style>\n' + css + '    </style>',
         '<title>Demodefelek</title>': '<title>Demodefelek · Test</title>\n    <meta name="robots" content="noindex" />',
-        'data-view="game">Demodefelek</a>': 'data-view="game">Demodefelek · Test</a>',
+        "const buildLabel = 'Canlı ·": "const buildLabel = 'Test ·",
         "'carkifelek-contestant-names-v2'": "'demodefelek.test.contestantNames.v2'",
         **{f"'demodefelek.{key}.v1'": f"'demodefelek.test.{key}.v1'"
            for key in ("customPuzzles", "customPuzzleSettings", "puzzleList", "sound", "round")},
