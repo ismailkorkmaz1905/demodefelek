@@ -75,7 +75,7 @@ https://ismailkorkmaz1905.github.io/demodefelek/test/
 
 Test ekranında üstte **Demodefelek · Test** yazar. Bu sayfa kayıtları `demodefelek.test.` önekiyle ayırır. Canlı oyundaki soruları ve oyuncu adlarını değiştirmez.
 
-Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut `docs/test/index.html` dosyasını üretir ve `docs/` altındaki özgün İFLAS ve PAS kayıtlarını `docs/test/` klasörüne kopyalar. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
+Test sürümünü güncellemek için kök dizinde `python scripts/build_test_page.py` çalıştır. Bu komut `docs/test/index.html` dosyasını üretir ve `docs/` altındaki özgün İFLAS ve PAS kayıtlarını ve `sesler/` içeriğini `docs/test/` klasörüne kopyalar. Kayıt yüklenemezse mevcut stüdyo efekti çalar. Test yayını için ayrı bir dalda yalnızca `docs/test/` içeriğini kapsayan PR kullan. Ana oyundaki değişiklikler için ayrıca üretim onayı gerekir.
 
 ## Tarayıcı testleri
 
@@ -90,7 +90,7 @@ python -m playwright install chromium
 
 - Oyunlar sabit tohumla oynanır. Kritik hamlelerde başlangıç puanı, soru veya sıradaki çekiliş sabitlenir. Puanı oyun hesaplar. Hata çıktısı senaryoyu ve varsa turu ya da dilimi gösterir.
 - `python tests/smoke.py --stats` yalnızca rastgelelik kontrolünü çalıştırır. Gerçek çekiliş işleviyle 120.000 sonuç ve aynı diziden 60.000 örtüşmeyen çift alınır. Ki-kare eşikleri 24 dilim için 72, 576 çift için 780’dir. Bu tarama büyük sapmaları yakalar. Tek bir koşu adaleti kanıtlamaz.
-- `python tests/smoke.py --published 0fc5687` için örnekteki SHA yerine yayındaki test sürümünü yazın. Yerel HTML ile yayımdaki HTML eşleşmelidir. Etkileşimler yalnızca `/test/` üzerinde gerçekleşir. Canlıda ayrı oturumda sadece açılış kontrol edilir. `--stats` ile birlikte kullanılırsa yalnız test sayfası açılır.
+- `python tests/smoke.py --published d0488e5` için örnekteki SHA yerine yayındaki test sürümünü yazın. Yerel HTML ile yayımdaki HTML eşleşmelidir. Etkileşimler yalnızca `/test/` üzerinde gerçekleşir. Canlıda ayrı oturumda sadece açılış kontrol edilir. `--stats` ile birlikte kullanılırsa yalnız test sayfası açılır.
 
 Ses kontrolü tarayıcıdaki sinyali, puan penceresi kontrolü ikinci pencereyi sınar. Yayından önce gerçek cihazda ses çıkışını ve OBS yakalamasını da kontrol edin. Önceki geniş paket `python tests/test_broadcast.py` ile ayrı çalışır.
 
@@ -194,7 +194,9 @@ Oyuncu adları, soru listeleri ve havuz tercihleri yenilemeden sonra korunur. Ay
 
 Çark dönüşte büyür, son dilimde kısa süre bekler ve küçük görünümüne döner. Sonuç **Son çark** satırında yeni dönüş veya yeni bulmacaya kadar kalır. Harf seçimi için süre, büyük çark kapandıktan sonra başlar.
 
-Sağ üstte **⚙ Ayarlar** simgesinden efekt düzeyini ayarla veya sesi kapat. **Sesleri dene** listesinden bir efekt seçip **Dinle** düğmesine bas. Önizleme puanları değiştirmez. Menüyü dışarı dokunarak veya Esc ile kapat. Aktif tur sırasında ayarlar menüsü süreyi durdurmaz. Başlangıç değeri %45. Dönüş sırasında da sesi kapatıp açabilirsin. Tarayıcı ilk etkileşime kadar ses çalmayabilir. OBS'de **Etkileşim** üzerinden prova yap. Tarayıcı ses desteği olmadığında oyun sessiz çalışır. Ses tercihi tarayıcıda saklanır. İFLAS, PAS, 2X, SERBEST HARF, TEKRAR ÇEVİR ve RAKİPTEN 250 ayrı sesler kullanır. Puanlı harfte yalnız puan efekti, turu kapatan harfte yalnız kazanma efekti duyulur. Son beş saniyedeki kısa uyarılardan sonra süre bitişi ayrı bir sesle bildirilir.
+**Ayarlar → Sesler** altında ana ses düzeyini ve tek tek efektleri ayarlayabilirsin. Başlangıç düzeyi %45’tir. Çark, PAS, İFLAS ve dört harf/cevap efekti başlangıçta açıktır. Diğerleri isteğe bağlıdır. **Dinle** ile bir sesi oyunda kapalı olsa bile deneyebilirsin. Ana ses kapalıysa önizleme de sessiz kalır. Menü açıkken süre işlemeye devam eder. Tercihler tarayıcıda saklanır.
+
+Doğru harfte Tahta tokmak, yanlış harfte Kilit sesi, doğru cevapta Dijital çan, yanlış cevapta Çift ikaz çalar. Puan kazanma sesini ayrıca açarsan puanlı harfte doğru harf sesinin yerini alır. Son harfle tur kazanılırsa yalnızca kazanma sesi çalar. [Ses kaynakları ve lisanslar](docs/sesler/kaynaklar.json) dosyasında iki CC0 kaydın ve iki özgün efektin bilgileri bulunur.
 
 Tablette bağlantıyı Chrome'da doğrudan aç. Sağ üstte **⚙ Ayarlar** menüsünü açıp **⛶ Tam ekran** düğmesine dokun. Çıkmak için **Tam ekrandan çık** düğmesini veya Android'in geri hareketini kullan. Fullscreen API izni tarayıcıya bağlıdır. OBS tarayıcı kaynağı zaten kendi alanını doldurduğu için ayrıca tam ekranı açmak gerekmez.
 

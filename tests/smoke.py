@@ -394,6 +394,14 @@ class Smoke(Game):
             self.assertEqual(set(self.js("Object.keys(soundSettings.enabled).filter(k=>soundSettings.enabled[k])")),
                              defaults, "Varsayılan oyun sesleri")
             expect(self.loc("[data-effect]")).to_have_count(16)
+            # Seçilen dört efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
+            for key, frames, db in (("hit",8160,8.133), ("miss",10128,5.374),
+                                    ("win",31200,-5.693), ("wrong",37228,-3.793)):
+                p.click(f'[data-preview="{key}"]')
+                cue = self.js("""()=>{const {key,source,envelope}=activeCue
+                    return [key,source.buffer.sampleRate,source.buffer.length,envelope.gain.value]}""")
+                self.assertEqual(cue[:3], [key,48000,frames], f"{key} sesi veya süresi değişti")
+                self.assertAlmostEqual(cue[3], 10**(db/20), places=5, msg=f"{key} ses düzeyi")
             p.click('[data-preview="stop"]')
             self.assertEqual(self.js("activeCue.key"), "stop")
             expect(self.loc('[data-effect="stop"]')).not_to_be_checked()
@@ -476,4 +484,3 @@ if __name__ == "__main__":
         if not args.published:
             server.shutdown()
             server.server_close()
-
