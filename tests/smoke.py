@@ -386,12 +386,27 @@ class Smoke(Game):
         }""")
         p.wait_for_function("Object.values(recordedEffects).every(c=>c.settled)", timeout=30000)
         self.assertEqual(self.js("Object.values(recordedEffects).filter(c=>c.buffer?.duration>2).length"), 2)
-        self.settings("#preview-effect")
+        grouped = self.loc("#sound-panel").count() == 1
+        menu = "#sound-panel summary" if grouped else "#preview-effect"
+        self.settings(menu)
+        if grouped:
+            defaults = {"ratchet", "pass", "bankrupt", "hit", "miss", "win", "wrong"}
+            self.assertEqual(set(self.js("Object.keys(soundSettings.enabled).filter(k=>soundSettings.enabled[k])")),
+                             defaults, "Varsayılan oyun sesleri")
+            expect(self.loc("[data-effect]")).to_have_count(16)
+            p.click('[data-preview="stop"]')
+            self.assertEqual(self.js("activeCue.key"), "stop")
+            expect(self.loc('[data-effect="stop"]')).not_to_be_checked()
+            p.check('[data-effect="stop"]')
         for key in ("pass", "bankrupt"):
-            p.select_option("#preview-effect", key)
-            p.click('[onclick="previewSound()"]')
+            if grouped:
+                p.click(f'[data-preview="{key}"]')
+            else:
+                p.select_option("#preview-effect", key)
+                p.click('[onclick="previewSound()"]')
             self.assertTrue(self.js("k=>activeCue?.source.buffer===recordedEffects[k].buffer", key), key)
         p.keyboard.press("Escape")
+        self.js("cues.length=0")
         self.spin(3, reload=False)
         p.keyboard.press("x")
         p.keyboard.press("Space")
@@ -399,13 +414,18 @@ class Smoke(Game):
         p.wait_for_function("cues.some(c=>c.key==='miss' && c.end)")
         self.assertEqual(self.js("cues.filter(c=>c.key==='miss').length"), 1)
         cue = self.js("cues.find(c=>c.key==='miss')")
-        self.assertGreater(cue["peak"], .001, "Yanlış harf sesinde sinyal yok")
+        self.assertGreater(cue["peak"], .075 if grouped else .001, "Yanlış harf sinyali zayıf")
         self.assertGreaterEqual(cue["end"]-cue["start"], cue["length"]-.01, "Yanlış harf sesi kesildi")
         self.assertTrue(self.js("cues.some(c=>c.key==='ratchet') && cues.some(c=>c.key==='stop')"))
         p.click(".spin-overlay [data-sfx-toggle]")
         self.reload()
         expect(self.loc("nav [data-sfx-toggle]")).to_have_attribute("aria-pressed", "true")
-        self.settings('[onclick="previewSound()"]')
+        if grouped:
+            self.settings(menu)
+            expect(self.loc('[data-effect="stop"]')).to_be_checked()
+            p.click('[data-preview="miss"]')
+        else:
+            self.settings('[onclick="previewSound()"]')
         expect(self.loc("#preview-message")).to_contain_text("Ses kapalı")
         self.assertEqual(self.js("masterVolume()"), 0)
 
