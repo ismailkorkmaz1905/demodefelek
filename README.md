@@ -79,15 +79,20 @@ Test sürümünü güncellemek için kök dizinde `python scripts/build_test_pag
 
 ## Tarayıcı testleri
 
-Proje kökünde Python 3 ve Chromium ile çalıştırılır. Bu araçlar yalnızca test için gereklidir.
+Proje kökünde Python 3 ile bir kez kurun.
 
 ```bash
-python -m pip install playwright
+python -m pip install "playwright>=1.38"
 python -m playwright install chromium
-python tests/test_broadcast.py
 ```
 
-Testler yerel bir HTTP sunucusu başlatır ve her senaryo için yeni bir tarayıcı profili kullanır. Kurulu Chromium bulunursa onu seçer. Başka bir çalıştırılabilir dosya için `CHROMIUM` ortam değişkenini kullanabilirsin.
+**Yayın öncesi hızlı prova** için `python tests/smoke.py` çalıştırın. Paket `docs/test/` kopyasını geçici yerel sunucuda açar. Her senaryo temiz bir Chromium oturumunda başlar. Kurulu başka bir Chromium için `CHROMIUM` ortam değişkenine çalıştırılabilir dosyanın yolunu verin.
+
+- Oyunlar sabit tohumla oynanır. Kritik hamlelerde başlangıç puanı, soru veya sıradaki çekiliş sabitlenir. Puanı oyun hesaplar. Hata çıktısı senaryoyu ve varsa turu ya da dilimi gösterir.
+- `python tests/smoke.py --stats` yalnızca rastgelelik kontrolünü çalıştırır. Gerçek çekiliş işleviyle 120.000 sonuç ve aynı diziden 60.000 örtüşmeyen çift alınır. Ki-kare eşikleri 24 dilim için 72, 576 çift için 780’dir. Bu tarama büyük sapmaları yakalar. Tek bir koşu adaleti kanıtlamaz.
+- `python tests/smoke.py --published 0fc5687` için örnekteki SHA yerine yayındaki test sürümünü yazın. Yerel HTML ile yayımdaki HTML eşleşmelidir. Etkileşimler yalnızca `/test/` üzerinde gerçekleşir. Canlıda ayrı oturumda sadece açılış kontrol edilir. `--stats` ile birlikte kullanılırsa yalnız test sayfası açılır.
+
+Ses kontrolü tarayıcıdaki sinyali, puan penceresi kontrolü ikinci pencereyi sınar. Yayından önce gerçek cihazda ses çıkışını ve OBS yakalamasını da kontrol edin. Önceki geniş paket `python tests/test_broadcast.py` ile ayrı çalışır.
 
 ## Deploy Akışı
 
