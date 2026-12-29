@@ -3150,7 +3150,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 19'
+      const buildLabel = 'Test · 29.12.2026 · 20'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3608,7 +3608,7 @@
         return {
           ...puzzle,
           id: String(puzzle.id || `managed-custom-${Date.now()}-${index}`),
-          category: String(puzzle.category || 'Özel').trim() || 'Özel',
+          category: selectionCategory(String(puzzle.category || 'Özel').trim() || 'Özel'),
           answer,
           speaker: String(puzzle.speaker || 'Özel').trim() || 'Özel',
           verified: puzzle.verified !== false,
@@ -3765,6 +3765,11 @@
         }
       }
 
+      // Resolve the former default in memory, without rewriting stored question lists.
+      function selectionCategory(name) {
+        return /^Önder['’]in Soruları$/.test(name) ? 'Sunucu Seçkisi' : name
+      }
+
       function loadCustomPuzzles() {
         return readSaved(customPuzzleStorageKey, [], (data) =>
           Array.isArray(data) && data.every((puzzle) => typeof puzzle?.answer === 'string' && normalizeTurkishText(puzzle.answer).length >= 2)
@@ -3778,7 +3783,7 @@
         return {
           id: String(puzzle.id || `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`),
           topic: 'custom',
-          category: String(puzzle.category || 'Özel Soru').trim() || 'Özel Soru',
+          category: selectionCategory(String(puzzle.category || 'Özel Soru').trim() || 'Özel Soru'),
           answer,
           speaker: String(puzzle.speaker || 'Host').trim() || 'Host',
           sourceTitle: String(puzzle.sourceTitle || '').trim(),
@@ -4086,7 +4091,7 @@
         const next = customPuzzles.map((puzzle) => puzzle.id === id ? {
           ...puzzle,
           answer: cleanAnswer(answer),
-          category: String(category || 'Özel Soru').trim() || 'Özel Soru',
+          category: selectionCategory(String(category || 'Özel Soru').trim() || 'Özel Soru'),
           sourceTitle: String(sourceTitle || '').trim(),
           clue: String(sourceTitle || 'Özel soru').trim() || 'Özel soru',
           speaker: String(speaker || 'Host').trim() || 'Host',
@@ -5750,6 +5755,8 @@
       function savedRound(raw) {
         const data = JSON.parse(raw)
         if (!validRound(data)) throw Error('Invalid round')
+        if (data.settings.categories) data.settings.categories = [...new Set(data.settings.categories.map(selectionCategory))]
+        data.puzzle.category = selectionCategory(data.puzzle.category)
         // Keep the pointer and result of older draws together, even during a spin.
         const oldPass = data.wheelVersion === undefined && data.segmentIndex === 20
         const oldBankrupt = (data.wheelVersion ?? 1) < 3 && data.segmentIndex === 16
@@ -6128,7 +6135,9 @@
       function availableCategories() {
         const counts = new Map()
         for (const p of eligiblePuzzles()) counts.set(p.category, (counts.get(p.category) || 0) + 1)
-        return [...counts].sort(([a], [b]) => a === 'Futbol' ? -1 : b === 'Futbol' ? 1 : a.localeCompare(b, 'tr'))
+        return [...counts].sort(([a], [b]) =>
+          a === 'Sunucu Seçkisi' ? 1 : b === 'Sunucu Seçkisi' ? -1 :
+          a === 'Futbol' ? -1 : b === 'Futbol' ? 1 : a.localeCompare(b, 'tr'))
       }
 
       function categoryPicker() {
