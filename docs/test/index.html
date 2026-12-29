@@ -2303,6 +2303,34 @@
       }
     </style>
     <style>
+      @media(min-width:901px) {
+        .roster.five { grid-template-columns:repeat(5,minmax(0,1fr)); }
+      }
+      .five .mini-score strong { font-size:1.65vw; overflow-wrap:anywhere; }
+      .five .mini-score span { min-width:0; }
+      .five .mini-score div { gap:.35vw; }
+      .five .player-meta { min-width:0; }
+      .five .player .player-name { display:block; font-size:clamp(15px,1.45vw,26px); }
+      @media(max-width:1440px) {
+        .five .player-status { flex-direction:column; gap:2px; align-items:end; }
+        .five .player .connection-state { font-size:11px; padding:1px 4px; }
+      }
+      @media(min-width:600px) and (max-width:1100px) {
+        .five .player { padding:5px; }
+        .five .player .connection-state { display:none; }
+        .five .player .score-label { font-size:10px; }
+        .five .player .score-value,.five .player .round-score { font-size:clamp(12px,1.55vw,17px); }
+      }
+      @media(min-width:600px) and (max-width:755px) {
+        .score-dock .five .player .player-name,.five .player-status { grid-column:1/-1; align-items:start; }
+        .five .player .score-row { grid-template-columns:minmax(0,1fr); }
+        .five .player .score-row span { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+      }
+      @media(max-height:850px) {
+        .five .champion h1 { font-size:clamp(24px,4.4vmin,36px); }
+        .five .standings li { padding-block:8px; }
+        .five .champion { margin:1vmin auto; }
+      }
       #guess-review { width:min(420px,94vw); padding:20px; font:600 17px/1.35 var(--font-body); }
       #guess-review::backdrop { background:#042139cf; }
       #guess-review p { margin:0 0 10px; }
@@ -2400,7 +2428,7 @@
       <section>
         <h3>Çarkta ne var?</h3>
         <p>24 eşit dilimde <b>2 İflas</b> ve <b>1 Pas</b> var. İflas tur puanını siler, Pas korur. İkisinde de sıra geçer.</p>
-        <p><b>Rakipten 300</b> ile tur lideri rakipten en fazla 300 alırsın. Eşitlikte iki rakipten 150’şer, üçünden 100’er alırsın. Herkes en fazla tur puanı kadar verir. Puan yoksa tekrar çevir.</p>
+        <p><b>Rakipten 300</b> ile tur lideri rakipten en fazla 300 alırsın. Eşitlikte iki rakipten 150’şer, üçünden 100’er, dördünden 75’er alırsın. Herkes en fazla tur puanı kadar verir. Puan yoksa tekrar çevir.</p>
         <p><b>Serbest Harf</b> ile istediğin harfi ücretsiz seçersin. Puan kazanmazsın.</p>
         <p><b>Tekrar Çevir</b> gelirse çarkı yine sen çevirirsin.</p>
       </section>
@@ -2427,8 +2455,8 @@
       const unreadableKeys = new Set()
       let undoPuzzleChange = null
       const MIN_PLAYERS = 1
-      const MAX_PLAYERS = 4
-      const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR']
+      const MAX_PLAYERS = 5
+      const defaultContestants = ['BERKE', 'RONVISLY', 'YALÇIN', 'MATAR', 'OYUNCU 5']
       let contestants = loadContestantNames()
       let currentView = location.hash === '#setup' ? 'setup' : 'game'
       const proverbAnswers = {
@@ -3111,7 +3139,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 13'
+      const buildLabel = 'Test · 29.12.2026 · 14'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3419,14 +3447,14 @@
       function players() {
         ensurePlayerState()
         return contestants.slice(0, activePlayerCount()).map((name, index) => `
-          <article class="player ${!hostRevealed && index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA'][index]}">
+          <article class="player ${!hostRevealed && index === activePlayer ? 'active-player' : ''}" style="border-color: ${['#26D07C', '#F4C430', '#F05A28', '#60A5FA', '#B381EA'][index]}">
             <div class="player-meta">
               ${playerNameControl(index, name)}
               <div class="player-status">
                 <span class="hint-balance">İpucu <b>${hintUsers.includes(index) ? 0 : 1}</b></span>
                 <span class="connection-state">${hostRevealed ? 'Tur bitti' : index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
               </div>
-              <div class="score-row${displayedTotalScore(scores[index]) >= 10000000 ? ' wide-score' : ''}">
+              <div class="score-row${displayedTotalScore(scores[index]) >= (settings.playerCount === 5 ? 1000000 : 10000000) ? ' wide-score' : ''}">
                 <span><small class="score-label">Tur puanı</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
                 <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
               </div>
@@ -3504,6 +3532,11 @@
         return defaultContestants.map((name, index) => normalizeSavedName(saved[index]) || name)
       }
 
+      // Earlier saves omit the fifth name. Keep its separately stored preference.
+      function restoreNames(names) {
+        contestants = contestants.map((name, i) => normalizeSavedName(names[i]) || name)
+      }
+
       function normalizeSavedName(name) {
         if (typeof name !== 'string') return ''
         return name.trim().slice(0, 24)
@@ -3520,13 +3553,18 @@
         return settings.playerCount
       }
 
+      // Keep the four-slot v1 format for existing one-to-four-player games.
+      function scoreSlots(count) {
+        return Math.max(4, count)
+      }
+
       function createScoreState() {
-        return defaultContestants.map(() => ({ round: 0, total: 0 }))
+        return defaultContestants.slice(0, scoreSlots(settings.playerCount)).map(() => ({ round: 0, total: 0 }))
       }
 
       function ensurePlayerState() {
         const playerCount = activePlayerCount()
-        while (scores.length < MAX_PLAYERS) {
+        while (scores.length < scoreSlots(playerCount)) {
           scores.push({ round: 0, total: 0 })
         }
         if (activePlayer >= playerCount || activePlayer < 0) activePlayer = 0
@@ -4060,7 +4098,7 @@
           route()
           return
         }
-        if (contestants.some((name, playerIndex) => playerIndex !== index && name.trim().normalize('NFC').toLocaleUpperCase('tr-TR') === normalizedName)) {
+        if (contestants.slice(0, activePlayerCount()).some((name, playerIndex) => playerIndex !== index && name.trim().normalize('NFC').toLocaleUpperCase('tr-TR') === normalizedName)) {
           editError = 'Bu isim zaten kullanılıyor.'
           route()
           return
@@ -4591,7 +4629,7 @@
         document.title = 'Demodefelek · Puanlar'
         document.body.className = 'score-window'
         document.querySelector('nav').hidden = true
-        app.innerHTML = `<section class="score-cards" aria-label="Yarışmacı puanları" style="--seats:${count}">
+        app.innerHTML = `<section class="score-cards${count === 5 ? ' five' : ''}" aria-label="Yarışmacı puanları" style="--seats:${count}">
           ${(data?.scores || createScoreState()).slice(0,count).map((s,i) => `
             <article class="mini-score ${data && !data.gameEnded && !data.hostRevealed && data.activePlayer === i ? 'on-turn' : ''}">
               <b>${escapeHtml(data?.playerNames?.[i] || contestants[i])}</b>
@@ -5285,7 +5323,7 @@
 
       const reminders = [
         'Çarkta iki 750 var. 750 gelirse iki S bulmak 1.500 puan kazandırır.',
-        'Rakipten 300’de iki eşit liderden en fazla 150’şer, üçünden 100’er puan gelir.',
+        'Rakipten 300’de iki eşit liderden en fazla 150’şer, üçünden 100’er, dördünden 75’er puan gelir.',
         'Sesli harf için 200 tur puanı ödersin. Yanlışsa geri alamazsın.',
         'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
@@ -5468,7 +5506,8 @@
         const timerMs = timeLeftMs()
         const spin = pendingSpinResult || displayedSpinResult
         const snapshot = JSON.stringify({
-          roundNumber, gameEnded, paused, hintVisible, hintedAnswer, hintUsers, roundGain, hostRevealed, playerNames: contestants,
+          roundNumber, gameEnded, paused, hintVisible, hintedAnswer, hintUsers, roundGain, hostRevealed,
+          playerNames: contestants.slice(0, scoreSlots(settings.playerCount)),
           version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
           guessed, wrongLetters, reviewedGuess, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
           timerMs, timerEndsAt: turnDeadline === null ? null : Date.now() + timerMs,
@@ -5524,7 +5563,7 @@
           (data.settings.categories == null || (Array.isArray(data.settings.categories) &&
             data.settings.categories.length && data.settings.categories.every(v => typeof v === 'string'))) &&
           (data.settings.progressive === undefined || typeof data.settings.progressive === 'boolean') &&
-          (data.playerNames === undefined || (Array.isArray(data.playerNames) && data.playerNames.length === MAX_PLAYERS &&
+          (data.playerNames === undefined || (Array.isArray(data.playerNames) && data.playerNames.length === scoreSlots(count) &&
             data.playerNames.every(name => typeof name === 'string' && name.trim() && name.length <= 24))) &&
           (data.settings.roundCount === undefined || (Number.isInteger(data.settings.roundCount) &&
             data.settings.roundCount > 0 && data.settings.roundCount <= 50)) &&
@@ -5541,7 +5580,7 @@
           (data.hintUsers === undefined || (Array.isArray(data.hintUsers) && data.hintUsers.length <= count &&
             data.hintUsers.every(validPlayer) && new Set(data.hintUsers).size === data.hintUsers.length)) &&
           (data.hintedAnswer === undefined || typeof data.hintedAnswer === 'string') &&
-          Array.isArray(data.scores) && data.scores.length === MAX_PLAYERS &&
+          Array.isArray(data.scores) && data.scores.length === scoreSlots(count) &&
           data.scores.every((score) => validScore(score?.round) && validScore(score?.total)) &&
           typeof data.puzzle?.answer === 'string' && normalizeTurkishText(data.puzzle.answer).length > 0 &&
           validScore(data.puzzleIndex) && validScore(data.activeSpinId) &&
@@ -5695,7 +5734,7 @@
         recovery = backup
         if (backup) {
           settings = {...defaultSettings, ...backup.settings}
-          if (backup.playerNames) contestants = backup.playerNames.map(normalizeSavedName)
+          if (backup.playerNames) restoreNames(backup.playerNames)
         }
       }
 
@@ -5723,7 +5762,7 @@
           if (!Object.hasOwn(settings, key)) settings[key] = value
         }
         if (!data.settings.categories && data.settings.topic === 'football') settings.categories = ['Futbol']
-        if (data.playerNames) contestants = data.playerNames.map(normalizeSavedName)
+        if (data.playerNames) restoreNames(data.playerNames)
         // Older snapshots only existed after play began. Never treat a game
         // with scores as an untouched board when applying new settings.
         roundStarted = data.initial !== true || data.scores.some(s => s.round || s.total)
@@ -5825,7 +5864,7 @@
         const complete = gameEnded === 'complete'
         const completed = roundNumber - (puzzleSolved ? 0 : 1)
         const title = !rows[0].points ? 'Henüz puan yok' : winners.length > 1 ? 'Ortak birincilik' : 'Kazanan'
-        return `<section class="show-centre final-screen" aria-label="Oyun sonuçları">
+        return `<section class="show-centre final-screen${rows.length === 5 ? ' five' : ''}" aria-label="Oyun sonuçları">
           <article class="final-card">
             <p class="score-caption">Demodefelek · ${complete ? 'Final' : 'Oyun sona erdi'} · ${completed}/${settings.roundCount} tur tamamlandı</p>
             <div class="champion">
@@ -5987,7 +6026,7 @@
             </section>
             <section class="panel score-dock" style="--player-count:${activePlayerCount()}">
               <h2>Yarışmacılar</h2>
-              <div class="contestants">${players()}</div>
+              <div class="contestants${settings.playerCount === 5 ? ' five' : ''}">${players()}</div>
             </section>
           </section>
         `
@@ -6032,19 +6071,28 @@
         updatePlan()
       }
 
-      function validNewRoundCount(count) {
-        return Number.isInteger(count) && count >= 4 && count <= 48 && count % 4 === 0
+      function roundPlan(seats) {
+        return seats === 5 ? { step: 5, max: 50 } : { step: 4, max: 48 }
       }
 
-      function planFields() {
-        const presets = [4,8,12,16,20]
-        return `<label>Tur sayısı
+      function validNewRoundCount(count, seats = settings.playerCount) {
+        const { step, max } = roundPlan(seats)
+        return Number.isInteger(count) && count >= step && count <= max && count % step === 0
+      }
+
+      function roundFields(seats) {
+        const { step, max } = roundPlan(seats)
+        const presets = [1,2,3,4,5].map(n => n * step)
+        return `Tur sayısı
           <select id="round-count">
-            ${presets.map(n => `<option value="${n}" ${n === defaultSettings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
+            ${presets.map(n => `<option value="${n}" ${n === step * 3 ? 'selected' : ''}>${n} tur</option>`).join('')}
             <option value="custom">Özel</option>
           </select>
-          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="4" max="48" step="4" value="${defaultSettings.roundCount}" hidden />
-        </label>
+          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="${step}" max="${max}" step="${step}" value="${step * 3}" hidden />`
+      }
+
+      function planFields(seats) {
+        return `<label id="round-fields">${roundFields(seats)}</label>
         <label>Soru sırası
           <select id="round-mode">
             <option value="mixed">Karışık</option>
@@ -6054,6 +6102,8 @@
       }
 
       function planValues() {
+        const seats = normalizePlayerCount(document.querySelector('#player-count-select').value)
+        const { step, max } = roundPlan(seats)
         const select = document.querySelector('#round-count')
         const input = document.querySelector('#round-custom')
         input.hidden = select.value !== 'custom'
@@ -6063,14 +6113,18 @@
         const count = uniqueSelectablePuzzles(categories).length
         const message = !choices.length ? 'Oynanabilir soru bulunamadı. Bir soru ekleyin veya hazır havuzu açın.'
           : !count ? 'En az bir kategori seçin.'
-          : !validNewRoundCount(roundCount) ? '4 ile 48 arasında 4’ün katı bir tur sayısı girin.' : ''
+          : !validNewRoundCount(roundCount, seats) ? `${step} ile ${max} arasında ${step === 5 ? '5’in' : '4’ün'} katı bir tur sayısı girin.` : ''
         const all = choices.length === categories.length && document.querySelector('#category-picker').dataset.changed !== 'true'
         return { roundCount, categories: all ? null : categories, count, message }
       }
 
       function updatePlan() {
-        const { roundCount, count, message } = planValues()
         const seats = normalizePlayerCount(document.querySelector('#player-count-select').value)
+        if (Number(document.querySelector('#round-custom').step) !== roundPlan(seats).step) {
+          document.querySelector('#round-fields').innerHTML = roundFields(seats)
+        }
+        document.querySelector('.roster').classList.toggle('five', seats === 5)
+        const { roundCount, count, message } = planValues()
         document.querySelectorAll('.roster label').forEach((el,i) => { el.hidden = i >= seats })
         const plan = document.querySelector('#plan-summary')
         // Approx. 10s per wheel, 7–10 spins, 11–16s per decision, plus 40–65s for hosting.
@@ -6140,9 +6194,10 @@
                     <option value="2" ${settings.playerCount === 2 ? 'selected' : ''}>2</option>
                     <option value="3" ${settings.playerCount === 3 ? 'selected' : ''}>3</option>
                     <option value="4" ${settings.playerCount === 4 ? 'selected' : ''}>4</option>
+                    <option value="5" ${settings.playerCount === 5 ? 'selected' : ''}>5</option>
                   </select>
                 </label>
-                ${planFields()}
+                ${planFields(Number(drafts.find(d => d.id === 'player-count-select')?.value ?? settings.playerCount))}
               </div>
               <div class="roster">${contestants.map((name,i)=>`
                 <label>${i+1}. yarışmacı<input id="setup-name-${i}" maxlength="24" autocomplete="off" value="${escapeHtml(name)}" /></label>`).join('')}
@@ -6353,7 +6408,7 @@
         if (names.some((name,i)=>name!==contestants[i]) && !writeSaved(contestantStorageKey,names)) return
         const oldAnswer = recovery?.puzzle.answer || currentPuzzle()?.answer || ''
         contestants = names
-        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 4 yarışmacı desteklenir.' : ''
+        setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 5 yarışmacı desteklenir.' : ''
         settings = {
           topic: 'mixed', categories: plan.categories, roundCount: plan.roundCount,
           progressive: document.querySelector('#round-mode').value === 'progressive',
