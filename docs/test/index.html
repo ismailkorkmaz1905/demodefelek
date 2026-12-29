@@ -3111,7 +3111,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 11'
+      const buildLabel = 'Test · 29.12.2026 · 12'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3179,7 +3179,7 @@
       // Older settings contain only the master level and mute switch.
       const soundGroups = [
         ['Harf ve cevap', ['hit', 'miss', 'win', 'wrong']],
-        ['Çark', ['ratchet', 'stop', 'pass', 'bankrupt', 'free', 'steal', 'again']],
+        ['Çark', ['ratchet', 'stop', 'thousand', 'pass', 'bankrupt', 'free', 'steal', 'again']],
         ['Diğer', ['score', 'reveal', 'warning', 'timeout']],
       ]
       const savedSounds = soundSettings.enabled
@@ -3188,7 +3188,10 @@
       const oldMix = soundSettings.mix !== 2 && typeof savedSounds?.roll !== 'boolean'
       soundSettings.mix = 2
       function initialEffect(key) {
-        if (oldMix && ['stop','free','steal','again','score','reveal','warning','timeout'].includes(key)) return true
+        // Only migrate the original all-off optional bank.
+        const optional = ['stop','free','steal','again','score','reveal','warning','timeout']
+        if (oldMix && optional.includes(key) && optional.every(k => savedSounds?.[k] === false) && savedSounds?.double === false) return true
+        if (key === 'thousand' && typeof savedSounds?.thousand !== 'boolean') return initialEffect('stop')
         return savedSounds?.[key] !== false
       }
       soundSettings.enabled = Object.fromEntries(soundGroups.flatMap(([, keys]) =>
@@ -3202,7 +3205,6 @@
         bankrupt: './iflas-1.mp3', pass: './pas_vUpGBiB.mp3',
         win: './sesler/can.wav', wrong: './sesler/uyari.wav',
       })
-      let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
       const POINTER_ANGLE_DEG = -90
@@ -4774,6 +4776,7 @@
         if (!soundSettings.muted) getAudioContext()
         applyMasterVolume()
         if (soundSettings.muted) fadeCue()
+        else if (wheelSpinAudio) resumeWheelSound()
       }
 
       function applyMasterVolume() {
@@ -4817,28 +4820,28 @@
       const effects = {
         bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
         pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
-        ratchet: ['Çark dönüşü · Eski tıklar', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
-        stop: ['Puan diliminde duruş', 172, .88, ['wood',0,246,24,1], ['bolt',4,769,11,.55]],
+        ratchet: ['Çark dönüşü · Seyrek tık', 5000],
+        thousand: ['1000 puan · Kadife tık', 204, .42, ['wood',0,377,21,.81], ['brass',12,891,33,.29]],
+        stop: ['Çark duruşu · Ortak duruş', 172, .88, ['wood',0,246,24,1], ['bolt',4,769,11,.55]],
         free: ['Serbest harf · Kısa çan', 195, .59, ['brass',0,1063,34,1]],
         steal: [`Rakipten ${STEAL_LIMIT} · Kasa çekmecesi`, 298],
         again: ['Tekrar çevir · İki tık', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
-        hit: ['Doğru harf', 234, .96, ['brass',0,817,50,1]],
-        miss: ['Yanlış harf', 240, .96, ['buzz',0,330,150,1]],
+        hit: ['Doğru harf · Tahta tokmak', 170],
+        miss: ['Yanlış harf · Kısa vızıltı', 240, .96, ['buzz',0,330,150,1]],
         score: ['Puan kazanma · Tık ve çan', 252, .74, ['wood',0,336,12,.68], ['brass',22,693,52,1]],
-        win: ['Doğru cevap ve tur zaferi', 398, .96, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
-        wrong: ['Yanlış cevap', 318, .96, ['buzz',0,128,246,1]],
+        win: ['Doğru cevap · Dijital çan', 398, .96, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
+        wrong: ['Yanlış cevap · Çift ikaz', 318, .96, ['buzz',0,128,246,1]],
         reveal: ['Sunucu harf açtı · Kart çevirme', 204],
         warning: ['Son beş saniye · Tahta tık', 85, .30, ['wood',0,705,10,1]],
-        timeout: ['Süre doldu · Sönen sinyal', 340],
+        timeout: ['Süre doldu · Çift vızıltı', 280, .63, ['buzz',0,207,67,1], ['buzz',119,207,71,.94]],
       }
       const soundBuffers = new Map()
 
       function studioSample(context, key, variant) {
-        const rate = key === 'ratchet' ? context.sampleRate : 48000
+        const rate = 48000
         const cacheKey = [rate, key, variant].join('/')
         if (soundBuffers.has(cacheKey)) return soundBuffers.get(cacheKey)
         const [, length, peak, ...impulses] = effects[key]
-        if (key === 'stop' && variant === 1) impulses.push(['bolt',76,816,9,.32])
         const buffer = context.createBuffer(1, Math.ceil(rate * length / 1000), rate)
         const pcm = buffer.getChannelData(0)
         let seed = 7531 + variant * 103
@@ -4904,12 +4907,13 @@
       // Match the lab's relative levels. Its fixed references were attenuated by
       // 5 dB there, while the game keeps their original gains and master level.
       const labGainDb = {
-        hit: 3.133, miss: .374, win: -10.693, wrong: -8.793,
+        hit: 3.133, miss: -13.202, win: -10.693, wrong: -8.793,
         free: -.637, steal: -6.211, again: -.117, score: -4.075,
-        reveal: -6.84, warning: 8.394, timeout: -11.927,
+        reveal: -6.84, warning: 8.394, timeout: -10.19,
+        ratchet: -2.132, stop: -5, thousand: .06,
       }
 
-      // Lab selections drawer, card and fade. Same 48 kHz PCM, independent of
+      // Lab selections drawer and card. Same 48 kHz PCM, independent of
       // device sample rate, game randomness and the audition page.
       function selectedSample(context, key) {
         if (soundBuffers.has(key)) return soundBuffers.get(key)
@@ -4925,7 +4929,7 @@
         }
         const contacts = key === 'steal' ? [.002,.024,.049,.112,.143,.152,.161].map(time =>
           ({ time, hz:1560 * (1 + random()*.32), weight:.77 + .22*random() })) : []
-        let low = 0, mid = 0, high = 0, phase = 0
+        let low = 0, mid = 0, high = 0
         for (let i = 0; i < samples.length; i++) {
           const t = i / 48000, raw = random()
           low += (raw-low)*.042
@@ -4940,13 +4944,9 @@
             v = .96*body*bump(.078,.052)+.62*strike(142,.046,.147)
               + .48*strike(327,.018,.146)+(t < .147 ? 0 : 1.1*mid*exp(-(t-.147)/.024))
             for (const c of contacts) v += c.weight*.18*strike(c.hz,.016,c.time)
-          } else if (key === 'reveal') {
+          } else {
             v = .55*strike(351,.033,.058)+1.22*mid*bump(.057,.009)
               + (.55*body+.38*(high-mid))*(bump(.038,.027)+1.2*bump(.125,.033))
-          } else {
-            phase += tau * (175+531*exp(-7.5*t)) / 48000
-            v = tanh(1.3*sin(phase)+.34*sin(phase*3.03)+.23*body)
-              * (1-exp(-120*t))*(1-i/samples.length)**1.36
           }
           samples[i] = .76*tanh(v*1.35)*min(1,t*530,(samples.length-1-i)/672)
         }
@@ -4954,29 +4954,21 @@
         return buffer
       }
 
-      // Same 48 kHz samples as the lab's wood and latch, even on 44.1 kHz devices.
+      // Same 48 kHz samples as the lab's wood, even on 44.1 kHz devices.
       function letterSample(context, key) {
         if (soundBuffers.has(key)) return soundBuffers.get(key)
-        const duration = key === 'hit' ? 170 : 211
+        const duration = effects[key][1]
         const buffer = context.createBuffer(1, duration * 48, 48000)
         const out = buffer.getChannelData(0)
-        const { sin, exp, min, max } = Math
+        const { sin, exp, min } = Math
         const tau = 2 * Math.PI
         let seed = 49153 + duration, air = 0
         for (let i = 0; i < out.length; i++) {
           const t = i / 48000, w = tau * t
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
           air += .17 * (seed / 2147483648 - 1 - air)
-          let v
-          if (key === 'hit') {
-            v = (.72 * sin(w * 546) + .28 * sin(w * 1350)) * exp(-38*t)
-              + (.48 * sin(w * 2100) + air) * exp(-135*t)
-          } else {
-            const u = max(0, t - .044)
-            v = (.48 * sin(w * 735) + air) * exp(-115*t)
-              + (u ? .87 * sin(tau * u * 247) + .41 * sin(tau * u * 978) + 1.6 * air : 0)
-                * min(1, u * 980) * exp(-39*u)
-          }
+          const v = (.72 * sin(w * 546) + .28 * sin(w * 1350)) * exp(-38*t)
+            + (.48 * sin(w * 2100) + air) * exp(-135*t)
           out[i] = v * min(1, t*580, (out.length-1-i)/672) * .5
         }
         soundBuffers.set(key, buffer)
@@ -5027,14 +5019,11 @@
         const context = getAudioContext()
         if (!context) return
         const now = context.currentTime
-        const tick = key === 'ratchet'
-        if (tick && now - lastTickTime < .067) return
         if (activeCue?.key === key && now - activeCue.start < .070) return
         if (eventId) {
           audioPlayedEvents.add(eventId)
           if (audioPlayedEvents.size > 250) audioPlayedEvents.delete(audioPlayedEvents.values().next().value)
         }
-        if (tick) lastTickTime = now
         const clip = recordedEffects[key]
         if (clip && !clip.settled) {
           // One bounded wait, never replay a stale cue after a mute, reset or new event.
@@ -5051,12 +5040,13 @@
         return startCue(context, key, variant, clip?.buffer)
       }
 
-      function startCue(context, key, variant, recording) {
+      function startCue(context, key, variant, recording, offset = 0) {
         try {
           const source = context.createBufferSource()
           if (recording) source.buffer = recording
-          else if (key === 'hit' || key === 'miss') source.buffer = letterSample(context, key)
-          else if (['steal', 'reveal', 'timeout'].includes(key)) source.buffer = selectedSample(context, key)
+          else if (key === 'ratchet') source.buffer = sparseWheel(context)
+          else if (key === 'hit') source.buffer = letterSample(context, key)
+          else if (['steal', 'reveal'].includes(key)) source.buffer = selectedSample(context, key)
           else source.buffer = studioSample(context, key, variant)
           const envelope = context.createGain()
           // Keep the original gain for the offline answer fallback.
@@ -5073,7 +5063,12 @@
             if (activeCue?.source === source) activeCue = null
             if (!activeCue) applyMasterVolume()
           }
-          source.start(start)
+          if (offset > 0) {
+            const level = envelope.gain.value
+            envelope.gain.setValueAtTime(0, start)
+            envelope.gain.linearRampToValueAtTime(level, start + .004)
+          }
+          source.start(start, offset)
           return true
         } catch {
           // Audio is optional. A failed device must never interrupt the wheel.
@@ -5081,43 +5076,76 @@
         }
       }
 
-      function playMechanicalWheelClick(variant) {
-        // Preserve a cold-load wrong answer through an immediate Space.
-        if (pendingWrongCue === cueVersion) return
-        // Skip early ticks while the preceding answer is still audible.
-        if (!activeCue || activeCue.key === 'ratchet') playCue(null, 'ratchet', variant)
-      }
-
-      function scheduleWheelTicks(spinResult) {
+      // Panel 2a96556, C (pawl). The preview is the exact five-second sample.
+      // Only pin positions and spin duration vary during play.
+      function sparseWheel(context, duration = 5, from = 0, to = 1852.5) {
+        const rate = 48000
+        const buffer = context.createBuffer(1, Math.round(rate * duration), rate)
+        const out = buffer.getChannelData(0)
+        const travel = to - from
         const step = 360 / wheelSegments.length
-        const travel = spinResult.finalRotationDegrees - spinStart
-        const timers = []
-        let previous = -Infinity
-        // Invert the cubic ease-out. Skip some studs at high speed to prevent a buzz.
-        for (let angle = (Math.floor(spinStart / step) + 1) * step; angle < spinResult.finalRotationDegrees; angle += step) {
-          const fraction = (angle - spinStart) / travel
-          const time = (1 - Math.cbrt(1 - fraction)) * spinResult.spinDurationMs
-          if (time - previous < 100) continue
-          previous = time
-          const variant = timers.length % 5
-          timers.push(window.setTimeout(() => playMechanicalWheelClick(variant), time))
+        const spacing = .178
+        let last = -1, count = 0, seed = 5427
+        for (let angle = (Math.floor(from / step) + 1) * step; angle < to; angle += step) {
+          const start = duration * (1 - Math.cbrt(1 - (angle - from) / travel))
+          if (start - last < spacing) continue
+          last = start
+          const offset = Math.round(start * rate)
+          const pitch = [1, .95, 1.04, .975, 1.02][count++ % 5]
+          const weight = (.58 + .42 * Math.min(1, start / .75)) * (1 - .24 * start / duration)
+          let air = 0, soft = 0
+          for (let j = 0; j < .078 * rate && j + offset < out.length; j++) {
+            const t = j / rate
+            const u = 2 * Math.PI * pitch * t
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+            air += .105 * (seed / 2147483648 - 1 - air)
+            soft += .11 * (air - soft)
+            const a = Math.max(0, t - .027)
+            const v = (.73*Math.sin(u*512)+.25*Math.sin(u*810)+2*soft)*Math.exp(-155*t)
+              + .36*Math.sin(2*Math.PI*305*pitch*a)*Math.exp(-112*a)*Math.min(1,a*510)
+            const attack = Math.min(1, t/.004)
+            out[offset+j] = .22 * weight * v * attack * attack * (3 - 2*attack) * Math.min(1,(.078-t)/.009)
+          }
         }
-        return timers
+        return buffer
       }
 
-      function playWheelSpin(spinResult) {
+      function playWheelSpin(result, animation) {
         stopWheelSpin()
-        // Let a wrong answer finish loading before the first audible tick.
-        if (pendingWrongCue !== cueVersion) {
-          if (['miss', 'hit', 'score', 'wrong', 'timeout', 'reveal', 'pass', 'bankrupt'].includes(activeCue?.key)) cueVersion++
-          else fadeCue()
+        if (pendingWrongCue !== cueVersion && !['miss','hit','score','wrong','timeout','reveal','pass','bankrupt'].includes(activeCue?.key))
+          fadeCue()
+        if (!soundSettings.enabled.ratchet) return
+        wheelSpinAudio = { result, animation, start: performance.now() }
+        resumeWheelSound()
+      }
+
+      function resumeWheelSound() {
+        const spin = wheelSpinAudio
+        const context = getAudioContext()
+        if (!spin || !context || activeCue?.key === 'ratchet') return
+        cancelAnimationFrame(spin.frame)
+        const { result, animation } = spin
+        try {
+          spin.buffer ??= sparseWheel(context, result.spinDurationMs / 1000, spinStart, result.finalRotationDegrees)
+        } catch { return }
+        function join() {
+          if (spin !== wheelSpinAudio || !masterVolume()) return
+          // Let the previous voice or answer finish. Never restart from the first
+          // pin on unmute or play a backlog of delayed clicks.
+          if (activeCue || pendingWrongCue === cueVersion) {
+            spin.frame = requestAnimationFrame(join)
+            return
+          }
+          const elapsed = (animation?.currentTime ?? (performance.now() - spin.start)) / 1000
+          if (elapsed < spin.buffer.duration) startCue(context, 'ratchet', 0, spin.buffer, elapsed)
         }
-        getAudioContext()
-        wheelSpinAudio = scheduleWheelTicks(spinResult)
+        join()
       }
 
       function stopWheelSpin() {
-        wheelSpinAudio?.forEach((timerId) => window.clearTimeout(timerId))
+        if (!wheelSpinAudio) return
+        cancelAnimationFrame(wheelSpinAudio.frame)
+        if (activeCue?.key === 'ratchet') fadeCue()
         wheelSpinAudio = null
       }
 
@@ -5153,9 +5181,10 @@
           : effects[key][0] + (soundSettings.enabled[key] ? '' : ' · Oyunda kapalı')
       }
 
-      function playSegmentResultSound(segment, spinId, flex) {
+      function playSegmentResultSound(segment, spinId) {
         const effects = {
-          points: id => playCue(id, 'stop', flex ? 1 : 0), bankrupt: playBankrupt, pass: playPassSound,
+          points: id => playCue(id, segment.value === 1000 && soundSettings.enabled.thousand ? 'thousand' : 'stop'),
+          bankrupt: playBankrupt, pass: playPassSound,
           free: playFreeLetter, again: playSpinAgain, steal: playStealPoints,
         }
         effects[segment.kind]?.(`wheel-result-${spinId}`)
@@ -6350,10 +6379,10 @@
         route()
         const overlay = document.querySelector('.spin-overlay')
         overlay.showModal()
-        playWheelSpin(pendingSpinResult)
         // A busy browser may start painting late. Wait for a moving wheel before
         // publishing its result, retaining the fallback for hidden or stalled sources.
         const animation = overlay.querySelector('.wheel-face').getAnimations?.()[0]
+        playWheelSpin(pendingSpinResult, animation)
         function checkStop(previous = -1) {
           if (pendingSpinResult?.spinId !== spinId || pendingSpinResult.stopped) return
           const elapsed = animation?.currentTime
@@ -6377,8 +6406,7 @@
           Object.assign(pendingSpinResult, { segment, segmentIndex: visualSegmentIndex, segmentLabel: segment.label, segmentValue: segment.value })
         }
         const flex = Math.random() < 0.33
-        playSegmentResultSound(pendingSpinResult.segment, completedSpinId,
-          flex && matchMedia('(prefers-reduced-motion: no-preference)').matches)
+        playSegmentResultSound(pendingSpinResult.segment, completedSpinId)
         lastWheelLabel = segmentResultText(pendingSpinResult.segment)
         const overlay = document.querySelector('.spin-overlay')
         const center = overlay.querySelector('b')
