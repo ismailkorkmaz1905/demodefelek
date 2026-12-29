@@ -8,9 +8,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="data:,">
-  <title>İsteğe bağlı sesler · Demodefelek</title>
-  <link rel="stylesheet" href="./stil.css?v=ek2">
-  <script type="module" src="./lab.js?v=ek2"></script>
+  <title>Tüm sesler · Demodefelek</title>
+  <link rel="stylesheet" href="./stil.css?v=tum3">
+  <script type="module" src="./lab.js?v=tum3"></script>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -68,28 +68,28 @@
   <main class="wrap">
     <div class="intro">
       <h1>Ses laboratuvarı</h1>
-      <p>Bu 9 efekt oyunda varsayılan olarak kapalı. <strong>Dinlemek için dalgaya, seçmek için adına</strong> dokun.</p>
+      <p>11 tercihin işaretli. Çark dönüşünü ve duruşunu sen seç. <strong>Dinlemek için dalgaya, seçmek için adına</strong> dokun.</p>
     </div>
     <div class="toolbar">
       <div class="filters" role="group" aria-label="Efektleri filtrele">
-        <button type="button" data-group="" aria-pressed="true">Tümü <span>9</span></button>
-        <button type="button" data-group="Çark" aria-pressed="false">Çark <span>5</span></button>
-        <button type="button" data-group="Harf" aria-pressed="false">Harf <span>2</span></button>
+        <button type="button" data-group="" aria-pressed="true">Tümü <span>14</span></button>
+        <button type="button" data-group="Çark" aria-pressed="false">Çark <span>6</span></button>
+        <button type="button" data-group="Harf" aria-pressed="false">Harf ve cevap <span>6</span></button>
         <button type="button" data-group="Süre" aria-pressed="false">Süre <span>2</span></button>
       </div>
       <button type="button" id="show-refs" aria-expanded="false" aria-controls="fixed-bank">
-        <svg class="i"><use href="#lock"/></svg>Sabit sesler <span>7</span><svg class="i"><use href="#down"/></svg>
+        <svg class="i"><use href="#lock"/></svg>PAS ve İFLAS <span>2</span><svg class="i"><use href="#down"/></svg>
       </button>
     </div>
     <aside id="fixed-bank" hidden aria-label="Sabit sesler">
-      <p>Karşılaştırmak için dinle. Bu yedi ses seçime dahil değil.</p>
+      <p>Önder’in kayıtları yalnızca dinleme amaçlı. Bu iki kayıt değiştirilemez.</p>
       <div id="refs"></div>
     </aside>
-    <section id="mixer" aria-label="İsteğe bağlı sesler">
+    <section id="mixer" aria-label="Tüm sesler">
       <noscript>Sesleri dinlemek için JavaScript’i etkinleştir.</noscript>
     </section>
     <div class="notes">
-      <span><svg class="i"><use href="#ear"/></svg>Her satırdaki üç sesin seviyesi dengelendi.</span>
+      <span><svg class="i"><use href="#ear"/></svg>Seçimin oyundaki sesi değiştirmez.</span>
       <span>Bir seçimi kaldırmak için adına tekrar dokun.</span>
     </div>
   </main>
@@ -97,8 +97,8 @@
   <footer>
     <div class="wrap tray">
       <div class="progress">
-        <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div><strong id="count" aria-live="polite">0 / 9 seçildi</strong><small>Seçimler oyuna kaydedilmez.</small></div>
+        <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div><strong id="count" aria-live="polite">12 / 14 seçildi</strong><small>Seçimler oyuna kaydedilmez.</small></div>
       </div>
       <div class="commands">
         <button type="button" id="review" aria-haspopup="dialog">Seçimlerim</button>
@@ -115,24 +115,24 @@
   <dialog id="choices" aria-labelledby="choice-title">
     <div class="modal-title"><h2 id="choice-title">Seçimlerim</h2><button class="close" type="button" aria-label="Kapat"><svg class="i"><use href="#no"/></svg></button></div>
     <p id="copy-info">Tercihlerin yalnızca bu sayfa açıkken tutulur. Özeti kopyalayıp sohbete yapıştır.</p>
-    <textarea readonly rows="11" aria-label="Seçim özeti" id="summary"></textarea>
+    <textarea readonly rows="15" aria-label="Seçim özeti" id="summary"></textarea>
     <button type="button" class="primary" id="copy-detail"><svg class="i"><use href="#copy"/></svg>Özeti kopyala</button>
   </dialog>
 
   <dialog id="docs" aria-labelledby="docs-title">
     <div class="modal-title"><h2 id="docs-title">Sesler ve kaynaklar</h2><button class="close" type="button" aria-label="Kapat"><svg class="i"><use href="#no"/></svg></button></div>
     <div class="scroll">
-      <h3>İsteğe bağlı 9 efekt</h3>
-      <p>“Mevcut”, oyunda o ayarı açtığında kullanılan ses. A ve B bu panel için tarayıcıda üretilen özgün efektler. Her satırda tek seçim yapabilirsin. “Kapalı kalsın” sessizliği seçtiğini belirtir.</p>
-      <p>Sesler, aralarındaki farkı daha rahat duyabilmen için dengelendi. Her satırın üç örneğinde de en güçlü 400 milisaniye için hedef −24 LUFS. Sık tekrarlanan son beş saniye uyarısında bu değer −27 LUFS. Burada tek bir uyarı duyarsın.</p>
+      <h3>Ses seçimleri</h3>
+      <p>İlk iki paneldeki seçenek adlarını ve kodlarını koruduk. “Mevcut” ilk listedeki sesi, işaretli kartlar ise seçimlerini gösterir. Her satırda tek seçim yapabilirsin. “Kapalı kalsın” sessizliği seçtiğini belirtir.</p>
+      <p>Yeni dönüş örnekleri, eski dönüşün düzeyini aşmayan kısa mekanik tıklardan oluşur. 1000 puan için ses seçmezsen ortak duruş geçerli kalır.</p>
       <h3>Sabit sesler</h3>
       <p>Tahta tokmak ve Kilit sesi oyunun kendi efektleri. Çark örneği, beş saniyelik bir dönüşteki tıkları kullanır. PAS ve İFLAS için Önder’in sağladığı özgün dosyalar çalar.</p>
-      <p>İki cevap efekti Freesound üzerinden <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.tr" target="_blank" rel="noopener noreferrer">CC0 1.0</a> ile paylaşılmıştır. Düzenleme ve ticari yayın serbesttir.</p>
+      <p>Dört harf ve cevap seçeneği Freesound üzerinden <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.tr" target="_blank" rel="noopener noreferrer">CC0 1.0</a> ile paylaşılmıştır. Düzenleme ve ticari yayın serbesttir.</p>
       <ul id="credits"></ul>
       <h3>Yayın provası</h3>
       <p>Harf ve süre sesleri sık duyulur. OBS’te konuşurken kısa bir deneme kaydı alıp sesinin anlaşılır kaldığını kontrol edebilirsin.</p>
       <p><a href="./ek-sesler.json" target="_blank" rel="noopener">Karşılaştırma ve ölçümler (JSON) ↗</a></p>
-      <p><a href="../sesler/kaynaklar.json" target="_blank" rel="noopener">Sabit efektlerin kaynakları ve işlemler (JSON) ↗</a></p>
+      <p><a href="../sesler/kaynaklar.json" target="_blank" rel="noopener">Seslerin kaynakları ve işlemler (JSON) ↗</a></p>
     </div>
   </dialog>
 </body>

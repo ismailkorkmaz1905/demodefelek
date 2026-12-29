@@ -1,6 +1,9 @@
-// 32564d7 sürümünden dokuz efekt ve çark. Sabit harf sesleri wood ve latch.
+// Oyun ve önceki iki ses paneliyle aynı ham örnekler.
 const effects = {
-  double: ['600 puan', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
+  chime: ['Yumuşak çan', 234, .39, ['brass',0,668,45,1]],
+  badge: ['Tok vuruş', 195, .43, ['wood',0,273,21,.62], ['wood',57,407,20,.81]],
+  glint: ['Kadife tık', 204, .42, ['wood',0,377,21,.81], ['brass',12,891,33,.29]],
+  brake: ['Ortak duruş', 172, .88, ['wood',0,246,24,1], ['bolt',4,769,11,.55]],
   steal: ['Rakipten 300', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
   free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
   again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
@@ -322,7 +325,51 @@ function extra(context, id, ms) {
   return buffer
 }
 
+// Five seconds, including the slow final half-sector. Every new option
+// uses isolated contacts and silent gaps. No sustained friction layer.
+function softSpin(context, id) {
+  const rate = context.sampleRate
+  const buffer = context.createBuffer(1, rate * 5, rate)
+  const out = buffer.getChannelData(0)
+  const travel = 1852.5
+  const wood = id === 'oak'
+  const felt = id === 'pad'
+  const spacing = wood ? .118 : felt ? .142 : .178
+  let last = -1, count = 0, seed = 5427
+  for (let angle = 15; angle < travel; angle += 15) {
+    const start = 5 * (1 - Math.cbrt(1 - angle / travel))
+    if (start - last < spacing) continue
+    last = start
+    const offset = Math.round(start * rate)
+    const pitch = [1, .95, 1.04, .975, 1.02][count++ % 5]
+    const weight = (.58 + .42 * Math.min(1, start / .75)) * (1 - .24 * start / 5)
+    let air = 0, soft = 0
+    for (let j = 0; j < .078 * rate && j + offset < out.length; j++) {
+      const t = j / rate
+      const u = 2 * Math.PI * pitch * t
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+      air += .105 * (seed / 2147483648 - 1 - air)
+      soft += .11 * (air - soft)
+      let v
+      if (wood) {
+        v = (.85*Math.sin(u*319)+.38*Math.sin(u*528)+1.7*soft)*Math.exp(-115*t)
+          + .25*Math.sin(u*858)*Math.exp(-190*t)
+      } else if (felt) {
+        v = (.57*Math.sin(u*206)+.24*Math.sin(u*381)+4.4*soft)*Math.exp(-93*t)
+      } else {
+        const a = Math.max(0, t - .027)
+        v = (.73*Math.sin(u*512)+.25*Math.sin(u*810)+2*soft)*Math.exp(-155*t)
+          + .36*Math.sin(2*Math.PI*305*pitch*a)*Math.exp(-112*a)*Math.min(1,a*510)
+      }
+      const attack = Math.min(1, t/.004)
+      out[offset+j] = .22 * weight * v * attack * attack * (3 - 2*attack) * Math.min(1,(.078-t)/.009)
+    }
+  }
+  return buffer
+}
+
 export function render(context, id, ms) {
+  if (['oak','pad','pawl'].includes(id)) return softSpin(context, id)
   if (id === 'wheel') return wheel(context)
   if (Object.hasOwn(effects, id)) return studioSample(context, id, 0)
   if (Object.hasOwn(duration, id)) return design(context, id)

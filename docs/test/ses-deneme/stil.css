@@ -11,7 +11,7 @@
   --subtle:#182230;
   --tone:var(--mint);
   --gap:12px;
-  --layout: minmax(232px,1.26fr) repeat(3,minmax(0,1fr)) minmax(120px,.54fr);
+  --layout: minmax(232px,1.26fr) repeat(var(--choices,3),minmax(0,1fr)) minmax(120px,.54fr);
   font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
   color:var(--ink);
   background:var(--bg);
@@ -75,7 +75,7 @@ h1{font-weight:760;font-size:clamp(32px,2.8vw,42px);letter-spacing:-1.35px;line-
 .row+.row{margin-top:var(--gap)}
 .row[data-group="Harf"]{--tone:#98bbff}
 .row[data-group="Süre"]{--tone:var(--coral)}
-.row:nth-child(6),.row:nth-child(8){border-top:1px solid var(--edge);padding-top:20px;margin-top:20px}
+.row:nth-child(7),.row:nth-child(13){border-top:1px solid var(--edge);padding-top:20px;margin-top:20px}
 main:has(.filters button:not(:first-child)[aria-pressed=true]) .row{border:0;padding-top:0;margin-top:var(--gap)}
 .explain{align-self:center;padding-right:10px}
 .explain h2{font-size:18px;letter-spacing:-.35px;line-height:1.15;font-weight:710}
@@ -159,7 +159,7 @@ dialog h3{margin:20px 0 4px;font-size:16px;color:var(--gold)}
   .tray{padding-block:10px}
 }
 @media(max-width:1190px){
-  :root{--gap:8px;--layout:minmax(210px,1.14fr) repeat(3,minmax(0,1fr)) 116px}
+  :root{--gap:8px;--layout:minmax(210px,1.14fr) repeat(var(--choices,3),minmax(0,1fr)) 116px}
   .wrap{width:96%}
   .name{gap:6px}
   .pick{font-size:14px}
@@ -174,7 +174,7 @@ dialog h3{margin:20px 0 4px;font-size:16px;color:var(--gold)}
   .off .pick{font-size:13px}
 }
 @media(max-width:1000px){
-  :root{--layout:repeat(3,minmax(0,1fr)) 110px}
+  :root{--layout:repeat(var(--choices,3),minmax(0,1fr)) 110px}
   .wrap{width:94%}
   .top{gap:18px}
   #level{width:117px}
@@ -191,7 +191,7 @@ dialog h3{margin:20px 0 4px;font-size:16px;color:var(--gold)}
   .listen small{display:none}
   .meter{display:none}
   .filters button,#show-refs{padding:0 12px}
-  .row:nth-child(6),.row:nth-child(8){padding-top:0;border-top:0}
+  .row:nth-child(7),.row:nth-child(13){padding-top:0;border-top:0}
 }
 @media(max-width:760px){
   :root{--layout:repeat(2,minmax(0,1fr));--gap:9px}
@@ -214,7 +214,7 @@ dialog h3{margin:20px 0 4px;font-size:16px;color:var(--gold)}
   #fixed-bank{padding:11px}
   #refs{display:grid;grid-template-columns:1fr 1fr}
   .fixed{padding:8px 6px;gap:5px;font-size:13px;white-space:normal;justify-content:flex-start}
-  .fixed:last-child{grid-column:1/-1;justify-content:center}
+
   .fixed small{font-size:11px}
   .explain p{font-size:13.5px}
   .explain h2{font-size:18px}
@@ -251,3 +251,15 @@ dialog h3{margin:20px 0 4px;font-size:16px;color:var(--gold)}
   html{scroll-padding-block:0}
 }
 @media(prefers-reduced-motion:reduce){.playing .wave:after{display:none}}
+.row.wide{--choices:4}
+.row.wide .name{flex-wrap:wrap;gap:4px 7px}
+.row.wide .option:not(.off){padding-inline:9px}
+@media(min-width:761px) and (max-width:1190px){
+  .row.wide{--layout:repeat(4,minmax(0,1fr)) 110px}
+  .row.wide .explain{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .row.wide .off{grid-column:1/-1;min-height:48px}
+  .row.wide .off .pick{flex-direction:row}
+  .filters{flex-wrap:wrap}
+}
