@@ -1,4 +1,4 @@
-import {render} from './sentez.js?v=ek2'
+import {render} from './sentez.js?v=tum3'
 
 const $ = selector => document.querySelector(selector)
 const $$ = selector => document.querySelectorAll(selector)
@@ -163,7 +163,7 @@ function player(clip, event) {
   button.dataset.label = 'Dinle · ' + (label ? label + ' · ' : '') + clip.name
   button.setAttribute('aria-label', button.dataset.label)
   button.innerHTML = event
-    ? '<span class="disc">' + icon('play') + '</span><span class="wave"><canvas width="384" height="80" aria-hidden="true"></canvas></span><small>' + clip.ms + ' ms</small>'
+    ? '<span class="disc">' + icon('play') + '</span><span class="wave"><canvas width="384" height="80" aria-hidden="true"></canvas></span><small>' + (clip.ms === 5000 ? '5 sn' : clip.ms + ' ms') + '</small>'
     : icon('play') + '<span>' + (label ? '<small>' + label + '</small>' : '') + clip.name + '</span>'
   button.addEventListener('click', () => audition(clip, button))
   buttons.set(clip.id, button)
@@ -187,7 +187,7 @@ function choose(index, item, row) {
 
 function buildRow(row, index) {
   const section = document.createElement('section')
-  section.className = 'row'
+  section.className = row.options.length > 3 ? 'row wide' : 'row'
   section.dataset.group = row.group
   section.setAttribute('aria-labelledby','event-' + index)
   section.innerHTML = '<div class="explain"><h2 id="event-' + index + '">' + row.event +
@@ -212,6 +212,8 @@ function buildRow(row, index) {
     section.append(cell)
   }
   $('#mixer').append(section)
+  const preset = [...row.options, off].find(item => item.id === row.selected)
+  if (preset) choose(index, preset, section)
 }
 
 function description(item) {
@@ -220,7 +222,7 @@ function description(item) {
 }
 
 function summary() {
-  return ['Demodefelek · İsteğe bağlı sesler', ...data.rows.map(({event},i) =>
+  return ['Demodefelek · Ses seçimleri', ...data.rows.map(({event},i) =>
     event + ' — ' + description(selections[i])
   )].join('\n')
 }
@@ -262,13 +264,15 @@ async function init() {
   $('#copy-btn').addEventListener('click', copy)
   $('#copy-detail').addEventListener('click',copy)
   $('#copy-detail').disabled = true
-  const response = await fetch('./ek-sesler.json?v=ek2')
+  const response = await fetch('./ek-sesler.json?v=tum3')
   if (!response.ok) throw Error('manifest')
   data = await response.json()
   $('#mixer').replaceChildren()
   data.rows.forEach(buildRow)
   for (const ref of data.refs) {
     $('#refs').append(player(ref))
+  }
+  for (const ref of data.rows.flatMap(row=>row.options)) {
     if (ref.url) {
       const li = document.createElement('li')
       li.innerHTML = '<a target="_blank" rel="noopener noreferrer" href="' + ref.url + '">' +
