@@ -15,7 +15,7 @@ SITE = "https://ismailkorkmaz1905.github.io/demodefelek/"
 INPUT = "#solve-input"
 SPIN = ".wheel-spin-action"
 SECTORS = ("100 150 200 250 İFLAS 300 PAS 350 600 400 RAKİPTEN300 450 "
-           "SERBESTHARF 500 TEKRARÇEVİR 600 İFLAS 750 100 250 750 1000 400 500").split()
+           "SERBESTHARF 500 TEKRARÇEVİR 600 PAS 750 100 250 750 1000 400 500").split()
 
 
 class StaticFiles(SimpleHTTPRequestHandler):
@@ -266,6 +266,29 @@ class Smoke(Game):
         self.assertEqual(self.js("guessed"), ["A"])
         self.check_scores(2, [600,0,800,0])
 
+    def test_pas_ve_eski_iflas_kaydi(self):
+        self.fixture()
+        self.spin(16, reload=True)
+        self.reload()
+        self.check_scores(1, [600, 275, 800, 0])
+        self.assertEqual(self.js("displayedSpinResult.segment.kind"), "pass")
+        for pending in (True, False):
+            with self.subTest(bekliyor=pending):
+                self.fixture([600 if pending else 0, 275, 800, 0])
+                self.js("""pending => {
+                    const data = JSON.parse(sessionStorage.getItem(roundStorageKey))
+                    Object.assign(data, {wheelVersion: 2, segmentIndex: 16, pending,
+                        rotation: normalizeDegrees(calculateFinalRotationDegrees(0,16,24)),
+                        activePlayer: pending ? 0 : 1, lastWheelLabel: 'İFLAS'})
+                    sessionStorage.setItem(roundStorageKey, JSON.stringify(data))
+                    localStorage.setItem(backupKey, JSON.stringify(data))
+                }""", pending)
+                for _ in range(2):
+                    self.reload()
+                    self.check_scores(1, [0, 275, 800, 0])
+                    self.assertEqual(self.js("[displayedSpinResult.segment.kind, getSegmentIndexAtPointer(rotation,24)]"),
+                                     ["bankrupt", 4])
+
     def test_rakipten_300(self):
         for before, after in [
             ([40,900,50,10], [340,600,50,10]), ([0,500,500,25], [300,350,350,25]),
@@ -361,7 +384,7 @@ class Smoke(Game):
         p = self.p
         p.click("#rules-open")
         for text in ["30 saniyen", "200 tur puanı", "en fazla 250 tur puanı", "%30", "24 eşit",
-                     "2 İflas", "1 Pas", "Rakipten 300", "150’şer", "100’er", "1.500", "500"]:
+                     "1 İflas", "2 Pas", "Rakipten 300", "150’şer", "100’er", "75’er", "1.500", "500"]:
             expect(self.loc("#rules")).to_contain_text(text)
         p.keyboard.press("Escape")
         p.press(INPUT, "Space")
@@ -490,6 +513,11 @@ class Stats(Game):
             }
             return [bins,pairs]
         }""")
+        kinds = self.js("wheelSegments.map(s=>s.kind)")
+        for kind, slots in (("pass", 2), ("bankrupt", 1)):
+            self.assertEqual(kinds.count(kind), slots)
+            hits = sum(n for n, k in zip(counts, kinds) if k == kind)
+            print(f"{kind} {hits}/120000 (%{hits/1200:.3f}), beklenen {slots}/24")
         for data, n, limit in [(counts,120000,72), (pairs,60000,780)]:
             self.assertEqual(sum(data), n)
             expected = n/len(data)
