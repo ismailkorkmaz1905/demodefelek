@@ -167,6 +167,10 @@ class Smoke(Game):
                 self.check_scores(seat, [0]*slots, totals)
                 if n+1 < rounds:
                     self.p.press(SPIN, "Enter")
+        if players == 5:
+            expect(self.loc("#round-decision")).to_be_visible()
+            expect(self.loc(".standings")).to_have_count(0)
+            self.p.press("#end-game-now", "Enter")
         expect(self.loc(".score-caption")).to_contain_text(f"{rounds}/{rounds}")
         expect(self.loc(".standings li.gold")).to_have_count(totals.count(max(totals)))
 
@@ -177,6 +181,41 @@ class Smoke(Game):
     def test_bes_kisi_on_bes_tur(self):
         self.complete(5, 15, "progressive")
         expect(self.loc(".standings li.gold")).to_have_count(5)
+
+    def test_karar_ve_uzatma(self):
+        self.new_game(5, 10)
+        totals, seen = [0]*5, set()
+        for n in range(15):
+            seat = n % 5
+            self.check_scores(seat, [0]*5, totals)
+            answer = self.js("currentPuzzle().answer")
+            self.assertNotIn(answer, seen)
+            seen.add(answer)
+            if n in (0, 2):
+                self.p.press('[onclick="passTurn()"]', 'Enter')
+                seat += 1
+            if n == 9:
+                self.spin(20, reload=True)
+                consonant = self.js("guessableLetters(currentPuzzle().answer).find(x=>!isVowel(x))")
+                self.loc(".keyboard").get_by_role("button", name=consonant, exact=True).click()
+                self.assertGreater(self.js("scores[4].round"), 0)
+            totals[seat] += self.js("scores[activePlayer].round + solutionBonus(currentPuzzle().answer,guessed)")
+            self.answer(answer)
+            self.check_scores(seat, [0]*5, totals)
+            if n in (9, 14):
+                expect(self.loc(".standings,.champion")).to_have_count(0)
+                self.p.reload(wait_until="domcontentloaded")
+                expect(self.loc("#round-decision")).to_be_visible()
+                if n == 9:
+                    self.p.dblclick("#extend-game")
+                    self.reload()
+                    self.assertEqual(self.js("[roundNumber,settings.roundCount,hintUsers]"), [11,15,[]])
+                    self.check_scores(0, [0]*5, totals)
+                else:
+                    self.p.press("#end-game-now", "Enter")
+                    expect(self.loc(".standings li")).to_have_count(5)
+            else:
+                self.p.press(SPIN, "Enter")
 
     def test_besinci_koltuk_ve_dort_esit_rakip(self):
         self.settings('[data-view="setup"]')

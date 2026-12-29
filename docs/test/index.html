@@ -2363,6 +2363,10 @@
       .extended .word-row { display:contents; }
       .extended .word { gap:2px; margin:0; }
       .extended .tile { font-size:calc(var(--tile-size) * .8); border-radius:4px; }
+      .decision-scores { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:22px 0; }
+      .decision-scores div { padding:12px 4px; background:#124e6c; text-align:center; border-radius:10px; font-weight:700; }
+      .decision-scores strong { display:block; color:#ffdb76; font-size:clamp(18px,2.2vw,32px); }
+      @media(max-width:640px) { .decision-scores { grid-template-columns:repeat(2,minmax(0,1fr)); } }
       #guess-review { width:min(420px,94vw); padding:20px; font:600 17px/1.35 var(--font-body); }
       #guess-review::backdrop { background:#042139cf; }
       #guess-review p { margin:0 0 10px; }
@@ -3169,7 +3173,7 @@
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 21'
+      const buildLabel = 'Test · 29.12.2026 · 22'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -4634,6 +4638,7 @@
         if (!opening) return
         if (popup.id === 'host-controls') {
           document.querySelector('#layout-toggle').textContent = compactStage ? 'Normal görünüm' : 'Kompakt görünüm'
+          popup.querySelector('[data-view="setup"]').hidden = awaitingDecision()
           document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning() || !!gameEnded || !!recovery
           document.querySelector('#score-edit-open').hidden = !canEditScores()
           document.querySelector('#end-game').disabled = !currentPuzzle()
@@ -5772,11 +5777,11 @@
       function renderRecovery() {
         return `<section class="show-centre"><article class="welcome panel">
           <p class="eyebrow">Demodefelek · Kayıtlı oyun</p>
-          <h1>${recovery.gameEnded ? 'Sonuçlar hazır' : 'Yarışmaya devam'}</h1>
+          <h1>${awaitingDecision(recovery.gameEnded, recovery.settings) ? 'Tur kararı bekleniyor' : recovery.gameEnded ? 'Sonuçlar hazır' : 'Yarışmaya devam'}</h1>
           <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount}
             ${recovery.paused ? ' · Sohbet molası' : ''}</p>
           <div class="end-buttons">
-            <button class="primary" onclick="continueSaved()">${recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
+            <button class="primary" onclick="continueSaved()">${awaitingDecision(recovery.gameEnded, recovery.settings) ? 'Karara dön' : recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
             <button onclick="newGame()">Yeni Oyun</button>
           </div>
           <small>Yeni oyun onaylanana kadar bu kayıt korunur.</small>
@@ -5796,8 +5801,37 @@
         return left < 5 ? `Seçili havuzda ${left} yeni soru kaldı. Uzatmak için 5 gerekiyor.` : ''
       }
 
+      function awaitingDecision(end = gameEnded, plan = settings) {
+        return end === 'complete' && plan.playerCount === 5 && !plan.finalConfirmed
+      }
+
+      function confirmFinal() {
+        if (!awaitingDecision() || currentView !== 'game' || recovery || isSpinning() || scoreDialog.open || !checkWriter()) return
+        settings.finalConfirmed = true
+        celebrate = true
+        route()
+      }
+
+      function renderDecision() {
+        const reason = extensionReason()
+        return `<section class="show-centre" id="round-decision">
+          <article class="final-card">
+            <h2 class="score-caption">${roundNumber} tur tamamlandı</h2>
+            <p class="last-solution">Son cevap <b>${escapeHtml(currentPuzzle().answer)}</b><br>
+              ${hostRevealed ? 'Sunucu açtı. Bu tur puan verilmedi.' : roundAwardText()}</p>
+            <div class="decision-scores" aria-label="Koltuk sırasıyla kalıcı puanlar">
+              ${scores.map((s,i)=>`<div>${escapeHtml(contestants[i])}<strong class="permanent">${formatPoints(s.total)}</strong></div>`).join('')}
+            </div>
+            <p class="score-caption">${reason || 'Puanlar korunur. Her oyuncu bir kez daha tura başlar.'}</p>
+            <div class="end-buttons">
+              <button id="end-game-now" data-turn-action onclick="confirmFinal()">Oyunu bitir</button>
+              <button id="extend-game" class="primary" data-turn-action onclick="extendGame()" ${reason ? 'disabled' : ''}>5 Tur Daha</button>
+            </div>
+          </article></section>`
+      }
+
       function extendGame() {
-        if (currentView !== 'game' || gameEnded !== 'complete' || !puzzleSolved ||
+        if (currentView !== 'game' || !awaitingDecision() || !puzzleSolved ||
             settings.playerCount !== 5 || roundNumber !== settings.roundCount || recovery ||
             paused || isSpinning() || scoreDialog.open || !checkWriter() || extensionReason()) return
         settings.roundCount += 5
@@ -5810,8 +5844,6 @@
         const rows = rankPlayers()
         const winners = rows.filter(r => r.place === 1)
         const complete = gameEnded === 'complete'
-        const offer = complete && settings.playerCount === 5
-        const reason = offer ? extensionReason() : ''
         const completed = roundNumber - (puzzleSolved ? 0 : 1)
         const title = !rows[0].points ? 'Henüz puan yok' : winners.length > 1 ? 'Ortak birincilik' : 'Kazanan'
         return `<section class="show-centre final-screen${rows.length === 5 ? ' five' : ''}" aria-label="Oyun sonuçları">
@@ -5835,9 +5867,7 @@
                 <strong>${formatPoints(row.points)} <small>puan</small></strong>
               </li>`).join('')}
             </ol>
-            ${reason ? `<p class="score-caption">${reason}</p>` : ''}
             <div class="end-buttons">
-              ${offer ? `<button id="extend-game" class="primary" data-turn-action onclick="extendGame()" ${reason ? 'disabled' : ''}>5 Tur Daha</button>` : ''}
               <button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
               ${validNewRoundCount(settings.roundCount) ? '<button onclick="replayGame()">Aynı ayarlarla oyna</button>' : ''}</div>
           </article>${confetti()}
@@ -5918,7 +5948,7 @@
         if (controllerBlocked) return
         if (recovery) { app.innerHTML = renderRecovery(); return }
         if (gameEnded) {
-          app.innerHTML = renderStandings()
+          app.innerHTML = awaitingDecision() ? renderDecision() : renderStandings()
           if (celebrate) window.scrollTo(0,0)
           celebrate = false
           return
@@ -6104,6 +6134,7 @@
       }
 
       function toggleAnswers() {
+        if (answersVisible) setPicksVisible(false)
         if (!answersVisible && !confirm('Tüm sorular ve cevaplar ekranda görünecek. Yayın sahnesini değiştirdiniz mi?')) return
         answersVisible = !answersVisible
         const button = document.getElementById('toggle-answers')
@@ -6113,7 +6144,16 @@
         button.focus({preventScroll:true})
       }
 
+      function setPicksVisible(show) {
+        if (show && !confirm('Sunucu Seçkisi cevapları görünecek. Yayın ekranını kontrol ettiniz mi?')) return
+        document.getElementById('pick-content').hidden = !show
+        const button = document.getElementById('toggle-picks')
+        button.textContent = show ? 'Gizle' : 'Göster'
+        button.setAttribute('aria-expanded', String(show))
+      }
+
       function renderConfig({ rows, reset } = {}) {
+        const picksOpen = answersVisible && document.getElementById('pick-content')?.hidden === false
         const picker = document.querySelector('#category-picker')
         const selectedDraft = picker?.dataset.changed === 'true'
           ? [...picker.querySelectorAll(':checked')].map(el => el.value) : null
@@ -6204,6 +6244,10 @@
             <section class="panel pick-list">
               <div class="pick-head">
                 <h2>Sunucu Seçkisi <small>· ${customPuzzles.length}</small></h2>
+                <button id="toggle-picks" aria-controls="pick-content" aria-expanded="${!!picksOpen}" onclick="setPicksVisible(this.getAttribute('aria-expanded') !== 'true')">${picksOpen ? 'Gizle' : 'Göster'}</button>
+              </div>
+              <div id="pick-content" ${picksOpen ? '' : 'hidden'}>
+              <div class="pick-head">
               ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
                 <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi dışa aktar</button>
               </div>
@@ -6211,6 +6255,7 @@
               <div>${customList}</div>
               <div class="name-actions">
                 <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi temizle</button>
+              </div>
               </div>
             </section>
             </div>
@@ -6305,7 +6350,7 @@
       }
 
       function replayGame() {
-        if (currentView !== 'game' || !gameEnded || isSpinning()) return
+        if (currentView !== 'game' || !gameEnded || awaitingDecision() || isSpinning()) return
         if (!validNewRoundCount(settings.roundCount) || !currentPuzzlePool().length) return goToConfig()
         if (confirmNewGame(false)) beginGame()
       }
@@ -6349,6 +6394,7 @@
         roundNumber = 1
         hintUsers = []
         hintedAnswer = ''
+        delete settings.finalConfirmed
         celebrate = false
         scores = createScoreState()
         roundWarning = ''
@@ -7083,7 +7129,7 @@
       function route() {
         if (controllerBlocked) return
         const setup = location.hash === '#setup'
-        if (setup && isSpinning()) {
+        if (setup && (isSpinning() || awaitingDecision())) {
           updateHashForView('game')
           return
         }
