@@ -1,11 +1,21 @@
-// Kopya referanslar: Demodefelek test 05b3213. Oyun sayfası yüklenmez.
+// 32564d7 sürümünden dokuz efekt ve çark. Sabit harf sesleri wood ve latch.
 const effects = {
+  double: ['600 puan', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
+  steal: ['Rakipten 300', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
+  free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
+  again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
+  stop: ['Çark duruşu', 147, .73, ['bolt',0,224,23,1], ['wood',21,378,13,.41]],
+  score: ['Puan kazanma', 252, .74, ['wood',0,336,12,.68], ['brass',22,693,52,1]],
+  warning: ['Son beş saniye', 85, .30, ['wood',0,705,10,1]],
+  timeout: ['Süre doldu', 280, .63, ['buzz',0,207,67,1], ['buzz',119,207,71,.94]],
   ratchet: ['Çark tıkı', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
   hit: ['Doğru harf', 234, .96, ['brass',0,817,50,1]],
   miss: ['Yanlış harf', 240, .96, ['buzz',0,330,150,1]],
   win: ['Doğru cevap ve tur zaferi', 398, .96, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
   wrong: ['Yanlış cevap', 318, .96, ['buzz',0,128,246,1]],
 }
+
+effects.reveal = ['Sunucu harf açtı', ...effects.hit.slice(1)]
 
 const soundBuffers = new Map()
 
@@ -173,8 +183,148 @@ function design(context, name) {
   return buffer
 }
 
-export function render(context, id) {
+// A ve B için kısa, tek seferlik efektler. Seslerin kendi rastgelelik kaynağı var.
+// Hepsi mono. Zamanlar saniye, frekanslar Hz. Melodi veya dış kayıt kullanılmaz.
+function extra(context, id, ms) {
+  const rate = context.sampleRate
+  const buffer = context.createBuffer(1, Math.round(rate * ms / 1000), rate)
+  const samples = buffer.getChannelData(0)
+  const { PI, sin, exp, min, max, tanh, abs } = Math
+  const tau = 2 * PI
+  let seed = 29873 + ms
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 2147483648 - 1
+  }
+
+  // Short contacts, decaying modes of one object and moving air.
+  const times = {
+    drawer: [.002,.024,.049,.112,.143,.152,.161],
+    ratchetUp: [.001,.081,.144,.193,.232,.263,.288],
+    sparkle: [.001,.012,.031,.042,.046,.062,.085,.11,.139,.18],
+  }
+  const contacts = (times[id] || []).map((time,j) => {
+    const tone = id === 'drawer' ? 1560 : id === 'sparkle' ? 2600 : 880
+    return {time, hz:tone * (1 + random()*.32), weight:.77 + .22*random()}
+  })
+  let low = 0, mid = 0, high = 0, phase = 0, rough = 0
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate, x = i / samples.length, raw = random()
+    low += (raw-low)*.042
+    mid += (raw-mid)*.20
+    high += (raw-high)*.60
+    if (i % 83 === 0) rough = random()
+    const hiss = high-mid, body = mid-low
+    const strike = (hz, decay, at=0) => t < at ? 0 :
+      sin(tau*hz*(t-at))*exp(-(t-at)/decay)
+    const burst = (at, decay) => t < at ? 0 : exp(-(t-at)/decay)
+    const bump = (at, width) => exp(-(((t-at)/width)**2))
+    const sweep = hz => {
+      phase += tau * hz / rate
+      return sin(phase)
+    }
+    let v = 0
+    switch (id) {
+      case 'felt': // A padded wheel brake, air tail
+        v = (.55*strike(169,.027)+.22*strike(344,.019)+2*low*burst(0,.029))
+           + (body+.65*low) * bump(.048,.033) * (1+.25*rough)
+        break
+      case 'slide': // Short sliding bolt hitting the end stop
+        v = .22*strike(1325,.009)+.25*body*bump(.038,.02)
+          + .37*strike(649,.018,.062)+.21*strike(2121,.012,.062)
+          + .25*strike(475,.015,.079)+hiss*(burst(0,.009)+burst(.062,.014))
+        break
+      case 'coin': // Thin metal spinning on a table
+        v = (.56*strike(1670,.085)+.28*strike(2711,.061)+.19*strike(4272,.043))
+          * (.75+.25*sin(tau*(31*t+51*t*t))) + .6*hiss*burst(0,.018)
+          + .11*strike(1670,.032,.153)
+        break
+      case 'punch': {
+        const s = sweep(111+305*exp(-45*t))
+        v = tanh(1.6*s+.58*sin(phase*2.02)+.62*body)*burst(0,.053)
+          + .64*hiss*burst(0,.012) + .4*strike(347,.043)
+        break
+      }
+      case 'pop': {
+        const s = sweep(370+985*(1-exp(-34*t)))
+        v = (s+.18*sin(phase*2.1))*(1-exp(-135*t))*burst(0,.028)
+          + .38*body*burst(0,.009)
+        break
+      }
+      case 'peel': // Paper fibres under tension
+        v = (.29*hiss+.99*body+low) * (.32+.36*abs(rough)) *
+          (bump(.054,.025)+bump(.10,.053)) * (.33+.67*abs(sin(tau*(31*t+96*t*t))))
+          + .57*mid*burst(.167,.013) + .4*body*burst(.049,.008)
+        break
+      case 'drawer':
+        v = .96*body*bump(.078,.052)+.62*strike(142,.046,.147)
+          + .48*strike(327,.018,.146)+1.1*mid*burst(.147,.024)
+        for (const c of contacts) v += c.weight*.18*strike(c.hz,.016,c.time)
+        break
+      case 'beam': {
+        const s = sweep(1120 - 860*Math.sin(x*PI/1.6))
+        v = (.54*s+.23*sin(phase*1.53)+.52*body) * sin(PI*x)**1.7
+        break
+      }
+      case 'rewind':
+        v = (2*body+.46*hiss+.32*sweep(248+1533*x*x)) * x**1.43
+          * (.84+.16*sin(tau*(16*t+51*t*t))) * min(1,(1-x)*11)
+        break
+      case 'ratchetUp':
+        for (const c of contacts) {
+          v += c.weight*(.47*strike(c.hz,.006,c.time)+.25*strike(452,.009,c.time)
+            + .55*mid*burst(c.time,.007))
+        }
+        break
+      case 'stamp':
+        v = .7*strike(225,.021)+.36*strike(533,.012)
+          + (1.15*body+.27*hiss)*burst(0,.020)
+          + .24*strike(419,.016,.046) + .52*mid*burst(.046,.016)
+        break
+      case 'sparkle': // Unpitched scattered glass fragments
+        v = .42*hiss*bump(.057,.04)
+        for (const c of contacts) {
+          v += .27*c.weight*strike(c.hz,.024,c.time)*exp(-t/.15)
+        }
+        break
+      case 'card':
+        v = .55*strike(351,.033,.058) + 1.22*mid*bump(.057,.009)
+          + (.55*body+.38*hiss)*(bump(.038,.027)+1.2*bump(.125,.033))
+        break
+      case 'spring': {
+        const s = sweep(1220-760*(1-exp(-66*t)))
+        v = (.48*s+.2*sin(phase*2.65)+.41*mid) * burst(0,.024)
+          + .32*strike(738,.012,.052)+.6*body*burst(.052,.01)
+        break
+      }
+      case 'clock':
+        v = .31*strike(1549,.011)+.26*strike(3118,.008)
+          + .85*hiss*burst(0,.009)+.18*strike(1240,.012,.019)
+        break
+      case 'pulse':
+        v = (.72*sweep(273+93*exp(-39*t))+.17*sin(phase*2)+.18*low)
+          * (1-exp(-110*t))*burst(0,.042)
+        break
+      case 'fade':
+        v = tanh(1.3*sweep(175+531*exp(-7.5*t))+.34*sin(phase*3.03)+.23*body)
+          * (1-exp(-120*t))*(1-x)**1.36
+        break
+      case 'door':
+        v = 1.15*body*bump(.037,.03)+.45*strike(653,.012,.069)
+          + .86*strike(121,.048,.081)+.5*strike(252,.031,.081)
+          + 2.4*low*burst(.081,.058)+.93*mid*burst(.081,.025)
+          + .18*strike(612,.02,.139)
+        break
+      default: throw new Error('Bilinmeyen efekt: ' + id)
+    }
+    samples[i] = .76*tanh(v*1.35)*min(1,t*530,(samples.length-1-i)/(.014*rate))
+  }
+  return buffer
+}
+
+export function render(context, id, ms) {
   if (id === 'wheel') return wheel(context)
   if (Object.hasOwn(effects, id)) return studioSample(context, id, 0)
-  return design(context, id)
+  if (Object.hasOwn(duration, id)) return design(context, id)
+  return extra(context, id, ms)
 }

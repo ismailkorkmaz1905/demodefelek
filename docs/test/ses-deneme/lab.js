@@ -1,11 +1,11 @@
-import {render} from './sentez.js'
+import {render} from './sentez.js?v=ek2'
 
 const $ = selector => document.querySelector(selector)
 const $$ = selector => document.querySelectorAll(selector)
 const icon = id => '<svg aria-hidden="true" class="i"><use href="#' + id + '"/></svg>'
 const buttons = new Map()
 const buffers = new Map()
-const selections = [null, null, null, null]
+const selections = []
 const Audio = window.AudioContext || window.webkitAudioContext
 const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
 let data, decoder, context, master, active, notifyTimer
@@ -22,7 +22,7 @@ function prepare(clip) {
   if (buffers.has(clip.id)) return buffers.get(clip.id)
   const promise = (async () => {
     decoder ??= new Offline(1, 1, 48000)
-    if (!clip.file) return render(decoder, clip.id)
+    if (!clip.file) return render(decoder, clip.id, clip.ms)
     const response = await fetch(clip.file)
     if (!response.ok) throw Error(clip.file)
     return decoder.decodeAudioData(await response.arrayBuffer())
@@ -159,54 +159,69 @@ function player(clip, event) {
   button.type = 'button'
   button.className = event ? 'listen' : 'fixed'
   button.id = 'listen-' + clip.id
-  button.dataset.label = 'Dinle · ' + (event ? event + ' · ' : '') + clip.name
+  const label = event || clip.event
+  button.dataset.label = 'Dinle · ' + (label ? label + ' · ' : '') + clip.name
   button.setAttribute('aria-label', button.dataset.label)
   button.innerHTML = event
     ? '<span class="disc">' + icon('play') + '</span><span class="wave"><canvas width="384" height="80" aria-hidden="true"></canvas></span><small>' + clip.ms + ' ms</small>'
-    : icon('play') + clip.name
+    : icon('play') + '<span>' + (label ? '<small>' + label + '</small>' : '') + clip.name + '</span>'
   button.addEventListener('click', () => audition(clip, button))
   buttons.set(clip.id, button)
   return button
 }
 
-const labels = ['Mevcut', 'A', 'B', 'C']
+function choose(index, item, row) {
+  const picked = selections[index] === item ? null : item
+  if (picked?.off) stop()
+  selections[index] = picked
+  row.querySelectorAll('.pick').forEach(button => {
+    const selected = button.id === 'pick-' + picked?.id
+    button.setAttribute('aria-pressed', String(selected))
+    button.parentNode.classList.toggle('chosen', selected)
+  })
+  const count = selections.filter(Boolean).length
+  $('#count').textContent = count + ' / ' + data.rows.length + ' seçildi'
+  $$('.meter i').forEach((el,i) => el.classList.toggle('filled', !!selections[i]))
+  $('#copy-btn').disabled = $('#copy-detail').disabled = count === 0
+}
+
 function buildRow(row, index) {
   const section = document.createElement('section')
-  section.className = 'row ' + (row.positive ? 'good' : 'bad')
+  section.className = 'row'
+  section.dataset.group = row.group
   section.setAttribute('aria-labelledby','event-' + index)
-  section.innerHTML = '<h2 id="event-' + index + '">' + icon(row.positive ? 'ok' : 'no') + row.event + '</h2>'
-  row.options.forEach((clip, j) => {
+  section.innerHTML = '<div class="explain"><h2 id="event-' + index + '">' + row.event +
+    '</h2><p>' + row.info + '</p></div>'
+  const off = { id: 'off-' + row.key, name: 'Kapalı kalsın', off: true }
+  for (const item of [...row.options, off]) {
     const cell = document.createElement('div')
-    cell.className = 'option'
-    const choose = document.createElement('button')
-    choose.type = 'button'
-    choose.className = 'pick'
-    choose.id = 'pick-' + clip.id
-    choose.setAttribute('aria-pressed','false')
-    choose.setAttribute('aria-label', row.event + ' · ' + clip.code + ' · ' + clip.name + ' seç')
-    choose.innerHTML = '<span class="name"><b>' + labels[j] + '</b>' + clip.name + '</span><span class="check">' + icon('ok') + '</span>'
-    choose.addEventListener('click', () => {
-      selections[index] = selections[index] === clip ? null : clip
-      row.options.forEach(item => {
-        const btn = $('#pick-' + item.id)
-        const picked = item === selections[index]
-        btn.setAttribute('aria-pressed', String(picked))
-        btn.parentNode.classList.toggle('chosen',picked)
-      })
-      const count = selections.filter(Boolean).length
-      $('#count').textContent = count + ' / 4 seçildi'
-      $$('.meter i').forEach((el, i) => el.classList.toggle('filled', !!selections[i]))
-      $('#copy-btn').disabled = $('#copy-detail').disabled = count === 0
-    })
-    cell.append(choose,player(clip,row.event))
+    cell.className = item.off ? 'option off' : 'option'
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'pick'
+    button.id = 'pick-' + item.id
+    button.setAttribute('aria-pressed','false')
+    button.setAttribute('aria-label', row.event + ' · ' + description(item))
+    const check = '<span class="check">' + icon('ok') + '</span>'
+    button.innerHTML = item.off
+      ? '<span class="quiet">' + icon('mute') + check + '</span>' + item.name
+      : '<span class="name"><b>' + item.code + '</b>' + item.name + '</span>' + check
+    button.addEventListener('click', () => choose(index, item, section))
+    cell.append(button)
+    if (!item.off) cell.append(player(item, row.event))
     section.append(cell)
-  })
+  }
   $('#mixer').append(section)
 }
 
+function description(item) {
+  if (!item) return 'Seçilmedi'
+  return item.off ? item.name : item.code + ' · ' + item.name
+}
+
 function summary() {
-  return ['Demodefelek · Ses seçimlerim', ...data.rows.map(({event},i) =>
-    event + ' — ' + (selections[i] ? selections[i].code + ' · ' + selections[i].name : 'Seçilmedi')
+  return ['Demodefelek · İsteğe bağlı sesler', ...data.rows.map(({event},i) =>
+    event + ' — ' + description(selections[i])
   )].join('\n')
 }
 
@@ -247,18 +262,33 @@ async function init() {
   $('#copy-btn').addEventListener('click', copy)
   $('#copy-detail').addEventListener('click',copy)
   $('#copy-detail').disabled = true
-  const response = await fetch('./kaynaklar.json')
+  const response = await fetch('./ek-sesler.json?v=ek2')
   if (!response.ok) throw Error('manifest')
   data = await response.json()
-  $('#mixer').innerHTML = '<div class="columns" aria-hidden="true"><span></span><span>Mevcut</span><span>A <em>Özgün</em></span><span>B <em>Özgün</em></span><span>C <em>CC0</em></span></div>'
+  $('#mixer').replaceChildren()
   data.rows.forEach(buildRow)
-  for (const ref of data.refs) $('#refs').append(player(ref))
-  for (const row of data.rows) {
-    const c = row.options[3]
-    const li = document.createElement('li')
-    li.innerHTML = '<a target="_blank" rel="noopener noreferrer" href="' + c.url + '">' + c.name + ' · ' + c.author + ' ↗</a> <small>' + c.source + '</small><p>' + c.note + ' ' + c.edit + '</p>'
-    $('#credits').append(li)
+  for (const ref of data.refs) {
+    $('#refs').append(player(ref))
+    if (ref.url) {
+      const li = document.createElement('li')
+      li.innerHTML = '<a target="_blank" rel="noopener noreferrer" href="' + ref.url + '">' +
+        ref.name + ' · ' + ref.author + ' ↗</a>'
+      $('#credits').append(li)
+    }
   }
+  $('#show-refs').addEventListener('click', () => {
+    const bank = $('#fixed-bank')
+    if (active?.button.classList.contains('fixed')) stop()
+    bank.hidden = !bank.hidden
+    $('#show-refs').setAttribute('aria-expanded', String(!bank.hidden))
+  })
+  $$('.filters button').forEach(btn => btn.addEventListener('click', () => {
+    stop()
+    $$('.filters button').forEach(item => item.setAttribute('aria-pressed', String(btn === item)))
+    $$('.row').forEach(row => {
+      row.hidden = !!btn.dataset.group && btn.dataset.group !== row.dataset.group
+    })
+  }))
   if (Offline && Audio) {
     for (const clip of [...data.rows.flatMap(row=>row.options), ...data.refs]) prepare(clip)
   } else {
