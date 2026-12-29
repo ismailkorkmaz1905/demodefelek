@@ -3173,7 +3173,7 @@
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 22'
+      const buildLabel = 'Test · 29.12.2026 · 23'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3360,6 +3360,9 @@
           if (settings.playerCount === 5) settings.recycled = true
           available = indices
         }
+        // Keep the usual category and difficulty draw, but fill host slots in entry order.
+        // Older games without this flag keep their original draw rules.
+        const nextCustom = settings.orderedCustom && available.find(index => pool[index].isCustom)
         if (avoid && available.length > 1) {
           const previous = answerKey(avoid)
           available = available.filter(index => keys[index] !== previous)
@@ -3393,7 +3396,8 @@
         const minimum = Math.min(...counts.values())
         const options = [...groups.entries()].filter(([category]) => counts.get(category) === minimum).map(([,group]) => group)
         const group = options[Math.floor(Math.random() * options.length)]
-        return group[Math.floor(Math.random() * group.length)]
+        const drawn = group[Math.floor(Math.random() * group.length)]
+        return settings.orderedCustom && pool[drawn].isCustom ? nextCustom : drawn
       }
 
       function board() {
@@ -6218,7 +6222,7 @@
             <div id="answer-editors" ${answersVisible ? '' : 'hidden'}>
             <section class="panel" id="bulk-puzzles" oninput="previewBulk()">
               <h2>Soru ekle</h2>
-              <p>Her satıra bir cevap yazın veya yapıştırın. İpucu için <b>cevap | ipucu</b> biçimini kullanın.</p>
+              <p>Her satıra bir cevap yazın veya yapıştırın. Yeni oyunlarda etkin sunucu soruları uzatmalar dahil ekleme sırasıyla gelir. İpucu için <b>cevap | ipucu</b> biçimini kullanın.</p>
               <small>Cevap 2–110 harf, en fazla 180 karakter. İpucu en fazla 80 karakter. Sorular bu tarayıcıda saklanır.</small>
               <label>Kategori<input id="bulk-category" maxlength="40" value="Sunucu Seçkisi" /></label>
               <label>Cevaplar<textarea id="bulk-lines" rows="4" autocomplete="off" spellcheck="false" placeholder="İlk cevap | İsteğe bağlı ipucu&#10;İkinci cevap"></textarea></label>
@@ -6401,6 +6405,7 @@
         activeRoundPuzzle = null
         roundLogEvents = []
         puzzleHistory = []
+        settings.orderedCustom = true
         delete settings.recycled
         delete settings.extended
         puzzleIndex = selectNextPuzzleIndex(oldAnswer)
