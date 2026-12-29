@@ -377,11 +377,20 @@ class Smoke(Game):
                 cues.push(c);
                 if(c.key==='miss'){
                     const a=this.context.createAnalyser(); a.fftSize=32768; masterGain.connect(a);
+                    // Yoğun bir sekmede ended gecikebilir. İlk darbeyi de ölç.
+                    const data=new Float32Array(a.fftSize);
+                    c.peak=0;
+                    const measure=()=>{
+                        a.getFloatTimeDomainData(data);
+                        for(const v of data) c.peak=Math.max(c.peak,Math.abs(v));
+                    };
+                    const scan=setInterval(measure,100);
                     this.addEventListener('ended',()=>{
-                        const data=new Float32Array(a.fftSize); a.getFloatTimeDomainData(data);
-                        c.peak=Math.max(...data.map(Math.abs)); c.end=this.context.currentTime;
+                        clearInterval(scan);
+                        measure();
+                        c.end=this.context.currentTime;
                         masterGain.disconnect(a);
-                    });
+                    }, {once:true});
                 }
                 return result
             };
