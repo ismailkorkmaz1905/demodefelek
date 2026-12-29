@@ -401,24 +401,22 @@ class Smoke(Game):
         menu = "#sound-panel summary" if grouped else "#preview-effect"
         self.settings(menu)
         if grouped:
-            defaults = {"ratchet", "stop", "pass", "bankrupt", "hit", "miss", "win", "wrong",
+            defaults = {"ratchet", "stop", "thousand", "pass", "bankrupt", "hit", "miss", "win", "wrong",
                         "free", "steal", "again", "score", "reveal", "warning", "timeout"}
             self.assertEqual(set(self.js("Object.keys(soundSettings.enabled).filter(k=>soundSettings.enabled[k])")),
                              defaults, "Varsayılan oyun sesleri")
-            expect(self.loc("[data-effect]")).to_have_count(15)
-            # Seçilen on bir efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
-            for key, frames, db in (("hit",8160,8.133), ("miss",10128,5.374),
+            expect(self.loc("[data-effect]")).to_have_count(16)
+            # Seçilen on dört efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
+            for key, frames, db in (("hit",8160,8.133), ("miss",11520,-8.202),
+                                    ("ratchet",240000,2.868), ("stop",8256,0), ("thousand",9792,5.06),
                                     ("win",31200,-5.693), ("wrong",37228,-3.793),
                                     ("free",9360,4.363), ("steal",14304,-1.211), ("again",10656,4.883),
                                     ("score",12096,.925), ("reveal",9792,-1.84),
-                                    ("warning",4080,13.394), ("timeout",16320,-6.927)):
+                                    ("warning",4080,13.394), ("timeout",13440,-5.19)):
                 p.click(f'[data-preview="{key}"]')
                 cue = self.js("()=>{const c=cues.at(-1); return [c.key,c.rate,c.frames,c.gain]}")
                 self.assertEqual(cue[:3], [key,48000,frames], f"{key} sesi veya süresi değişti")
                 self.assertAlmostEqual(cue[3], 10**(db/20), places=5, msg=f"{key} ses düzeyi")
-            p.click('[data-preview="ratchet"]')
-            self.assertEqual(self.js("cues.at(-1).key"), "ratchet")
-            self.assertAlmostEqual(self.js("cues.at(-1).length"), .066, delta=.0001)
             p.uncheck('[data-effect="stop"]')
             p.click('[data-preview="stop"]')
             self.assertEqual(self.js("cues.at(-1).key"), "stop")
@@ -440,7 +438,12 @@ class Smoke(Game):
         p.wait_for_function("cues.some(c=>c.key==='miss' && c.end)")
         self.assertEqual(self.js("cues.filter(c=>c.key==='miss').length"), 1)
         cue = self.js("cues.find(c=>c.key==='miss')")
-        self.assertGreater(cue["peak"], .075 if grouped else .001, "Yanlış harf sinyali zayıf")
+        if grouped:
+            # Kısa vızıltı: .96 tepe, panel kazancı ve varsayılan ana ses.
+            expected = .96 * 10**(-8.202/20) * .24 * .45
+            self.assertAlmostEqual(cue["peak"], expected, delta=.004, msg="Kısa vızıltı çıkış seviyesi")
+        else:
+            self.assertGreater(cue["peak"], .001, "Yanlış harf sinyali zayıf")
         self.assertGreaterEqual(cue["end"]-cue["start"], cue["length"]-.01, "Yanlış harf sesi kesildi")
         self.assertTrue(self.js("cues.some(c=>c.key==='ratchet') && cues.some(c=>c.key==='stop')"))
         p.click(".spin-overlay [data-sfx-toggle]")
