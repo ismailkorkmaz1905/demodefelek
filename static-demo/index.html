@@ -815,7 +815,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Canlı · 29.12.2026 · 12'
+      const buildLabel = 'Canlı · 29.12.2026 · 13'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3281,6 +3281,61 @@
       }
 
       const updateKey = roundStorageKey + '.update'
+      // The monotonic date + revision is part of the actual Pages document,
+      // so a separate manifest cannot get ahead of the game during deployment.
+      async function checkOpeningBuild() {
+        const url = new URL(location.href)
+        if (url.searchParams.has('_df_open')) {
+          url.searchParams.delete('_df_open')
+          history.replaceState(history.state, '', url)
+          return
+        }
+        function idle() {
+          return navigator.onLine && !document.hidden && !controllerBlocked && !scoreOnly &&
+            currentView === 'game' && !recovery && !roundStarted && !gameEnded && !paused &&
+            !isSpinning() && !awaitingLetter && !roundWarning && !unreadableSession && !unreadableBackup &&
+            lastBackup === null && localStorage.getItem(backupKey) === null &&
+            !document.querySelector('#solve-input')?.value
+        }
+        const controller = new AbortController()
+        const stop = () => controller.abort()
+        const timer = setTimeout(stop, 4000)
+        try {
+          if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate' || !idle()) return
+          const initial = sessionStorage.getItem(roundStorageKey)
+          if (!initial || savedRound(initial).initial !== true || sessionStorage.getItem(failedBaseKey) !== null) return
+          const origin = location.href
+          const stamp = String(Date.now())
+          url.searchParams.set('_df_open', stamp)
+          for (const event of ['pointerdown', 'keydown', 'input', 'click', 'pagehide', 'offline', 'hashchange']) {
+            window.addEventListener(event, stop, { capture: true, signal: controller.signal })
+          }
+          const response = await fetch(url, { cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: controller.signal })
+          if (response.status !== 200 || !response.headers.get('Content-Type')?.startsWith('text/html')) return
+          const html = await response.text()
+          const marker = html.match(/^\s*const buildLabel = '([^'\n]+)'$/m)
+          function revision(label) {
+            const m = /^(.+) · (\d{2})\.(\d{2})\.(\d{4}) · (\d+)$/.exec(label)
+            if (!m || m[1] !== buildLabel.split(' · ')[0] || +m[5] >= 100000) return 0
+            const date = `${m[4]}-${m[3]}-${m[2]}`
+            if (new Date(date).toISOString().slice(0, 10) !== date) return 0
+            const day = m[4] + m[3] + m[2]
+            return Number(day) * 100000 + Number(m[5])
+          }
+          const here = revision(buildLabel)
+          if (!here || !marker || revision(marker[1]) <= here || !html.trimEnd().endsWith('</html>')) return
+          if (controller.signal.aborted || location.href !== origin || !idle() ||
+              sessionStorage.getItem(roundStorageKey) !== initial) return
+          sessionStorage.setItem(updateKey, stamp)
+          if (sessionStorage.getItem(updateKey) === stamp) location.replace(url.href)
+        } catch {
+          // Opening the current copy must not depend on network or storage.
+        } finally {
+          clearTimeout(timer)
+          stop()
+        }
+      }
+
       function updateBuild() {
         if (isSpinning() || scoreOnly || savePendingPlayer !== null) return
         if (navigator.onLine === false) return alert('Çevrimdışısınız. Oyunu bu sekmede sürdürün.')
@@ -3328,7 +3383,8 @@
           const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
           const update = sessionStorage.getItem(updateKey)
           sessionStorage.removeItem(updateKey)
-          const sameTab = reload || (update && update === new URLSearchParams(location.search).get('v'))
+          const params = new URLSearchParams(location.search)
+          const sameTab = reload || (update && (update === params.get('v') || update === params.get('_df_open')))
           const raw = sessionStorage.getItem(roundStorageKey)
           if (raw !== null) {
             const data = savedRound(raw)
@@ -4837,6 +4893,11 @@
 
       function startController() {
         puzzleIndex = selectNextPuzzleIndex()
+        let freshTab = false
+        try {
+          const prior = sessionStorage.getItem(roundStorageKey)
+          freshTab = prior === null || savedRound(prior).initial === true
+        } catch {}
         restoreRound()
         document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
         // Capture before inline handlers. The buttons are replaced on every turn,
@@ -4885,6 +4946,7 @@
           if ((location.hash === '#setup') !== (currentView === 'setup')) route()
         })
         route()
+        if (freshTab || new URLSearchParams(location.search).has('_df_open')) checkOpeningBuild()
       }
     </script>
   </body>
