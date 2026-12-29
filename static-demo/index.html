@@ -877,7 +877,7 @@
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Canlı · 29.12.2026 · 23'
+      const buildLabel = 'Canlı · 29.12.2026 · 24'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -4634,6 +4634,7 @@
         if (puzzleSolved) {
           if (roundNumber % 5 === 0) hintUsers = []
           roundNumber++
+          startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
           hintedAnswer = ''
         }
         hintVisible = celebrate = false
@@ -4655,7 +4656,6 @@
         hostRevealed = false
         roundGain = 0
         roundLogEvents = []
-        startingPlayer = getNextRoundStartingPlayerIndex(startingPlayer)
         activePlayer = startingPlayer
         eventMessage = `Yeni bulmaca. Sıra ${contestants[activePlayer]}.`
         addRoundLogEvent({
@@ -4940,17 +4940,29 @@
         document.querySelector('.nav-actions').insertAdjacentHTML('beforeend', soundControls())
         // Capture before inline handlers. The buttons are replaced on every turn,
         // and the next-puzzle button becomes the spin button under the pointer.
-        const turnClickGuardMs = 300
-        let nextTurnClickAt = -Infinity
+        let nextPointerAt = -Infinity
+        let lastAction = ''
+        let repeatUntil = -Infinity
         app.addEventListener('click', event => {
-          // Keyboard and assistive activations have no pointer click count.
-          if (!event.detail || !event.target.closest('button[data-turn-action]:enabled')) return
-          if (event.timeStamp < nextTurnClickAt) {
+          const button = event.target.closest('button[data-turn-action]:enabled')
+          if (!button) return
+          // The primary control changes from next puzzle to spin in the same spot.
+          // keyboardSpin dispatches a synthetic click. Enter then Space is a deliberate shortcut change.
+          const action = !event.isTrusted && button.matches('.wheel-spin-action') ? 'space' : button.getAttribute('onclick')
+          const repeat = action === lastAction || (lastAction === 'nextPuzzle()' && action === 'spin()')
+          const advancing = button.matches('.wheel-spin-action') && puzzleSolved
+          if ((event.detail && event.timeStamp < nextPointerAt) ||
+              (repeat && !advancing && event.timeStamp < repeatUntil)) {
             event.preventDefault()
             event.stopImmediatePropagation()
             return
           }
-          nextTurnClickAt = event.timeStamp + turnClickGuardMs
+          if (event.detail) nextPointerAt = event.timeStamp + 300
+          lastAction = action
+          repeatUntil = button.matches('.secondary-action, .wheel-spin-action, #extend-game') ? event.timeStamp + 600 : -Infinity
+        }, true)
+        app.addEventListener('keydown', event => {
+          if (event.repeat && event.key === 'Enter' && event.target.closest('button[data-turn-action]')) event.preventDefault()
         }, true)
         document.addEventListener('pointerdown', dismissOutside)
         document.addEventListener('focusin', dismissOutside)
