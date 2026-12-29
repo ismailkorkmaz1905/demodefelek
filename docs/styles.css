@@ -1732,6 +1732,17 @@
       [data-fullscreen], #preview-message, #fullscreen-status { grid-column: 1/-1; gap: 6px; justify-content: center; }
       #preview-message, #fullscreen-status { color: #ffdc7e; }
       #preview-message:empty, #fullscreen-status:empty { display: none; }
+      #host-controls:has(#sound-panel[open]) { max-height:calc(100dvh - 108px); scroll-padding-bottom:42px; }
+      #sound-panel { grid-column:1/-1; min-width:0; border-block:1px solid #508098; padding:4px 0; }
+      #sound-panel summary { cursor:pointer; color:#ffdc7e; padding:11px 4px; font-size:16px; }
+      #sound-panel .sound-level { margin:5px 4px 10px; }
+      #sound-panel h3 { color:#a2e6f1; margin:12px 0 4px; font:inherit; }
+      .sfx-row { display:flex; align-items:center; gap:8px; padding:2px 0; }
+      .settings-popup .sfx-row label { display:flex; align-items:center; gap:9px; flex:1; min-height:42px; cursor:pointer; }
+      .sfx-row input { flex:none; width:20px; height:20px; min-height:0; margin:0 0 0 3px; padding:0; accent-color:#ffdc7e; }
+      .sfx-row small { display:block; color:#c3dfeb; font-weight:500; }
+      #preview-message { position:sticky; bottom:0; display:block; padding:7px; background:#073851; }
+      #preview-message:empty { display:none; }
       .spin-overlay b:focus { outline: none; }
       @media (pointer: coarse) {
         [data-settings] { width: 44px; height: 44px; }
