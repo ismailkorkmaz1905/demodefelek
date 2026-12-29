@@ -5,8 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demodefelek</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./styles.css?v=7b569ed">
+    <link rel="stylesheet" href="./styles.css?v=d0488e5">
     <style>
+      #guess-review { width:min(420px,94vw); padding:20px; font:600 17px/1.35 var(--font-body); }
+      #guess-review::backdrop { background:#042139cf; }
+      #guess-review p { margin:0 0 10px; }
+      #guess-review small { display:block; margin-bottom:14px; }
+      #guess-review footer { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; }
+      #guess-review button { margin:0; }
       nav [data-fullscreen] {
         display:grid; place-items:center; width:38px; min-height:38px; padding:0; margin:0;
         background:#0b516d; color:white; border:0;
@@ -97,8 +103,8 @@
       </section>
       <section>
         <h3>Çarkta ne var?</h3>
-        <p><b>İflas</b> sadece bu turdaki puanını siler. <b>Pas</b> puanını korur. İkisinde de sıra geçer.</p>
-        <p><b>Rakipten 250</b> gelirse bu turda en çok puanı olan rakibinden en fazla 250 puan alırsın. Puanlar eşitse listede önce gelen rakipten alırsın. Puan yoksa tekrar çevir.</p>
+        <p>24 eşit dilimde <b>2 İflas</b> ve <b>1 Pas</b> var. İflas tur puanını siler, Pas korur. İkisinde de sıra geçer.</p>
+        <p><b>Rakipten 300</b> ile tur lideri rakipten en fazla 300 alırsın. Eşitlikte iki rakipten 150’şer, üçünden 100’er alırsın. Herkes en fazla tur puanı kadar verir. Puan yoksa tekrar çevir.</p>
         <p><b>Serbest Harf</b> ile istediğin harfi ücretsiz seçersin. Puan kazanmazsın.</p>
         <p><b>Tekrar Çevir</b> gelirse çarkı yine sen çevirirsin.</p>
       </section>
@@ -809,8 +815,8 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Canlı · 29.12.2026 · 2'
-      const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 8, categories: null, progressive: false }
+      const buildLabel = 'Canlı · 29.12.2026 · 9'
+      const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
       let gameEnded = ''
@@ -841,6 +847,7 @@
       let activeRoundPuzzle = null
       let guessed = []
       let wrongLetters = []
+      let reviewedGuess = ''
       let wheel = 'Hazır'
       let currentSegment = null
       let eventMessage = 'Çark hazır. İsterseniz doğrudan çözün.'
@@ -873,18 +880,32 @@
       const DEFAULT_VOLUME = 45
       const soundSettings = readSaved(soundStorageKey, { level: DEFAULT_VOLUME, muted: false },
         (data) => Number.isInteger(data?.level) && data.level >= 0 && data.level <= 100 && typeof data.muted === 'boolean')
+      // Older settings contain only the master level and mute switch.
+      const soundGroups = [
+        ['Harf ve cevap', ['hit', 'miss', 'win', 'wrong']],
+        ['Çark', ['ratchet', 'pass', 'bankrupt', 'stop', 'double', 'free', 'steal', 'again']],
+        ['Diğer', ['score', 'reveal', 'warning', 'timeout']],
+      ]
+      const defaultSounds = new Set(['hit', 'miss', 'win', 'wrong', 'ratchet', 'pass', 'bankrupt'])
+      const savedSounds = soundSettings.enabled
+      soundSettings.enabled = Object.fromEntries(soundGroups.flatMap(([, keys]) =>
+        keys.map(key => [key, typeof savedSounds?.[key] === 'boolean' ? savedSounds[key] : defaultSounds.has(key)])))
       let audioContext = null
       let masterGain = null
       let activeCue = null
       let cueVersion = 0
-      const recordedEffects = scoreOnly ? {} : loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
+      let pendingWrongCue = null
+      const recordedEffects = scoreOnly ? {} : loadRecordings({
+        bankrupt: './iflas-1.mp3', pass: './pas_vUpGBiB.mp3',
+        win: './sesler/can.wav', wrong: './sesler/uyari.wav',
+      })
       let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
       const POINTER_ANGLE_DEG = -90
       const SEGMENT_START_OFFSET_DEG = -90
       const EXTRA_FULL_TURNS = 5
-      const STEAL_LIMIT = 250
+      const STEAL_LIMIT = 300
       const MIN_SPIN_DURATION_MS = 5000
       const MAX_SPIN_DURATION_MS = 10000
       const wheelSegments = [
@@ -908,7 +929,7 @@
         { label: '750', kind: 'points', value: 750, color: '#22C55E' },
         { label: '100', kind: 'points', value: 100, color: '#F4C430' },
         { label: '250', kind: 'points', value: 250, color: '#22B8CF' },
-        { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
+        { label: '750', kind: 'points', value: 750, color: '#22C55E' },
         { label: '1000', kind: 'points', value: 1000, color: '#F59E0B' },
         { label: '400', kind: 'points', value: 400, color: '#1593B1' },
         { label: '500', kind: 'points', value: 500, color: '#F97316' },
@@ -1828,8 +1849,18 @@
             ${host ? `
               <div class="solve-row">
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
-                <button onclick="solve(event)" ${locked ? 'disabled' : ''}>Tahmin Et</button>
+                <button data-turn-action onclick="solve(event)" ${locked ? 'disabled' : ''}>Tahmin Et</button>
               </div>
+              <dialog id="guess-review" class="panel" aria-labelledby="guess-title" aria-describedby="guess-note"
+                onclose="if (this.isConnected) document.getElementById('solve-input')?.focus()">
+                <h2 id="guess-title">Yazım hatası olabilir</h2>
+                <p>Cevabı kontrol et. Yanlış saymak istiyor musun?</p>
+                <small id="guess-note">Düzeltirsen bu sıradaki ilk farklı tahmin doğrudan değerlendirilir.${awaitingLetter ? ' Süre işliyor.' : ''}</small>
+                <footer>
+                  <button type="button" data-turn-action onclick="solve(event, true)">Yanlış say</button>
+                  <button type="button" class="primary" autofocus onclick="this.closest('dialog').close()">Düzelt</button>
+                </footer>
+              </dialog>
               <p class="eyebrow letter-prompt">${awaitingLetter ? 'Harf seç' : 'Harfler'}</p>
               <div class="keyboard" role="group" aria-label="Harfler" ${awaitingLetter && !paused ? 'data-next-action' : ''}>
                 ${[...keyboard].map((letter) => {
@@ -1869,9 +1900,10 @@
           case 'free': return 'Sesli harf de ücretsiz. Harf puanı yok.'
           case 'again': return `${contestants[activePlayer]} bir kez daha çevirecek.`
           case 'steal': {
-            const { target, amount } = transferPlan()
-            return amount ? `${contestants[target.index]} → ${contestants[activePlayer]} • ${amount} tur puanı`
-              : 'Alınacak puan yok. Tekrar çevirin.'
+            const { targets, each, amount } = transferPlan(segment.value)
+            if (!amount) return 'Alınacak puan yok. Tekrar çevirin.'
+            const from = targets.length === 1 ? contestants[targets[0].index] : `${targets.length} eşit rakip × ${each}`
+            return `${from} → ${contestants[activePlayer]} • ${amount} tur puanı`
           }
           default: return ''
         }
@@ -2101,7 +2133,7 @@
       function splitWheelLabel(label) {
         if (label === 'SERBEST HARF') return ['SERBEST', 'HARF']
         if (label === 'TEKRAR ÇEVİR') return ['TEKRAR', 'ÇEVİR']
-        if (label === 'RAKİPTEN 250') return ['RAKİPTEN', '250']
+        if (label.startsWith('RAKİPTEN ')) return label.split(' ')
         return [label]
       }
 
@@ -2298,20 +2330,26 @@
               <button type="button" id="score-window" onclick="openScoreWindow()">Puan penceresi</button>
               <button type="button" id="score-edit-open" onclick="openScoreEdit()">Puan düzelt</button>
               <div id="fullscreen-status" role="status"></div>
-            <div class="sound-level">
-              <label>Efekt sesi
-                <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
-                  aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
-              </label>
-              <output data-sfx-level>%${soundSettings.level}</output>
-            </div>
-              <label>Sesleri dene
-                <select id="preview-effect" aria-label="Ses efekti">
-                  ${Object.entries(effects).map(([key, [name]]) => `<option value="${key}">${name}</option>`).join('')}
-                </select>
-              </label>
-              <button type="button" onclick="previewSound()">Dinle</button>
-              <span role="status" id="preview-message"></span>
+              <details id="sound-panel">
+                <summary>Sesler</summary>
+                <div class="sound-level">
+                  <label>Efekt sesi
+                    <input type="range" min="0" max="100" value="${soundSettings.level}" data-sfx-volume
+                      aria-label="Efekt sesi" oninput="setSoundLevel(this.value)" onchange="saveSoundSettings()" />
+                  </label>
+                  <output data-sfx-level>%${soundSettings.level}</output>
+                </div>
+                ${soundGroups.map(([title, keys]) => `<h3>${title}</h3>
+                  ${keys.map(key => `<div class="sfx-row">
+                    <label><input type="checkbox" data-effect="${key}" ${soundSettings.enabled[key] ? 'checked' : ''}
+                      onchange="setEffectEnabled(this)" />
+                      <span>${effects[key][0]}${key === 'score' ? '<small>Puanlı harfte doğru harf sesinin yerine çalar.</small>' : ''}</span>
+                    </label>
+                    <button type="button" data-preview="${key}" aria-label="${effects[key][0]} sesini dinle"
+                      onclick="previewSound(this.dataset.preview)">Dinle</button>
+                  </div>`).join('')}`).join('')}
+                <span role="status" id="preview-message"></span>
+              </details>
               <div id="game-resets" hidden>
                 <button type="button" id="pause-play" onclick="togglePause()">Sohbet molası</button>
                 <button type="button" id="end-game" onclick="finishGame()">Oyunu Bitir</button>
@@ -2330,6 +2368,7 @@
         document.getElementById(control.getAttribute('aria-controls')).hidden = true
         control.setAttribute('aria-expanded', 'false')
         if (returnFocus) control.focus({ preventScroll: true })
+        document.getElementById('sound-panel').open = false
         document.querySelector('#preview-message').textContent = ''
         document.querySelector('#fullscreen-status').textContent = ''
       }
@@ -2397,6 +2436,14 @@
 
       function saveSoundSettings() {
         writeSaved(soundStorageKey, soundSettings)
+      }
+
+      function setEffectEnabled(field) {
+        const key = field.dataset.effect
+        soundSettings.enabled[key] = field.checked
+        if (!field.checked && activeCue?.key === key) fadeCue()
+        document.getElementById('preview-message').textContent = ''
+        saveSoundSettings()
       }
 
       function setSoundLevel(value) {
@@ -2468,19 +2515,20 @@
         bankrupt: ['İFLAS', 396, .92, ['drop',0,176,210,1], ['bolt',148,108,47,.54], ['drop',166,108,106,.60]],
         pass: ['PAS', 123, .55, ['wood',0,343,16,1], ['wood',28,286,12,.33]],
         double: ['600 puan', 273, .76, ['brass',0,591,33,.69], ['brass',76,897,44,1]],
-        steal: ['Rakipten 250', 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
+        steal: [`Rakipten ${STEAL_LIMIT}`, 214, .74, ['brush',0,485,87,1], ['bolt',92,315,18,.78]],
         free: ['Serbest harf', 195, .59, ['brass',0,1063,34,1]],
         again: ['Tekrar çevir', 222, .66, ['wood',0,283,16,.84], ['wood',93,304,24,1]],
         ratchet: ['Çark tıkı', 66, .20, ['wood',0,483,7,1], ['bolt',9,812,4,.37]],
         stop: ['Çark duruşu', 147, .73, ['bolt',0,224,23,1], ['wood',21,378,13,.41]],
-        hit: ['Doğru harf', 234, .70, ['brass',0,817,50,1]],
-        miss: ['Yanlış harf', 150, .55, ['buzz',0,167,88,1]],
+        hit: ['Doğru harf', 234, .96, ['brass',0,817,50,1]],
+        miss: ['Yanlış harf', 240, .96, ['buzz',0,330,150,1]],
         score: ['Puan kazanma', 252, .74, ['wood',0,336,12,.68], ['brass',22,693,52,1]],
-        win: ['Doğru cevap ve tur zaferi', 398, .83, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
-        wrong: ['Yanlış cevap', 318, .70, ['buzz',0,128,246,1]],
+        win: ['Doğru cevap ve tur zaferi', 398, .96, ['brass',0,736,81,1], ['brass',92,741,70,.52]],
+        wrong: ['Yanlış cevap', 318, .96, ['buzz',0,128,246,1]],
         warning: ['Son beş saniye', 85, .30, ['wood',0,705,10,1]],
         timeout: ['Süre doldu', 280, .63, ['buzz',0,207,67,1], ['buzz',119,207,71,.94]],
       }
+      effects.reveal = ['Sunucu harf açtı', ...effects.hit.slice(1)]
       const soundBuffers = new Map()
 
       function studioSample(context, key, variant) {
@@ -2549,7 +2597,41 @@
         return buffer
       }
 
-      // Decode the two host recordings silently. Only a gesture opens the output device.
+      // Selected cues, provenance and CC0 credits: ./sesler/kaynaklar.json
+      // Match the lab's relative levels. Its fixed references were attenuated by
+      // 5 dB there, while the game keeps their original gains and master level.
+      const labGainDb = { hit: 3.133, miss: .374, win: -10.693, wrong: -8.793 }
+
+      // Same 48 kHz samples as the lab's wood and latch, even on 44.1 kHz devices.
+      function letterSample(context, key) {
+        if (soundBuffers.has(key)) return soundBuffers.get(key)
+        const duration = key === 'hit' ? 170 : 211
+        const buffer = context.createBuffer(1, duration * 48, 48000)
+        const out = buffer.getChannelData(0)
+        const { sin, exp, min, max } = Math
+        const tau = 2 * Math.PI
+        let seed = 49153 + duration, air = 0
+        for (let i = 0; i < out.length; i++) {
+          const t = i / 48000, w = tau * t
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+          air += .17 * (seed / 2147483648 - 1 - air)
+          let v
+          if (key === 'hit') {
+            v = (.72 * sin(w * 546) + .28 * sin(w * 1350)) * exp(-38*t)
+              + (.48 * sin(w * 2100) + air) * exp(-135*t)
+          } else {
+            const u = max(0, t - .044)
+            v = (.48 * sin(w * 735) + air) * exp(-115*t)
+              + (u ? .87 * sin(tau * u * 247) + .41 * sin(tau * u * 978) + 1.6 * air : 0)
+                * min(1, u * 980) * exp(-39*u)
+          }
+          out[i] = v * min(1, t*580, (out.length-1-i)/672) * .5
+        }
+        soundBuffers.set(key, buffer)
+        return buffer
+      }
+
+      // Decode silently. Only a gesture opens the output device.
       function loadRecordings(files) {
         const clips = {}
         for (const [key, url] of Object.entries(files)) {
@@ -2557,9 +2639,11 @@
           clip.ready = (async () => {
             try {
               const response = await fetch(url)
-              if (!response.ok || !/^audio\/(?:mpeg|mp3)(?:;|$)/i.test(response.headers.get('Content-Type'))) return
+              const wav = url.endsWith('.wav')
+              const mime = wav ? /^audio\/(?:wav|x-wav|wave)(?:;|$)/i : /^audio\/(?:mpeg|mp3)(?:;|$)/i
+              if (!response.ok || !mime.test(response.headers.get('Content-Type'))) return
               const data = await response.arrayBuffer()
-              const decoder = new OfflineAudioContext(1, 1, 44100)
+              const decoder = new OfflineAudioContext(1, 1, wav ? 48000 : 44100)
               clip.buffer = await decoder.decodeAudioData(data)
             } catch {
               // Missing, corrupt or unsupported audio uses the existing studio cue.
@@ -2584,7 +2668,9 @@
         activeCue = null
       }
 
-      function playCue(eventId, key, variant = 0) {
+      function playCue(eventId, key, variant = 0, preview = false) {
+        if (!preview && !soundSettings.enabled[key]) return
+        if (!preview && key === 'warning' && activeCue) return
         if (eventId && audioPlayedEvents.has(eventId)) return
         const context = getAudioContext()
         if (!context) return
@@ -2601,9 +2687,11 @@
         if (clip && !clip.settled) {
           // One bounded wait, never replay a stale cue after a mute, reset or new event.
           const version = ++cueVersion
+          if (key === 'wrong' && !preview) pendingWrongCue = version
           const timeout = new Promise(resolve => window.setTimeout(resolve, 600))
           Promise.race([clip.ready, timeout]).then(() => {
-            if (version === cueVersion && masterVolume() && context === audioContext)
+            if (pendingWrongCue === version) pendingWrongCue = null
+            if (version === cueVersion && masterVolume() && context === audioContext && (preview || soundSettings.enabled[key]))
               startCue(context, key, variant, clip.buffer)
           })
           return true
@@ -2614,8 +2702,12 @@
       function startCue(context, key, variant, recording) {
         try {
           const source = context.createBufferSource()
-          source.buffer = recording || studioSample(context, key, variant)
+          const letter = key === 'hit' || key === 'miss'
+          source.buffer = letter ? letterSample(context, key) : recording || studioSample(context, key, variant)
           const envelope = context.createGain()
+          // Leave the old offline answer fallback and every other cue at unity.
+          if (letter || (recording && key in labGainDb))
+            envelope.gain.value = 10 ** ((labGainDb[key] + 5) / 20)
           const start = context.currentTime + (activeCue ? .009 : 0)
           fadeCue()
           source.connect(envelope)
@@ -2635,7 +2727,12 @@
         }
       }
 
-      function playMechanicalWheelClick(variant) { playCue(null, 'ratchet', variant) }
+      function playMechanicalWheelClick(variant) {
+        // Preserve a cold-load wrong answer through an immediate Space.
+        if (pendingWrongCue === cueVersion) return
+        // Skip early ticks while the preceding answer is still audible.
+        if (!activeCue || activeCue.key === 'ratchet') playCue(null, 'ratchet', variant)
+      }
       function playSpinStop(id) { playCue(id, 'stop') }
 
       function scheduleWheelTicks(spinResult) {
@@ -2656,7 +2753,12 @@
       }
 
       function playWheelSpin(spinResult) {
-        stopAllSounds()
+        stopWheelSpin()
+        // Let a wrong answer finish loading before the first audible tick.
+        if (pendingWrongCue !== cueVersion) {
+          if (['miss', 'hit', 'score', 'wrong', 'timeout'].includes(activeCue?.key)) cueVersion++
+          else fadeCue()
+        }
         getAudioContext()
         wheelSpinAudio = scheduleWheelTicks(spinResult)
       }
@@ -2687,17 +2789,16 @@
       function playRoundWin(id) { playCue(id, 'win') }
       function playGameWin(id) { playCue(id, 'win') }
 
-      function previewSound() {
+      function previewSound(key) {
         const message = document.querySelector('#preview-message')
-        const key = document.querySelector('#preview-effect').value
         if (!masterVolume()) {
           message.textContent = 'Ses kapalı. Üst çubuktan sesi açın.'
           return
         }
-        const played = playCue(null, key)
+        const played = playCue(null, key, 0, true)
         message.textContent = played === false || !audioContext
           ? 'Efekt çalınamadı. Tarayıcıdaki ses iznini kontrol edin.'
-          : effects[key][0]
+          : effects[key][0] + (soundSettings.enabled[key] ? '' : ' · Oyunda kapalı')
       }
 
       function playSegmentResultSound(segment, spinId) {
@@ -2802,7 +2903,8 @@
       }
 
       const reminders = [
-        'Çark 600’de durduysa cevapta iki S bulmak 1.200 puan kazandırır.',
+        'Çarkta iki 750 var. 750 gelirse iki S bulmak 1.500 puan kazandırır.',
+        'Rakipten 300’de iki eşit liderden en fazla 150’şer, üçünden 100’er puan gelir.',
         'Sesli harf için 200 tur puanı ödersin. Yanlışsa geri alamazsın.',
         'Serbest Harf gelirse sesli harfi de ücretsiz seçebilirsin.',
         'İflas sadece bu turun puanını siler.',
@@ -2987,12 +3089,12 @@
         const snapshot = JSON.stringify({
           roundNumber, gameEnded, paused, hintVisible, hintedAnswer, hintUsers, roundGain, hostRevealed, playerNames: contestants,
           version: 1, initial: !roundStarted, settings, scores, puzzle, puzzleIndex, activePlayer, startingPlayer,
-          guessed, wrongLetters, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
+          guessed, wrongLetters, reviewedGuess, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
           timerMs, timerEndsAt: turnDeadline === null ? null : Date.now() + timerMs,
           history: puzzleHistory.map((item) => item.answer),
           events: roundLogEvents.slice(-100),
           rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
-          segmentIndex: spin?.segmentIndex ?? null,
+          wheelVersion: 2, segmentIndex: spin?.segmentIndex ?? null,
           pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
         })
         let tabSaved = false
@@ -3118,6 +3220,13 @@
       function savedRound(raw) {
         const data = JSON.parse(raw)
         if (!validRound(data)) throw Error('Invalid round')
+        // Preserve old PAS draws, including spins still pending at reload.
+        if (data.wheelVersion === undefined && data.segmentIndex === 20) {
+          data.segmentIndex = wheelSegments.findIndex(segment => segment.kind === 'pass')
+          data.rotation = normalizeDegrees(calculateFinalRotationDegrees(0, data.segmentIndex, wheelSegments.length))
+        }
+        // Games saved before round counts were configurable used eight rounds.
+        data.settings.roundCount ??= 8
         // Compatible v1 snapshots keep the original segment index, turn and balance.
         if (['2X', '600 PUAN'].includes(data.lastWheelLabel)) data.lastWheelLabel = '600 puan'
         if (!data.puzzle.hint && !data.puzzle.isCustom) {
@@ -3170,6 +3279,7 @@
         // A visible legacy hint was already public. Its requester was never recorded.
         hintedAnswer = data.hintedAnswer || (hintVisible ? data.puzzle.answer : '')
         hintUsers = data.hintUsers || []
+        reviewedGuess = typeof data.reviewedGuess === 'string' ? data.reviewedGuess : ''
         roundGain = Number.isSafeInteger(data.roundGain) ? data.roundGain : 0
         settings = { ...data.settings }
         for (const [key, value] of Object.entries(defaultSettings)) {
@@ -3211,7 +3321,11 @@
         activeSpinId = data.activeSpinId
         lastWheelLabel = data.lastWheelLabel
         if (data.segmentIndex !== null) {
-          const segment = wheelSegments[data.segmentIndex]
+          let segment = wheelSegments[data.segmentIndex]
+          // An already drawn transfer must settle under the original limit and tie rule.
+          if (data.pending && data.wheelVersion === undefined && segment.kind === 'steal') {
+            segment = { ...segment, label: 'RAKİPTEN 250', value: 250 }
+          }
           const spin = {
             spinId: activeSpinId, segment, segmentIndex: data.segmentIndex, segmentLabel: segment.label,
             segmentValue: segment.value, playerName: contestants[activePlayer], needsRespin: data.needsRespin,
@@ -3258,7 +3372,7 @@
         return `<section class="show-centre"><article class="welcome panel">
           <p class="eyebrow">Demodefelek · Kayıtlı oyun</p>
           <h1>${recovery.gameEnded ? 'Sonuçlar hazır' : 'Yarışmaya devam'}</h1>
-          <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount || 8}
+          <p>${recovery.settings.playerCount} yarışmacı · Tur ${recovery.roundNumber || 1}/${recovery.settings.roundCount}
             ${recovery.paused ? ' · Sohbet molası' : ''}</p>
           <div class="end-buttons">
             <button class="primary" onclick="continueSaved()">${recovery.gameEnded ? 'Sonuçları göster' : 'Kaldığın oyuna devam et'}</button>
@@ -3296,7 +3410,7 @@
               </li>`).join('')}
             </ol>
             <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
-              <button onclick="replayGame()">Aynı ayarlarla oyna</button></div>
+              ${validNewRoundCount(settings.roundCount) ? '<button onclick="replayGame()">Aynı ayarlarla oyna</button>' : ''}</div>
           </article>${confetti()}
         </section>`
       }
@@ -3343,6 +3457,7 @@
         if (!Number.isInteger(seat) || seat < 0 || seat >= activePlayerCount() || seat === activePlayer) return
         if (!confirm(`Sıra ${contestants[activePlayer]} yerine ${contestants[seat]} olsun mu? Puanlar korunur, mola sürer.`)) return
         eventMessage = `Sıra düzeltildi. ${contestants[activePlayer]} → ${contestants[seat]}.`
+        reviewedGuess = ''
         activePlayer = seat
         addRoundLogEvent({id: `seat-${Date.now()}`, type:'host_action', message:eventMessage})
         closeSettings()
@@ -3480,14 +3595,18 @@
         updatePlan()
       }
 
+      function validNewRoundCount(count) {
+        return Number.isInteger(count) && count >= 4 && count <= 48 && count % 4 === 0
+      }
+
       function planFields() {
-        const presets = [5,8,12,20]
+        const presets = [4,8,12,16,20]
         return `<label>Tur sayısı
           <select id="round-count">
-            ${presets.map(n => `<option value="${n}" ${n === settings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
-            <option value="custom" ${presets.includes(settings.roundCount) ? '' : 'selected'}>Özel</option>
+            ${presets.map(n => `<option value="${n}" ${n === defaultSettings.roundCount ? 'selected' : ''}>${n} tur</option>`).join('')}
+            <option value="custom">Özel</option>
           </select>
-          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="1" max="50" value="${settings.roundCount}" hidden />
+          <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="4" max="48" step="4" value="${defaultSettings.roundCount}" hidden />
         </label>
         <label>Soru sırası
           <select id="round-mode">
@@ -3507,7 +3626,7 @@
         const count = uniqueSelectablePuzzles(categories).length
         const message = !choices.length ? 'Oynanabilir soru bulunamadı. Bir soru ekleyin veya hazır havuzu açın.'
           : !count ? 'En az bir kategori seçin.'
-          : !Number.isInteger(roundCount) || roundCount < 1 || roundCount > 50 ? '1 ile 50 arasında bir tam sayı girin.' : ''
+          : !validNewRoundCount(roundCount) ? '4 ile 48 arasında 4’ün katı bir tur sayısı girin.' : ''
         const all = choices.length === categories.length && document.querySelector('#category-picker').dataset.changed !== 'true'
         return { roundCount, categories: all ? null : categories, count, message }
       }
@@ -3723,6 +3842,7 @@
         editError = ''
         guessed = []
         wrongLetters = []
+        reviewedGuess = ''
         wheel = 'Hazır'
         currentSegment = null
         wheelState = 'idle'
@@ -3768,7 +3888,7 @@
 
       function replayGame() {
         if (currentView !== 'game' || !gameEnded || isSpinning()) return
-        if (!currentPuzzlePool().length) return goToConfig()
+        if (!validNewRoundCount(settings.roundCount) || !currentPuzzlePool().length) return goToConfig()
         if (confirmNewGame(false)) beginGame()
       }
 
@@ -4002,6 +4122,7 @@
 
       function advanceTurnAfterSpin() {
         clearTimer()
+        reviewedGuess = ''
         activePlayer = getNextPlayerIndex(activePlayer)
         awaitingLetter = false
         timerRemaining = 30
@@ -4055,7 +4176,7 @@
             ? `${playerName} • ${letter} harfi · ${occurrenceCount} × ${formatPoints(wheelValue)} = +${formatPoints(gained)} puan`
             : `${playerName} • ${letter} harfi · ${freeLetter ? 'Ücretsiz, 0 puan' : '−200 tur puanı'}`
           if (!isPuzzleFullyRevealed(currentPuzzle().answer, guessed)) {
-            const cue = gained > 0 ? playScoreWin : playCorrectLetter
+            const cue = gained > 0 && soundSettings.enabled.score ? playScoreWin : playCorrectLetter
             cue(`letter-${activeSpinId}-${letter}`)
           }
           addRoundLogEvent({
@@ -4133,6 +4254,7 @@
       }
 
       function closePuzzle() {
+        reviewedGuess = ''
         puzzleSolved = true
         stopWheelSpin()
         clearTimer()
@@ -4180,6 +4302,7 @@
         if (isGameActionLocked()) return
         stopWheelSpin()
         clearTimer()
+        reviewedGuess = ''
         activePlayer = getNextPlayerIndex(activePlayer)
         awaitingLetter = false
         wheel = 'Hazır'
@@ -4232,7 +4355,7 @@
         } else {
           guessed.push(revealedLetter)
           eventMessage = 'Sunucunun açtığı harfler puan kazandırmaz.'
-          playCorrectLetter(`reveal-letter-${revealedLetter}-${Date.now()}`)
+          playCue(`reveal-letter-${revealedLetter}-${Date.now()}`, 'reveal')
         }
         addRoundLogEvent({
           id: `host-reveal-${revealedLetter}-${Date.now()}`,
@@ -4252,19 +4375,45 @@
         solve(event)
       }
 
-      function solve(inputEvent) {
-        if (isGameActionLocked() || expireIfDue(inputEvent)) return
+      // This comparison can only ask the host to check the spelling. It never awards points.
+      function possibleTypo(guess, answer) {
+        if (answer.length < 4 || Math.abs(guess.length - answer.length) > 1) return false
+        const plain = key => key.normalize('NFD').replace(/\p{M}/gu, '')
+        const a = plain(guess), b = plain(answer)
+        if (a === b) return true
+        if (answer.length < 6) return false
+
+        // Only longer phrases allow a Turkish keyboard difference alongside a single edit.
+        const x = answer.length >= 9 ? a : guess
+        const y = answer.length >= 9 ? b : answer
+        let i = 0
+        while (i < Math.min(x.length, y.length) && x[i] === y[i]) i++
+        if (x.length > y.length) return x.slice(i + 1) === y.slice(i)
+        if (x.length < y.length) return x.slice(i) === y.slice(i + 1)
+        return x.slice(i + 1) === y.slice(i + 1) ||
+          (x[i] === y[i + 1] && x[i + 1] === y[i] && x.slice(i + 2) === y.slice(i + 2))
+      }
+
+      function solve(inputEvent, countWrong = false) {
+        const review = document.getElementById('guess-review')
+        if (!review || review.open !== countWrong || isGameActionLocked() || expireIfDue(inputEvent)) return
         const input = document.querySelector('#solve-input')
         if (!input?.value.trim()) return
         const value = normalizeTurkishText(input.value)
         if (!value) return
         const playerName = contestants[activePlayer]
         const answer = currentPuzzle().answer
-        const correct = isForeignName(answer)
-          ? foreignKey(input.value) === foreignKey(answer)
-          : value === answerKey(answer)
-        if (correct) {
+        const guessKey = isForeignName(answer) ? foreignKey(input.value) : value
+        const target = answerKey(answer)
+        if (countWrong && guessKey !== reviewedGuess) return
+        if (guessKey === target) {
           finalizePuzzleIfSolved(playerName, true)
+        } else if (!countWrong && (!reviewedGuess || reviewedGuess === guessKey) && possibleTypo(guessKey, target)) {
+          // One distinct review per turn, including after reload. Keep the original deadline.
+          reviewedGuess = guessKey
+          saveRound()
+          if (!controllerBlocked) review.showModal()
+          return
         } else {
           const previousRoundScore = scores[activePlayer].round
           scores[activePlayer].round = Math.max(0, scores[activePlayer].round - 250)
@@ -4315,6 +4464,7 @@
         puzzleIndex = selectNextPuzzleIndex()
         guessed = []
         wrongLetters = []
+        reviewedGuess = ''
         wheel = 'Hazır'
         currentSegment = null
         wheelState = 'idle'
@@ -4424,19 +4574,20 @@
         return [...answer].filter(char => letterKey(char, foreign) === target).length
       }
 
-      function transferPlan() {
-        const target = scores
-          .slice(0, activePlayerCount())
+      function transferPlan(limit) {
+        const rivals = scores.slice(0, activePlayerCount())
           .map((score, index) => ({ score, index }))
-          .filter((player) => player.index !== activePlayer)
-          .sort((a, b) => b.score.round - a.score.round || a.index - b.index)
-          .at(0)
-        return { target, amount: Math.min(STEAL_LIMIT, target?.score.round || 0) }
+          .filter(player => player.index !== activePlayer && player.score.round > 0)
+        const highest = Math.max(0, ...rivals.map(player => player.score.round))
+        const targets = rivals.filter(player => player.score.round === highest)
+        if (limit === 250 && targets.length > 1) targets.length = 1
+        const each = targets.length ? Math.min(highest, limit / targets.length) : 0
+        return { targets, each, amount: each * targets.length }
       }
 
       function stealFromLeader() {
         const playerCount = activePlayerCount()
-        const { target, amount } = transferPlan()
+        const { targets, each, amount } = transferPlan(currentSegment.value)
         lastWheelLabel = amount ? `Rakipten ${amount} puan` : 'Puan alınamadı'
         if (!amount) {
           awaitingLetter = false
@@ -4451,10 +4602,8 @@
           })
           return
         }
-        const targetName = contestants[target.index]
-        const activeRoundBefore = scores[activePlayer].round
-        const targetRoundBefore = target.score.round
-        target.score.round -= amount
+        const targetName = targets.map(player => contestants[player.index]).join(', ')
+        for (const target of targets) target.score.round -= each
         scores[activePlayer].round += amount
         addRoundLogEvent({
           id: `steal-${displayedSpinResult?.spinId || Date.now()}`,
@@ -4464,7 +4613,7 @@
           pointsChange: amount,
           roundScore: scores[activePlayer].round,
           totalScore: displayedTotalScore(scores[activePlayer]),
-          message: `${contestants[activePlayer]}, ${targetName}'den ${formatPoints(amount)} tur puanı aldı. ${contestants[activePlayer]} tur puanı: ${formatPoints(activeRoundBefore)} -> ${formatPoints(scores[activePlayer].round)}. ${targetName} tur puanı: ${formatPoints(targetRoundBefore)} -> ${formatPoints(target.score.round)}.`,
+          message: `${targetName} → ${contestants[activePlayer]} • ${targets.length} × ${each} = ${amount} tur puanı`,
         })
       }
 
@@ -4638,7 +4787,7 @@
             closeSettings(true)
             return
           }
-          if (!document.fullscreenElement || isSpinning() || scoreDialog.open || document.querySelector('#rules[open]')) return
+          if (!document.fullscreenElement || isSpinning() || document.querySelector('dialog[open]')) return
           event.preventDefault()
           document.querySelector('[data-fullscreen]').click()
         })
