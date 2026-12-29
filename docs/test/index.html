@@ -3150,7 +3150,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 18'
+      const buildLabel = 'Test · 29.12.2026 · 19'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3856,7 +3856,7 @@
         renderConfig()
         document.getElementById('bulk-summary').textContent = customPuzzleNotice + (customPuzzleSettings.includeCustomPuzzles
           ? ' Yukarıda Seçimi temizle’ye basıp kendi kategorinizi seçin.'
-          : ' Havuz ayarlarından özel soruları açın.')
+          : ' Soru kaynaklarından “Sunucu sorularını kullan” seçeneğini açın.')
       }
 
       function addManualCustomPuzzle() {
@@ -3873,7 +3873,7 @@
           return
         }
         if (customPuzzleExists(answer)) {
-          customPuzzleNotice = 'Bu cevap zaten havuzda var.'
+          customPuzzleNotice = 'Bu cevap zaten seçkide var.'
           renderConfig()
           return
         }
@@ -3950,16 +3950,16 @@
       }
 
       function deleteCustomPuzzle(id) {
-        if (!confirm('Bu özel soruyu silmek istediğine emin misin?')) return
+        if (!confirm('Bu soruyu seçkiden silmek istiyor musunuz?')) return
         if (!savePuzzlePool(customPuzzleStorageKey, customPuzzles.filter((puzzle) => puzzle.id !== id))) return
         customPuzzleNotice = 'Soru silindi.'
         renderConfig()
       }
 
       function clearCustomPuzzles() {
-        if (!confirm('Tüm özel sorular silinecek. Bu işlem hazır soru havuzunu etkilemez. Devam etmek istiyor musun?')) return
+        if (!confirm('Sunucu Seçkisi’ndeki tüm sorular silinecek. Hazır sorular korunacak. Devam etmek istiyor musunuz?')) return
         if (!savePuzzlePool(customPuzzleStorageKey, [])) return
-        customPuzzleNotice = 'Özel sorular temizlendi.'
+        customPuzzleNotice = 'Sunucu Seçkisi temizlendi.'
         renderConfig()
       }
 
@@ -3967,7 +3967,7 @@
         const includeBuiltInPuzzles = document.querySelector('#include-built-in')?.checked === true
         const includeCustomPuzzles = document.querySelector('#include-custom')?.checked === true
         if (!includeBuiltInPuzzles && !includeCustomPuzzles) {
-          customPuzzleNotice = 'En az bir havuz açık kalmalı.'
+          customPuzzleNotice = 'En az bir soru kaynağı açık kalmalı.'
           renderConfig()
           return
         }
@@ -3975,7 +3975,7 @@
         if (!writeSaved(customPuzzleSettingsStorageKey, next)) return
         customPuzzleSettings = next
         if (!roundStarted) puzzleIndex = selectNextPuzzleIndex()
-        customPuzzleNotice = 'Havuz ayarları güncellendi.'
+        customPuzzleNotice = 'Soru kaynakları güncellendi.'
         renderConfig()
       }
 
@@ -4046,21 +4046,21 @@
         const result = parseCustomCsvImport(text)
         customPuzzleImportErrors = result.errors
         if (result.failed || !result.imported.length) {
-          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Mevcut özel soru havuzu korundu.'
+          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Sunucu Seçkisi korundu.'
           renderConfig()
           return
         }
 
-        const confirmed = confirm(`Bu işlem mevcut özel soru havuzunu tamamen değiştirecek. Elle eklediğiniz sorular dahil tüm mevcut özel sorular silinecek ve yalnızca yüklediğiniz dosyadaki sorular kullanılacak. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
+        const confirmed = confirm(`Sunucu Seçkisi’ndeki tüm sorular silinecek ve yerlerine dosyadaki sorular eklenecek. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
         if (!confirmed) {
-          customPuzzleImportSummary = 'Yükleme iptal edildi. Mevcut özel soru havuzu korunuyor.'
+          customPuzzleImportSummary = 'Yükleme iptal edildi. Sunucu Seçkisi korundu.'
           renderConfig()
           return
         }
 
         if (!savePuzzlePool(customPuzzleStorageKey, result.imported)) return
         customPuzzleNotice = ''
-        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Eski özel soru havuzu değiştirildi.`
+        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Sunucu Seçkisi dosyadaki sorularla değiştirildi.`
         renderConfig({ reset: customPuzzleStorageKey })
       }
 
@@ -4078,7 +4078,7 @@
           return
         }
         if (customPuzzleExists(answer, id)) {
-          customPuzzleNotice = 'Bu cevap zaten havuzda var.'
+          customPuzzleNotice = 'Bu cevap zaten seçkide var.'
           renderConfig()
           return
         }
@@ -6065,7 +6065,7 @@
               <section class="panel">
                 <p class="eyebrow">Havuz boş</p>
                 <h1>Demodefelek</h1>
-                <p>Oynanabilir soru bulunamadı. Hazır havuzu veya özel soru havuzunu Kurulum ekranından açın.</p>
+                <p>Oynanabilir soru bulunamadı. Kurulum ekranında hazır soruları veya sunucu sorularını açın.</p>
                 <button class="primary" onclick="goToConfig()">Kurulum</button>
               </section>
             </section>
@@ -6262,7 +6262,7 @@
         ensurePlayerState()
         const customList = customPuzzles.length
           ? customPuzzles.map(renderCustomPuzzleEditor).join('')
-          : '<p>Henüz özel soru yok.</p>'
+          : '<p>Seçkiye henüz soru eklenmedi.</p>'
         app.innerHTML = `
           <section class="config-screen">
             <section class="panel">
@@ -6317,7 +6317,7 @@
             </section>
             ${answersVisible || table ? renderManagedPuzzleEditor(rows) : ''}
             <section class="panel">
-              <p class="eyebrow">Kendi Sorularını Yükle</p>
+              <p class="eyebrow">Sunucu Seçkisi</p>
               <h2>Soru Yaz</h2>
               ${customPuzzleNotice ? `<p>${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="config-grid">
@@ -6327,7 +6327,7 @@
                 </label>
                 <label>
                   Kategori
-                  <input id="custom-category" maxlength="40" placeholder="Özel Soru" />
+                  <input id="custom-category" maxlength="40" placeholder="Kategori adı" />
                 </label>
                 <label>
                   İpucu / Başlık
@@ -6355,7 +6355,7 @@
             <section class="panel">
               <h2>Dosyadan Soru Yükle</h2>
               <p>Kendi sorularınızı CSV dosyasıyla yükleyebilirsiniz.</p>
-              <p>CSV yükleme mevcut özel soru havuzunu tamamen değiştirir.</p>
+              <p>CSV yüklemek Sunucu Seçkisi’ndeki tüm soruları dosyadakilerle değiştirir.</p>
               <p>Sütun adları için cevap, kategori, başlık, konuşmacı ve zorluk kullanabilirsiniz. İngilizce başlıklar da geçerlidir.</p>
               <p>Excel kullanıyorsanız dosyanızı CSV olarak kaydedip yükleyin.</p>
               <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka bir cihaza geçecekseniz CSV dosyanızı saklayın.</p>
@@ -6365,25 +6365,25 @@
               ${customPuzzleImportErrors.length ? `<p>${customPuzzleImportErrors.slice(0, 5).map(escapeHtml).join('<br>')}</p>` : ''}
             </section>
             <section class="panel">
-              <h2>Havuz Ayarları</h2>
+              <h2>Soru kaynakları</h2>
               <label>
                 <input id="include-built-in" type="checkbox" ${customPuzzleSettings.includeBuiltInPuzzles ? 'checked' : ''} />
-                Hazır Havuzu Kullan
+                Hazır soruları kullan
               </label>
               <label>
                 <input id="include-custom" type="checkbox" ${customPuzzleSettings.includeCustomPuzzles ? 'checked' : ''} />
-                Özel Havuzu Kullan
+                Sunucu sorularını kullan
               </label>
-              <button class="primary" onclick="updatePuzzlePoolSettings()">Havuz Ayarlarını Kaydet</button>
+              <button class="primary" onclick="updatePuzzlePoolSettings()">Kaynakları kaydet</button>
             </section>
             <section class="panel">
-              <h2>Özel Soru Havuzu</h2>
+              <h2>Sunucu Seçkisi</h2>
               ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
               ${customPuzzleNotice ? `<p role="status">${escapeHtml(customPuzzleNotice)}</p>` : ''}
               <div class="round-log-list">${customList}</div>
               <div class="name-actions">
-                <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Tüm Özel Soruları Temizle</button>
-                <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Özel Soruları Dışa Aktar</button>
+                <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi temizle</button>
+                <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi dışa aktar</button>
               </div>
             </section>
             </div>
