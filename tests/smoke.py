@@ -25,6 +25,7 @@ class StaticFiles(SimpleHTTPRequestHandler):
 
 class Game(unittest.TestCase):
     live = False
+    legacy_pool = False
 
     def setUp(self):
         ctx = browser.new_context(locale="tr-TR", viewport={"width": 1366, "height": 768},
@@ -48,6 +49,10 @@ class Game(unittest.TestCase):
         ctx.set_default_navigation_timeout(65000)
         self.p = p = ctx.new_page()
         self.loc, self.js = p.locator, p.evaluate
+        if self.legacy_pool:
+            # Existing hosts who explicitly emptied their list retain the original 497-question pool.
+            p.add_init_script("""if (localStorage.getItem('demodefelek.test.customPuzzles.v1') === null)
+                localStorage.setItem('demodefelek.test.customPuzzles.v1', '[]')""")
         if not args.stats and not self.live:
             p.add_init_script("""let smokeSeed = 1789;
                 Math.random = () => ((smokeSeed = (Math.imul(smokeSeed, 1664525) + 1013904223) >>> 0) / 2**32)""")
@@ -80,10 +85,64 @@ class LiveReadOnly(Game):
         expect(self.loc(SPIN)).to_be_visible()
         expect(self.loc(".keyboard button")).to_have_count(32)
         expect(self.loc(".wheel-label")).to_have_count(24)
-        expect(self.loc(".round-count")).to_have_text("Tur 1/12")
+        expect(self.loc(".round-count")).to_have_text("Tur 1/10")
+
+
+class HostSelection(Game):
+    themes = ["Şarkı sözü", "Ünlü çiftler", "Atasözü", "Film ve yönetmeni", "Ünlü ve mesleği"]
+
+    def test_default_order_and_visible_themes(self):
+        p = self.p
+        answers = self.js("openingPuzzles.map(p=>p.answer)")
+        self.assertEqual(len(set(answers)), 10)
+        self.assertEqual(answers[-1], "İbrahim Hacıosmanoğlu TFF Başkanı")
+        self.assertEqual(self.js("[settings.playerCount,settings.roundCount,settings.categories]"),
+                         [5, 10, ["Sunucu Seçkisi"]])
+        self.assertEqual(self.js("currentPuzzle().answer"), answers[0])
+        p.click("nav [data-settings]")
+        p.click('[data-view="setup"]')
+        expect(self.loc("#round-count")).to_have_value("10")
+        expect(self.loc("#player-count-select")).to_have_value("5")
+        expect(self.loc("[name=category]:checked")).to_have_count(1)
+        expect(self.loc("[name=category]:checked")).to_have_value("Sunucu Seçkisi")
+        expect(self.loc("#answer-editors")).to_be_hidden()
+        expect(self.loc("#pick-content")).to_be_hidden()
+        p.click('[onclick="applyConfig()"]')
+        for i, answer in enumerate(answers):
+            if i in (1, 9):
+                p.reload()
+                p.wait_for_selector(INPUT)
+            self.assertEqual(self.js("currentPuzzle().answer"), answer)
+            expect(self.loc(".category-strip span:first-child")).to_have_text(self.themes[i//2])
+            self.assertEqual(self.loc(".tile.revealed").count(), 0)
+            self.assertNotIn(answer, p.inner_text("body"))
+            p.fill(INPUT, answer.replace(",", ""))
+            p.press(INPUT, "Enter")
+            if i != 9:
+                p.press(SPIN, "Enter")
+        expect(self.loc("#extend-game")).to_be_disabled()
+        self.assertEqual(self.js("scores.map(s=>s.total)"), [4000]*5)
+
+    def test_only_solver_banks_temporary_points(self):
+        self.js("""()=>{
+            scores = [300,500,100,0,750].map(round=>({round,total:2000}))
+            activePlayer=2; roundStarted=true; route()
+        }""")
+        self.p.fill(INPUT, self.js("currentPuzzle().answer"))
+        self.p.press(INPUT, "Enter")
+        self.js("solve(); revealLetter(); finalizePuzzleIfSolved(contestants[2],true)")
+        expected = [2000,2000,4100,2000,2000]
+        self.assertEqual(self.js("scores.map(s=>s.total)"), expected)
+        self.assertEqual(self.js("scores.map(s=>s.round)"), [0]*5)
+        self.p.reload()
+        self.p.wait_for_selector(INPUT)
+        self.assertEqual(self.js("scores.map(s=>s.total)"), expected)
+        self.assertEqual(self.js("roundLogEvents.filter(e=>e.type==='solve_correct').length"), 1)
 
 
 class Smoke(Game):
+    legacy_pool = True
+
     def settings(self, selector):
         self.p.click("nav [data-settings]")
         self.p.click(selector)
@@ -400,13 +459,13 @@ class Smoke(Game):
         p.fill("#edit-total", "2000")
         p.click("#score-save")
         self.check_scores(0, [600,0,0,0], [2000,0,0,0])
-        expect(obs.locator(".mini-score.on-turn strong")).to_have_text(["600", "2.600"])
+        expect(obs.locator(".mini-score.on-turn strong")).to_have_text(["2.000", "600", "2.600"])
         p.dblclick('[onclick="passTurn()"]')
         self.check_scores(1, [600,0,0,0], [2000,0,0,0])
         self.reload()
         self.check_scores(1, [600,0,0,0], [2000,0,0,0])
         expect(obs.locator(".mini-score").nth(1)).to_have_class(re.compile("on-turn"))
-        expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["600", "2.600"])
+        expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["2.000", "600", "2.600"])
 
     def test_geri_harf_sure_ve_pencere(self):
         self.fixture(answer="Kapadokya", letters="A")
@@ -419,12 +478,12 @@ class Smoke(Game):
         remaining = self.js("timeLeftMs()")
         self.p.keyboard.press("e")
         self.check_scores(1, [400,275,800,0])
-        expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["400","2.400"])
+        expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["2.000","400","2.400"])
         self.reload()
         self.p.click("nav [data-settings]")
         self.loc("#undo-move").dblclick()
         self.check_scores(0, [600,275,800,0])
-        expect(obs.locator(".mini-score.on-turn strong")).to_have_text(["600","2.600"])
+        expect(obs.locator(".mini-score.on-turn strong")).to_have_text(["2.000","600","2.600"])
         self.assertEqual(self.js("[activeSpinId,rotation,JSON.stringify(roundLogEvents),guessed,wrongLetters]"), before)
         self.assertTrue(0 < self.js("timeLeftMs()") < remaining)
         expect(self.loc(SPIN)).to_be_disabled()
@@ -662,7 +721,7 @@ if __name__ == "__main__":
             proxy={"server": proxy} if proxy else None,
         ) as browser:
             print("Chromium", browser.version, base + "test/" + query, flush=True)
-            suites = [Stats] if args.stats else [Smoke] + ([LiveReadOnly] if args.published else [])
+            suites = [Stats] if args.stats else [HostSelection, Smoke] + ([LiveReadOnly] if args.published else [])
             suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in suites)
             result = unittest.TextTestRunner(verbosity=2).run(suite)
             raise SystemExit(0 if result.wasSuccessful() else 1)
