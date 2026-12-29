@@ -1,0 +1,416 @@
+{
+  "name": "Demodefelek · İsteğe bağlı sesler",
+  "version": 2,
+  "game": "32564d789c6fd911f4a8227d655e219958fb4287",
+  "gameSource": "https://github.com/ismailkorkmaz1905/demodefelek/blob/32564d789c6fd911f4a8227d655e219958fb4287/docs/test/index.html",
+  "current": "Mevcut, 32564d7 sürümündeki oyun efektinin 48 kHz örneğidir. Tüm örneklerde karşılaştırma için dinleme kazancı uygulanır. Oyunda bu dokuz efekt yeni profilde kapalıdır.",
+  "alternatives": "A ve B seçenekleri Demodefelek için OpenAI Codex tarafından oluşturulmuş tek seferlik Web Audio efektleridir. Sentez dosyası sentez.js. Oyun yayınında kullanılabilir. Harici kayıt veya melodi içermez.",
+  "measurement": "K ağırlıklı en güçlü 400 ms (kısa seslerde sıfır dolgu). loud kazanç öncesi LUFS, pk 4 kat örneklemede tahmini gerçek tepe (dBTP), gain dinleme kazancı (dB), ms süre. Her satırın üç örneği −24 LUFS. Son beş saniye satırı tekrarlanan uyarılar için −27 LUFS. Sıfır ek işlemle eski paneldeki yedi referansın aynı kazancı korunur.",
+  "referenceSources": "Mevcut seçimlerin köken ve işlem detayları ../sesler/kaynaklar.json ve ./kaynaklar.json içinde. Çark oyun tıklarının örnek dönüşüdür. Önder’in PAS ve İFLAS kayıtları değiştirilmeden kullanılır. Bunlar CC0 kapsamında değildir.",
+  "rows": [
+    {
+      "key": "stop",
+      "event": "Çark duruşu",
+      "info": "Çark 600 dışında bir puan diliminde durunca çalar.",
+      "group": "Çark",
+      "options": [
+        {
+          "id": "stop",
+          "name": "Metal klik",
+          "code": "Mevcut",
+          "ms": 147,
+          "gain": 0.654,
+          "loud": -24.654,
+          "pk": -2.641
+        },
+        {
+          "id": "felt",
+          "name": "Yumuşak fren",
+          "code": "A",
+          "ms": 175,
+          "gain": -4.003,
+          "loud": -19.997,
+          "pk": -4.976
+        },
+        {
+          "id": "slide",
+          "name": "Sürgü",
+          "code": "B",
+          "ms": 160,
+          "gain": -1.589,
+          "loud": -22.411,
+          "pk": -3.348
+        }
+      ]
+    },
+    {
+      "key": "double",
+      "event": "600 puan",
+      "info": "Çark 600’de durunca genel duruş sesinin yerini alır.",
+      "group": "Çark",
+      "options": [
+        {
+          "id": "double",
+          "name": "Çift çınlama",
+          "code": "Mevcut",
+          "ms": 273,
+          "gain": -5.465,
+          "loud": -18.535,
+          "pk": -2.378
+        },
+        {
+          "id": "coin",
+          "name": "Jeton",
+          "code": "A",
+          "ms": 338,
+          "gain": -6.58,
+          "loud": -17.42,
+          "pk": -3.35
+        },
+        {
+          "id": "punch",
+          "name": "Tok darbe",
+          "code": "B",
+          "ms": 235,
+          "gain": -7.539,
+          "loud": -16.461,
+          "pk": -2.567
+        }
+      ]
+    },
+    {
+      "key": "free",
+      "event": "Serbest harf",
+      "info": "Oyuncu sesli ya da sessiz bir harfi ücretsiz seçme hakkı kazanınca çalar.",
+      "group": "Çark",
+      "options": [
+        {
+          "id": "free",
+          "name": "Kısa çan",
+          "code": "Mevcut",
+          "ms": 195,
+          "gain": -0.637,
+          "loud": -23.363,
+          "pk": -4.577
+        },
+        {
+          "id": "pop",
+          "name": "Baloncuk",
+          "code": "A",
+          "ms": 185,
+          "gain": -3.123,
+          "loud": -20.877,
+          "pk": -5.442
+        },
+        {
+          "id": "peel",
+          "name": "Zarf açılışı",
+          "code": "B",
+          "ms": 240,
+          "gain": -1.656,
+          "loud": -22.344,
+          "pk": -5.649
+        }
+      ]
+    },
+    {
+      "key": "steal",
+      "event": "Rakipten 300",
+      "info": "Çark bu dilimde durunca çalar. Puan aktarılmasa da duyulur.",
+      "group": "Çark",
+      "options": [
+        {
+          "id": "steal",
+          "name": "Sürtme ve tık",
+          "code": "Mevcut",
+          "ms": 214,
+          "gain": -5.016,
+          "loud": -18.984,
+          "pk": -2.363
+        },
+        {
+          "id": "drawer",
+          "name": "Kasa çekmecesi",
+          "code": "A",
+          "ms": 298,
+          "gain": -6.211,
+          "loud": -17.789,
+          "pk": -2.951
+        },
+        {
+          "id": "beam",
+          "name": "Kayma",
+          "code": "B",
+          "ms": 265,
+          "gain": -9.384,
+          "loud": -14.616,
+          "pk": -3.836
+        }
+      ]
+    },
+    {
+      "key": "again",
+      "event": "Tekrar çevir",
+      "info": "Çark aynı oyuncuya yeniden çevirme hakkı verdiğinde çalar.",
+      "group": "Çark",
+      "options": [
+        {
+          "id": "again",
+          "name": "İki tık",
+          "code": "Mevcut",
+          "ms": 222,
+          "gain": -0.117,
+          "loud": -23.883,
+          "pk": -3.604
+        },
+        {
+          "id": "rewind",
+          "name": "Geri sarma",
+          "code": "A",
+          "ms": 307,
+          "gain": -8.599,
+          "loud": -15.401,
+          "pk": -3.509
+        },
+        {
+          "id": "ratchetUp",
+          "name": "Dişli",
+          "code": "B",
+          "ms": 340,
+          "gain": -0.223,
+          "loud": -23.777,
+          "pk": -4.6
+        }
+      ]
+    },
+    {
+      "key": "score",
+      "event": "Puan kazanma",
+      "info": "Sessiz harften puan gelince Tahta tokmağın yerini alır. Son harfte yalnızca zafer sesi çalar.",
+      "group": "Harf",
+      "options": [
+        {
+          "id": "score",
+          "name": "Tık ve çan",
+          "code": "Mevcut",
+          "ms": 252,
+          "gain": -4.075,
+          "loud": -19.925,
+          "pk": -2.576
+        },
+        {
+          "id": "stamp",
+          "name": "Damga",
+          "code": "A",
+          "ms": 156,
+          "gain": -2.031,
+          "loud": -21.969,
+          "pk": -3.006
+        },
+        {
+          "id": "sparkle",
+          "name": "Parıltı",
+          "code": "B",
+          "ms": 261,
+          "gain": -3.18,
+          "loud": -20.82,
+          "pk": -6.232
+        }
+      ]
+    },
+    {
+      "key": "reveal",
+      "event": "Sunucu harf açtı",
+      "info": "Sunucu “Harf Aç” ile harf gösterince çalar. Son harfte çalmaz. Puan kazandırmaz.",
+      "group": "Harf",
+      "options": [
+        {
+          "id": "reveal",
+          "name": "Tek çınlama",
+          "code": "Mevcut",
+          "ms": 234,
+          "gain": -4.582,
+          "loud": -19.418,
+          "pk": -0.349
+        },
+        {
+          "id": "card",
+          "name": "Kart çevirme",
+          "code": "A",
+          "ms": 204,
+          "gain": -6.84,
+          "loud": -17.16,
+          "pk": -3.042
+        },
+        {
+          "id": "spring",
+          "name": "Yaylı düğme",
+          "code": "B",
+          "ms": 151,
+          "gain": -0.716,
+          "loud": -23.284,
+          "pk": -5.68
+        }
+      ]
+    },
+    {
+      "key": "warning",
+      "event": "Son beş saniye",
+      "info": "Son 5 saniyede her saniye bir kez çalar. Başka bir ses çalıyorsa o uyarı atlanır.",
+      "group": "Süre",
+      "options": [
+        {
+          "id": "warning",
+          "name": "Tahta tık",
+          "code": "Mevcut",
+          "ms": 85,
+          "gain": 8.394,
+          "loud": -35.394,
+          "pk": -10.43
+        },
+        {
+          "id": "clock",
+          "name": "Saat tıkı",
+          "code": "A",
+          "ms": 107,
+          "gain": -0.529,
+          "loud": -26.471,
+          "pk": -5.809
+        },
+        {
+          "id": "pulse",
+          "name": "Nabız",
+          "code": "B",
+          "ms": 149,
+          "gain": -5.169,
+          "loud": -21.831,
+          "pk": -7.698
+        }
+      ]
+    },
+    {
+      "key": "timeout",
+      "event": "Süre doldu",
+      "info": "Harf seçme süresi dolup sıra diğer oyuncuya geçince çalar.",
+      "group": "Süre",
+      "options": [
+        {
+          "id": "timeout",
+          "name": "Çift vızıltı",
+          "code": "Mevcut",
+          "ms": 280,
+          "gain": -10.19,
+          "loud": -13.81,
+          "pk": -4.008
+        },
+        {
+          "id": "fade",
+          "name": "Sönen sinyal",
+          "code": "A",
+          "ms": 340,
+          "gain": -11.927,
+          "loud": -12.073,
+          "pk": -4.406
+        },
+        {
+          "id": "door",
+          "name": "Kapı kapanışı",
+          "code": "B",
+          "ms": 295,
+          "gain": -7.249,
+          "loud": -16.751,
+          "pk": -2.56
+        }
+      ]
+    }
+  ],
+  "refs": [
+    {
+      "gameKey": "hit",
+      "id": "wood",
+      "name": "Tahta tokmak",
+      "event": "Doğru harf",
+      "author": "Demodefelek projesi için OpenAI Codex",
+      "ms": 170,
+      "gain": 3.133,
+      "loud": -26.133,
+      "pk": -4.78
+    },
+    {
+      "gameKey": "miss",
+      "id": "latch",
+      "name": "Kilit sesi",
+      "event": "Yanlış harf",
+      "author": "Demodefelek projesi için OpenAI Codex",
+      "ms": 211,
+      "gain": 0.374,
+      "loud": -23.374,
+      "pk": -2.801
+    },
+    {
+      "gameKey": "win",
+      "id": "can",
+      "name": "Dijital çan",
+      "event": "Doğru cevap",
+      "file": "./can.wav",
+      "url": "https://freesound.org/people/Fupicat/sounds/538147/",
+      "author": "Fupicat",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "ms": 650,
+      "gain": -10.693,
+      "loud": -12.307,
+      "pk": -0.679
+    },
+    {
+      "gameKey": "wrong",
+      "id": "uyari",
+      "name": "Çift ikaz",
+      "event": "Yanlış cevap",
+      "file": "./uyari.wav",
+      "url": "https://freesound.org/people/Mihacappy/sounds/844147/",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "ms": 776,
+      "gain": -8.793,
+      "loud": -14.207,
+      "pk": -0.719
+    },
+    {
+      "id": "wheel",
+      "name": "Çark",
+      "origin": "Demodefelek 05b3213 · 5 saniyelik standart dönüş",
+      "details": "Aynı beş tık varyasyonu, 24 dilim, 5 tam tur ve 52,5° ek hareket. En az 100 ms aralık. Yalnızca çarkın dönüşü.",
+      "ms": 5000,
+      "gain": -5,
+      "loud": -31.941,
+      "pk": -13.862,
+      "gameKey": "ratchet"
+    },
+    {
+      "id": "pass",
+      "name": "PAS",
+      "file": "../pas_vUpGBiB.mp3",
+      "author": "Önder tarafından sağlanan kayıt",
+      "usage": "Oyunun özgün dosyası. Yalnız referans. CC0 kapsamında değil.",
+      "ms": 2378,
+      "gain": -5,
+      "loud": -17.743,
+      "pk": -5.753,
+      "gameKey": "pass"
+    },
+    {
+      "id": "bankrupt",
+      "name": "İFLAS",
+      "file": "../iflas-1.mp3",
+      "author": "Önder tarafından sağlanan kayıt",
+      "usage": "Oyunun özgün dosyası. Yalnız referans. CC0 kapsamında değil.",
+      "ms": 2848,
+      "gain": -5,
+      "loud": -19.311,
+      "pk": -5.205,
+      "gameKey": "bankrupt"
+    }
+  ]
+}
