@@ -372,13 +372,15 @@ class Smoke(Game):
             const start=AudioBufferSourceNode.prototype.start;
             AudioBufferSourceNode.prototype.start=function(...args) {
                 const result=start.apply(this,args);
-                const c={key:activeCue.key, start:args[0], length:this.buffer.duration};
+                const c={key:activeCue.key, start:args[0], length:this.buffer.duration,
+                         rate:this.buffer.sampleRate, frames:this.buffer.length, gain:activeCue.envelope.gain.value};
                 cues.push(c);
                 if(c.key==='miss'){
-                    const a=this.context.createAnalyser(); a.fftSize=16384; masterGain.connect(a);
+                    const a=this.context.createAnalyser(); a.fftSize=32768; masterGain.connect(a);
                     this.addEventListener('ended',()=>{
                         const data=new Float32Array(a.fftSize); a.getFloatTimeDomainData(data);
                         c.peak=Math.max(...data.map(Math.abs)); c.end=this.context.currentTime;
+                        masterGain.disconnect(a);
                     });
                 }
                 return result
@@ -390,20 +392,24 @@ class Smoke(Game):
         menu = "#sound-panel summary" if grouped else "#preview-effect"
         self.settings(menu)
         if grouped:
-            defaults = {"ratchet", "pass", "bankrupt", "hit", "miss", "win", "wrong"}
+            defaults = {"roll", "ratchet", "stop", "pass", "bankrupt", "hit", "miss", "win", "wrong",
+                        "free", "steal", "again", "score", "reveal", "warning", "timeout"}
             self.assertEqual(set(self.js("Object.keys(soundSettings.enabled).filter(k=>soundSettings.enabled[k])")),
                              defaults, "Varsayılan oyun sesleri")
             expect(self.loc("[data-effect]")).to_have_count(16)
-            # Seçilen dört efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
+            # Seçilen on bir efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
             for key, frames, db in (("hit",8160,8.133), ("miss",10128,5.374),
-                                    ("win",31200,-5.693), ("wrong",37228,-3.793)):
+                                    ("win",31200,-5.693), ("wrong",37228,-3.793),
+                                    ("free",9360,4.363), ("steal",14304,-1.211), ("again",10656,4.883),
+                                    ("score",12096,.925), ("reveal",9792,-1.84),
+                                    ("warning",4080,13.394), ("timeout",16320,-6.927)):
                 p.click(f'[data-preview="{key}"]')
-                cue = self.js("""()=>{const {key,source,envelope}=activeCue
-                    return [key,source.buffer.sampleRate,source.buffer.length,envelope.gain.value]}""")
+                cue = self.js("()=>{const c=cues.at(-1); return [c.key,c.rate,c.frames,c.gain]}")
                 self.assertEqual(cue[:3], [key,48000,frames], f"{key} sesi veya süresi değişti")
                 self.assertAlmostEqual(cue[3], 10**(db/20), places=5, msg=f"{key} ses düzeyi")
+            p.uncheck('[data-effect="stop"]')
             p.click('[data-preview="stop"]')
-            self.assertEqual(self.js("activeCue.key"), "stop")
+            self.assertEqual(self.js("cues.at(-1).key"), "stop")
             expect(self.loc('[data-effect="stop"]')).not_to_be_checked()
             p.check('[data-effect="stop"]')
         for key in ("pass", "bankrupt"):
@@ -415,7 +421,7 @@ class Smoke(Game):
             self.assertTrue(self.js("k=>activeCue?.source.buffer===recordedEffects[k].buffer", key), key)
         p.keyboard.press("Escape")
         self.js("cues.length=0")
-        self.spin(3, reload=False)
+        self.spin(8, reload=False)  # 600 de diğer sayılar gibi duruş sesini kullanır.
         p.keyboard.press("x")
         p.keyboard.press("Space")
         p.wait_for_selector(".spin-overlay[open]")
