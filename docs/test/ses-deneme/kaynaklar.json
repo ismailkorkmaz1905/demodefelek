@@ -1,0 +1,297 @@
+{
+  "name": "Demodefelek Ses Laboratuvarı",
+  "version": 1,
+  "baseline": "05b3213a5880be03129c30e5f92a223a8368b2d6",
+  "baselineSource": "https://github.com/ismailkorkmaz1905/demodefelek/blob/05b3213a5880be03129c30e5f92a223a8368b2d6/docs/test/index.html",
+  "description": "Yalnız dinleme paneli. Sentez kodu sentez.js içinde. Ton, kayıt ve işlem bilgileri yükleyici sayfalarıyla karşılaştırıldı. CC0 bilgisi yükleyici beyanıdır.",
+  "processing": "Freesound yüksek kaliteli MP3 önizlemeleri 48 kHz mono çözüldü. İkinci dereceden Butterworth süzgeçleri, doğrusal giriş ve çıkış, 0,92 tepe, 16 bit PCM WAV. SHA-256 değerleri indirilen önizlemelere ait.",
+  "measurement": "Ölçüm 48 kHz mono. ms süre, loud K ağırlıklı en güçlü 400 ms (LUFS, kısa seslerde sıfır dolgu), pk 4 kat örneklenmiş tahmini gerçek tepe (dBTP), gain dinleme düzeltmesi (dB). Hedef −23 LUFS. Üç sabit referansa ortak −5 dB pay bırakıldı. Ana dinleme çarpanı %0–100.",
+  "rows": [
+    {
+      "event": "Doğru harf",
+      "positive": true,
+      "options": [
+        {
+          "id": "hit",
+          "code": "Mevcut",
+          "name": "Kısa çınlama",
+          "ms": 234,
+          "gain": -3.582,
+          "loud": -19.418,
+          "pk": -0.349,
+          "origin": "Demodefelek 05b3213",
+          "usage": "Oyunun kendi efekti. Genel kullanım lisansı verilmedi."
+        },
+        {
+          "id": "wood",
+          "code": "A",
+          "name": "Tahta tokmak",
+          "ms": 170,
+          "gain": 3.133,
+          "loud": -26.133,
+          "pk": -4.78,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "water",
+          "code": "B",
+          "name": "Su damlası",
+          "ms": 232,
+          "gain": 2.038,
+          "loud": -25.038,
+          "pk": -11.148,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "cam",
+          "code": "C",
+          "name": "Cam tınısı",
+          "ms": 435,
+          "gain": -9.611,
+          "loud": -13.389,
+          "pk": -0.7,
+          "file": "./cam.wav",
+          "origin": "Freesound",
+          "source": "ding.wav",
+          "author": "mark205",
+          "url": "https://freesound.org/people/mark205/sounds/580649/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "usage": "Ticari yayın ve uyarlama serbest. Atıf zorunlu değil.",
+          "sourcePreview": "https://cdn.freesound.org/previews/580/580649_6952796-hq.mp3",
+          "sha256": "53154a529cc0678b85f52165747b8f6c2268196fec818a9983c473ecae81dae6",
+          "note": "Yarı dolu bir bardağa bıçakla vurularak kaydedilmiş.",
+          "edit": "240 Hz altı ve 8.500 Hz üstü süzüldü, geçişler yumuşatıldı.",
+          "details": "İlk 435 ms. Giriş 1,5 ms, çıkış 45 ms. Tepe yumuşatma tanh 2,25."
+        }
+      ]
+    },
+    {
+      "event": "Yanlış harf",
+      "positive": false,
+      "options": [
+        {
+          "id": "miss",
+          "code": "Mevcut",
+          "name": "Kısa vızıltı",
+          "ms": 240,
+          "gain": -13.202,
+          "loud": -9.798,
+          "pk": -0.349,
+          "origin": "Demodefelek 05b3213",
+          "usage": "Oyunun kendi efekti. Genel kullanım lisansı verilmedi."
+        },
+        {
+          "id": "latch",
+          "code": "A",
+          "name": "Kilit sesi",
+          "ms": 211,
+          "gain": 0.374,
+          "loud": -23.374,
+          "pk": -2.801,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "static",
+          "code": "B",
+          "name": "Radyo paraziti",
+          "ms": 219,
+          "gain": 9.334,
+          "loud": -32.334,
+          "pk": -17.438,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "ikaz",
+          "code": "C",
+          "name": "Retro ikaz",
+          "ms": 494,
+          "gain": -8.614,
+          "loud": -14.386,
+          "pk": -0.688,
+          "file": "./ikaz.wav",
+          "origin": "Freesound",
+          "source": "Wrong Buzzer",
+          "author": "KevinVG207",
+          "url": "https://freesound.org/people/KevinVG207/sounds/331912/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "usage": "Ticari yayın ve uyarlama serbest. Atıf zorunlu değil.",
+          "sourcePreview": "https://cdn.freesound.org/previews/331/331912_3248244-hq.mp3",
+          "sha256": "4a15cae7621711eca9d800c6dd1926f9a2381131a545d16fca15953cabc03241",
+          "note": "KevinVG207, efekti Audacity ile ürettiğini belirtiyor.",
+          "edit": "145 Hz altı ve 6.600 Hz üstü süzüldü.",
+          "details": "Tam uzunluk. Giriş 6 ms, çıkış 14 ms."
+        }
+      ]
+    },
+    {
+      "event": "Doğru cevap",
+      "positive": true,
+      "options": [
+        {
+          "id": "win",
+          "code": "Mevcut",
+          "name": "Zafer çanı",
+          "ms": 398,
+          "gain": -7.136,
+          "loud": -15.864,
+          "pk": -0.327,
+          "origin": "Demodefelek 05b3213",
+          "usage": "Oyunun kendi efekti. Genel kullanım lisansı verilmedi."
+        },
+        {
+          "id": "plate",
+          "code": "A",
+          "name": "Metal gong",
+          "ms": 610,
+          "gain": -4.551,
+          "loud": -18.449,
+          "pk": -2.804,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "confetti",
+          "code": "B",
+          "name": "Konfeti",
+          "ms": 482,
+          "gain": 0.719,
+          "loud": -23.719,
+          "pk": -4.757,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "can",
+          "code": "C",
+          "name": "Dijital çan",
+          "ms": 650,
+          "gain": -10.693,
+          "loud": -12.307,
+          "pk": -0.679,
+          "file": "./can.wav",
+          "origin": "Freesound",
+          "source": "Correct Bell",
+          "author": "Fupicat",
+          "url": "https://freesound.org/people/Fupicat/sounds/538147/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "usage": "Ticari yayın ve uyarlama serbest. Atıf zorunlu değil.",
+          "sourcePreview": "https://cdn.freesound.org/previews/538/538147_7724198-hq.mp3",
+          "sha256": "8e06b6d1ddafd26f8f916f1ca02c67b37d49e2d1dcb7327c176c1932714f764e",
+          "note": "Fupicat, dijital çanı BeepBox ile tasarlamış.",
+          "edit": "160 Hz altı süzüldü, çanın kuyruğu kısaltıldı.",
+          "details": "İlk 650 ms. Giriş 4 ms, çıkış 135 ms."
+        }
+      ]
+    },
+    {
+      "event": "Yanlış cevap",
+      "positive": false,
+      "options": [
+        {
+          "id": "wrong",
+          "code": "Mevcut",
+          "name": "Kalın vızıltı",
+          "ms": 318,
+          "gain": -15.465,
+          "loud": -7.535,
+          "pk": -0.349,
+          "origin": "Demodefelek 05b3213",
+          "usage": "Oyunun kendi efekti. Genel kullanım lisansı verilmedi."
+        },
+        {
+          "id": "lid",
+          "code": "A",
+          "name": "Kapak sesi",
+          "ms": 404,
+          "gain": -0.63,
+          "loud": -22.37,
+          "pk": -4.792,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "motor",
+          "code": "B",
+          "name": "Motor freni",
+          "ms": 431,
+          "gain": -9.836,
+          "loud": -13.164,
+          "pk": -7.039,
+          "origin": "Demodefelek Ses Laboratuvarı · Tarayıcı sentezi",
+          "author": "Demodefelek projesi için OpenAI Codex",
+          "usage": "Harici kayıt veya melodi içermeyen özgün efekt. Demodefelek yayınında kullanılabilir."
+        },
+        {
+          "id": "uyari",
+          "code": "C",
+          "name": "Çift ikaz",
+          "ms": 776,
+          "gain": -8.793,
+          "loud": -14.207,
+          "pk": -0.719,
+          "file": "./uyari.wav",
+          "origin": "Freesound",
+          "source": "sfx_wrong_generic.wav",
+          "author": "Mihacappy",
+          "url": "https://freesound.org/people/Mihacappy/sounds/844147/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "usage": "Ticari yayın ve uyarlama serbest. Atıf zorunlu değil.",
+          "sourcePreview": "https://cdn.freesound.org/previews/844/844147_10594370-hq.mp3",
+          "sha256": "b6dbb2465e32aaf19068276630a6c9a1f74d6ed610d41753710b6c6667b5e042",
+          "note": "Mihacappy, uyarıyı BeepBox ile tasarlamış.",
+          "edit": "75 Hz altı süzüldü.",
+          "details": "Tam uzunluk. Giriş 3 ms, çıkış 25 ms."
+        }
+      ]
+    }
+  ],
+  "refs": [
+    {
+      "id": "wheel",
+      "name": "Çark",
+      "origin": "Demodefelek 05b3213 · 5 saniyelik standart dönüş",
+      "details": "Aynı beş tık varyasyonu, 24 dilim, 5 tam tur ve 52,5° ek hareket. En az 100 ms aralık. Yalnızca çarkın dönüşü.",
+      "ms": 5000,
+      "gain": -5,
+      "loud": -31.941,
+      "pk": -13.862
+    },
+    {
+      "id": "pass",
+      "name": "PAS",
+      "file": "../pas_vUpGBiB.mp3",
+      "author": "Önder tarafından sağlanan kayıt",
+      "usage": "Oyunun özgün dosyası. Yalnız referans. CC0 kapsamında değil.",
+      "ms": 2378,
+      "gain": -5,
+      "loud": -17.743,
+      "pk": -5.753
+    },
+    {
+      "id": "bankrupt",
+      "name": "İFLAS",
+      "file": "../iflas-1.mp3",
+      "author": "Önder tarafından sağlanan kayıt",
+      "usage": "Oyunun özgün dosyası. Yalnız referans. CC0 kapsamında değil.",
+      "ms": 2848,
+      "gain": -5,
+      "loud": -19.311,
+      "pk": -5.205
+    }
+  ]
+}

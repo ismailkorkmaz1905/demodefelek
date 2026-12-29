@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#101821">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Ses laboratuvarı · Demodefelek</title>
+  <link rel="stylesheet" href="./stil.css">
+  <script type="module" src="./lab.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.8Q7 3 8.8 4L21 11Q22.7 12 21 13L8.8 20Q7 21 7 19.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="no" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 4V3H5a2 2 0 0 0-2 2v10h1"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="ear" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="13" width="5" height="8" rx="2"/><rect x="16" y="13" width="5" height="8" rx="2"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap top">
+      <div class="logo">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="23" r="19.5" fill="#132133" stroke="#ffe5ae" stroke-width="1.4"/>
+          <g fill="none" stroke-width="11.8" stroke-dasharray="5.64 80">
+            <circle cx="22" cy="23" r="12.25" stroke="#ffd17a" transform="rotate(1.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#ff896a" transform="rotate(31.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#6bdaca" transform="rotate(61.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#83aaff" transform="rotate(91.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#ffd17a" transform="rotate(121.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#ff896a" transform="rotate(151.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#6bdaca" transform="rotate(181.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#83aaff" transform="rotate(211.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#ffd17a" transform="rotate(241.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#ff896a" transform="rotate(271.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#6bdaca" transform="rotate(301.8 22 23)"/>
+            <circle cx="22" cy="23" r="12.25" stroke="#83aaff" transform="rotate(331.8 22 23)"/>
+          </g>
+          <circle cx="22" cy="23" r="4.7" fill="#ffdb8b"/>
+          <path d="M16.8 1h10.4L22 12Z" stroke="#111925" stroke-width="1.5" fill="#fffbdf"/>
+        </svg>
+        Demodefelek
+      </div>
+      <button id="sources" type="button" aria-haspopup="dialog"><svg class="i"><use href="#book"/></svg>Kaynaklar</button>
+      <div class="transport">
+        <label class="volume">
+          <svg class="i" aria-hidden="true"><use href="#volume"/></svg>
+          <input type="range" min="0" max="100" value="48" id="level" aria-label="Dinleme sesi">
+          <output for="level" id="percent">%48</output>
+        </label>
+        <button type="button" id="halt" aria-keyshortcuts="Escape" disabled>
+          <svg class="i"><use href="#stop"/></svg>Durdur <kbd>Esc</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Ses laboratuvarı</h1>
+        <p>Dinlemek için dalgaya, seçmek için sesin adına dokun.</p>
+      </div>
+      <aside aria-label="Değişmeyecek sesler">
+        <b><svg class="i"><use href="#lock"/></svg>Sabit sesler</b>
+        <div id="refs"></div>
+      </aside>
+    </div>
+    <section id="mixer" aria-label="Oyun seslerini karşılaştır">
+      <noscript>Sesleri dinlemek için JavaScript’i etkinleştir.</noscript>
+    </section>
+    <div class="notes">
+      <span><svg class="i"><use href="#ear"/></svg>Karşılaştırma seslerinin seviyeleri eşitlendi.</span>
+      <span>İpucu · Tekrar dokunarak seçimi kaldırabilirsin.</span>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap tray">
+      <div class="progress">
+        <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><strong id="count" aria-live="polite">0 / 4 seçildi</strong><small>Oyundaki sesler değişmez.</small></div>
+      </div>
+      <div class="commands">
+        <button type="button" id="review" aria-haspopup="dialog">Seçimlerim</button>
+        <button type="button" class="primary" id="copy-btn" disabled>
+          <svg class="i"><use href="#copy"/></svg>Özeti kopyala
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="notify" role="status" aria-live="polite"></div>
+  <div class="sr" id="playing" aria-live="polite"></div>
+
+  <dialog id="choices" aria-labelledby="choice-title">
+    <div class="modal-title"><h2 id="choice-title">Seçimlerim</h2><button class="close" type="button" aria-label="Kapat"><svg class="i"><use href="#no"/></svg></button></div>
+    <p id="copy-info">Tercihlerin yalnızca bu sayfa açıkken tutulur. Özeti kopyalayıp sohbete yapıştır.</p>
+    <textarea readonly rows="7" aria-label="Seçim özeti" id="summary"></textarea>
+    <button type="button" class="primary" id="copy-detail"><svg class="i"><use href="#copy"/></svg>Özeti kopyala</button>
+  </dialog>
+
+  <dialog id="docs" aria-labelledby="docs-title">
+    <div class="modal-title"><h2 id="docs-title">Kaynaklar ve lisanslar</h2><button class="close" type="button" aria-label="Kapat"><svg class="i"><use href="#no"/></svg></button></div>
+    <div class="scroll">
+      <h3>Mevcut sesler ve referanslar</h3>
+      <p>Mevcut sütunu, 05b3213 test sürümündeki dört efektin aynısını üretir. Çark, oyundaki tıkların beş saniyelik örnek bir dönüşüdür. PAS ve İFLAS, Önder’in sağladığı orijinal dosyalardan çalınır. Bu parçalar oyuna aittir ve açık lisans kapsamında değildir.</p>
+      <h3>A ve B · Özgün efektler</h3>
+      <p>Bu panel için üretilmiş sekiz kısa efekt. Titreşimler ve gürültü tarayıcıda hesaplanır. Harici kayıt kullanmazlar.</p>
+      <h3>C · Freesound</h3>
+      <p>Dört efekt de yükleyicileri tarafından <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.tr" target="_blank" rel="noopener noreferrer">CC0 1.0</a> ile paylaşılmıştır. Lisans, ticari yayın ve düzenlemeye izin verir. Atıf zorunlu değildir.</p>
+      <ul id="credits"></ul>
+      <h3>Ses düzeyi ve yayın provası</h3>
+      <p>16 örnek en güçlü 400 ms için −23 LUFS hedefiyle dengelendi. Sabit sesler kendi aralarındaki dengeyi korur. Algılanan ses cihazına göre değişebilir.</p>
+      <p>OBS’te kısa bir deneme kaydı al. Normal konuşma düzeyinde efektin duyulduğunu ve cümleni bastırmadığını kontrol et.</p>
+      <a href="./kaynaklar.json" target="_blank" rel="noopener">Kaynak ve işleme dökümü (JSON) ↗</a>
+    </div>
+  </dialog>
+</body>
+</html>
