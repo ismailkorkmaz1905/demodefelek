@@ -3194,7 +3194,7 @@
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 30.12.2026 · 31'
+      const buildLabel = 'Test · 30.12.2026 · 32'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -5471,7 +5471,7 @@
           timerMs, timerEndsAt: turnDeadline === null ? null : Date.now() + timerMs,
           history: puzzleHistory.map((item) => item.answer),
           events: roundLogEvents.slice(-100), correctingMove,
-          rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel, seenCaptions, tenthShown,
+          rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel, seenCaptions, tenthShown, captionDue,
           wheelVersion: 3, segmentIndex: spin?.segmentIndex ?? null,
           pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
         })
@@ -5762,6 +5762,7 @@
         seenCaptions = Array.isArray(data.seenCaptions)
           ? [...new Set(data.seenCaptions.filter(i => Number.isInteger(i) && i >= 0 && i < spinCaptions.length))] : []
         tenthShown = data.tenthShown === true
+        captionDue = data.captionDue === true
         lastWheelLabel = data.lastWheelLabel
         if (data.segmentIndex !== null) {
           let segment = wheelSegments[data.segmentIndex]
@@ -6434,6 +6435,7 @@
         roundNumber = 1
         seenCaptions = []
         tenthShown = false
+        captionDue = false
         hintUsers = []
         hintedAnswer = ''
         delete settings.finalConfirmed
@@ -6471,6 +6473,8 @@
       const spinPortrait = 'data:image/webp;base64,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'
       let seenCaptions = []
       let tenthShown = false
+      let captionDue = false
+      const featuredCaption = spinCaptions.indexOf('TARİHİN EN İYİ YAYINI MI O')
 
       function greetingRound() {
         return roundNumber === 9 || (roundNumber === settings.roundCount && roundNumber !== 10)
@@ -6479,10 +6483,15 @@
       // Draw only once per accepted spin, independently of the wheel and questions.
       function nextSpinCaption() {
         if (greetingRound()) return spinGreeting
+        if (roundNumber === 10 && !tenthShown) return 'DÖNÜYOR…'
+        captionDue = !captionDue
+        if (captionDue) return 'DÖNÜYOR…'
         const last = seenCaptions.at(-1)
         if (seenCaptions.length >= spinCaptions.length) seenCaptions = []
         const pool = spinCaptions.map((_, i) => i).filter(i => i !== last && !seenCaptions.includes(i))
-        const pick = pool[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * pool.length)]
+        const pick = seenCaptions.length >= 24 && pool.includes(featuredCaption)
+          ? featuredCaption
+          : pool[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * pool.length)]
         seenCaptions.push(pick)
         return spinCaptions[pick]
       }
