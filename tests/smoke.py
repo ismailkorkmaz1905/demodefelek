@@ -148,11 +148,12 @@ class Smoke(Game):
 
     def complete(self, players, rounds, mode="mixed"):
         self.new_game(players, rounds, mode)
-        seen, totals = set(), [0]*4
+        slots = max(4, players)
+        seen, totals = set(), [0]*slots
         for n in range(rounds):
             with self.subTest(tur=n+1):
                 seat = n % players
-                self.check_scores(seat, [0]*4, totals)
+                self.check_scores(seat, [0]*slots, totals)
                 answer, key = self.js("[currentPuzzle().answer,answerKey(currentPuzzle().answer)]")
                 self.assertEqual(self.js("roundNumber"), n+1)
                 self.assertNotIn(key, seen, f"Tekrarlanan soru: {answer}")
@@ -160,10 +161,10 @@ class Smoke(Game):
                 if players == 2 and n == 0:
                     self.answer("Bambaşka bir tahmin")
                     seat = 1
-                    self.check_scores(seat, [0]*4, totals)
+                    self.check_scores(seat, [0]*slots, totals)
                 self.answer(answer)
                 totals[seat] += 2000
-                self.check_scores(seat, [0]*4, totals)
+                self.check_scores(seat, [0]*slots, totals)
                 if n+1 < rounds:
                     self.p.press(SPIN, "Enter")
         expect(self.loc(".score-caption")).to_contain_text(f"{rounds}/{rounds}")
@@ -172,6 +173,25 @@ class Smoke(Game):
     def test_dort_kisi_on_iki_tur(self):
         self.complete(4, 12)
         expect(self.loc(".champion")).to_contain_text("Ortak birincilik")
+
+    def test_bes_kisi_on_bes_tur(self):
+        self.complete(5, 15, "progressive")
+        expect(self.loc(".standings li.gold")).to_have_count(5)
+
+    def test_besinci_koltuk_ve_dort_esit_rakip(self):
+        self.settings('[data-view="setup"]')
+        self.p.select_option("#player-count-select", "5")
+        expect(self.loc("#round-count")).to_have_value("15")
+        self.p.fill("#setup-name-4", "DENİZ")
+        self.p.click('[onclick="applyConfig()"]')
+        self.fixture([100, 100, 100, 100, 0])
+        self.js("activePlayer = 4; route()")
+        self.spin(10, reload=True)
+        self.check_scores(4, [25, 25, 25, 25, 300], [2000]*5)
+        expect(self.loc(".active-player .player-name")).to_have_text("DENİZ")
+        self.reload()
+        self.p.dblclick('[onclick="passTurn()"]')
+        self.check_scores(0, [25, 25, 25, 25, 300], [2000]*5)
 
     def test_tek_kisi(self):
         self.complete(1, 4)
