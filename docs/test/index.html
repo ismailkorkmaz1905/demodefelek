@@ -2331,6 +2331,17 @@
         .five .standings li { padding-block:8px; }
         .five .champion { margin:1vmin auto; }
       }
+      #bulk-puzzles { display:grid; gap:10px; min-width:0; }
+      #bulk-puzzles label { display:grid; gap:5px; font-weight:700; }
+      #bulk-puzzles textarea { width:100%; min-width:0; resize:vertical; padding:10px; font:16px/1.4 var(--font-body); border-radius:10px; }
+      #bulk-puzzles button { justify-self:start; margin:0; }
+      #bulk-puzzles p { margin:0; }
+      .puzzle-panel .board.extended {
+        display:flex; flex-wrap:wrap; justify-content:center; gap:5px 10px; padding:6px;
+      }
+      .extended .word-row { display:contents; }
+      .extended .word { gap:2px; margin:0; }
+      .extended .tile { font-size:calc(var(--tile-size) * .8); border-radius:4px; }
       #guess-review { width:min(420px,94vw); padding:20px; font:600 17px/1.35 var(--font-body); }
       #guess-review::backdrop { background:#042139cf; }
       #guess-review p { margin:0 0 10px; }
@@ -3139,7 +3150,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 15'
+      const buildLabel = 'Test · 29.12.2026 · 16'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3486,7 +3497,7 @@
       function answerError(answer) {
         const length = normalizeTurkishText(answer).length
         if (length < 2) return 'Cevap en az 2 Türkçe harf içermeli.'
-        if (length > 70) return 'Cevap 70 Türkçe harften uzun olamaz.'
+        if (length > 110) return 'Cevap 110 Türkçe harften uzun olamaz.'
         if (cleanAnswer(answer).length > 180) return 'Cevap 180 karakterden uzun olamaz.'
         return ''
       }
@@ -3805,6 +3816,48 @@
         })
       }
 
+      function previewBulk() {
+        const category = document.getElementById('bulk-category').value.trim()
+        const lines = document.getElementById('bulk-lines').value.split(/\r?\n/)
+        const known = new Set(customPuzzles.map(p => answerKey(p.answer)))
+        const rows = [], invalid = [], duplicate = []
+        lines.forEach((line, index) => {
+          if (!line.trim()) return
+          const [raw, clue = '', extra] = line.split('|')
+          const answer = cleanAnswer(raw)
+          const key = answerKey(answer)
+          if (answerError(answer) || extra !== undefined || clue.trim().length > 80) invalid.push(index + 1)
+          else if (known.has(key)) duplicate.push(index + 1)
+          else {
+            known.add(key)
+            rows.push({ answer, category, sourceTitle: clue.trim(), enabled: true })
+          }
+        })
+        const count = list => list.length ? list.length + ' (satır ' + list.join(', ') + ')' : '0'
+        document.getElementById('bulk-summary').textContent = category
+          ? `${rows.length} geçerli · Tekrar: ${count(duplicate)} · Geçersiz: ${count(invalid)}`
+          : 'Kategori adını yazın.'
+        const button = document.getElementById('bulk-add')
+        button.disabled = !category || !rows.length
+        button.textContent = rows.length ? `${rows.length} soruyu ekle` : 'Soruları ekle'
+        return rows
+      }
+
+      function appendBulk() {
+        const rows = previewBulk()
+        if (!rows.length || !rows[0].category) return
+        if (!savePuzzlePool(customPuzzleStorageKey, [...customPuzzles, ...rows.map(createCustomPuzzle)])) return
+        const lines = document.getElementById('bulk-lines')
+        lines.value = ''
+        customPuzzleNotice = `${rows.length} soru eklendi.`
+        customPuzzleImportSummary = ''
+        customPuzzleImportErrors = []
+        renderConfig()
+        document.getElementById('bulk-summary').textContent = customPuzzleNotice + (customPuzzleSettings.includeCustomPuzzles
+          ? ' Yukarıda Seçimi temizle’ye basıp kendi kategorinizi seçin.'
+          : ' Havuz ayarlarından özel soruları açın.')
+      }
+
       function addManualCustomPuzzle() {
         const answer = document.querySelector('#custom-answer')?.value || ''
         const category = document.querySelector('#custom-category')?.value || ''
@@ -3970,9 +4023,9 @@
             duplicateCount += 1
             return
           }
-          if (normalizedAnswer.length > 70 || cleanAnswer(answer).length > 180) {
+          if (normalizedAnswer.length > 110 || cleanAnswer(answer).length > 180) {
             longCount += 1
-            errors.push(`${rowIndex + 2}. satır 70 harf veya 180 karakter sınırını aşıyor.`)
+            errors.push(`${rowIndex + 2}. satır 110 harf veya 180 karakter sınırını aşıyor.`)
             return
           }
           imported.push(createCustomPuzzle({
@@ -4188,7 +4241,7 @@
             ${hintVisible && hint ? `<p class="puzzle-hint">${escapeHtml(hint)}</p>` : ''}
             ${hostRevealed ? '<div class="round-award" role="status">Sunucu cevabı açtı. Tur kazanan olmadan bitti.</div>'
               : puzzleSolved ? `<div class="round-award" role="status">★ ${roundAwardText()}</div>${confetti()}` : ''}
-            <div class="board${currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
+            <div class="board${currentPuzzle().answer.length > 70 ? ' long-answer extended' : currentPuzzle().answer.length > 50 ? ' long-answer' : ''}" style="--answer-size:${tileSizeForAnswer(currentPuzzle().answer)}px">${board()}</div>
             ${host ? `
               <div class="solve-row">
                 <input id="solve-input" placeholder="Cevap tahmini" onkeydown="handleSolveInputKey(event)" ${locked ? 'disabled' : ''} />
@@ -4219,6 +4272,7 @@
 
       function tileSizeForAnswer(answer) {
         const count = normalizeTurkishText(answer).length
+        if (count > 70) return 24
         if (answer.length > 110) return 23
         if (answer.length > 85) return 32
         if (count <= 28) return 60
@@ -5373,7 +5427,7 @@
         return `
           <section class="panel">
             <h2>Bulmaca Cevapları</h2>
-            <p>Cevaplar 2–70 harf ve en fazla 180 karakter olabilir. Oyunda yalnızca aktif, doğrulanmış ve onaylanmış satırlar kullanılır.</p>
+            <p>Cevaplar 2–110 harf ve en fazla 180 karakter olabilir. Oyunda yalnızca aktif, doğrulanmış ve onaylanmış satırlar kullanılır.</p>
             ${undoPuzzleChange?.key === puzzleListStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
             ${puzzleEditorNotice ? `<p>${escapeHtml(puzzleEditorNotice)}</p>` : ''}
             <div class="puzzle-table-wrapper">
@@ -6223,6 +6277,15 @@
               <button id="toggle-answers" aria-expanded="${answersVisible}" aria-controls="answer-editors" onclick="toggleAnswers()">${answersVisible ? 'Gizle' : 'Göster'}</button>
             </section>
             <div id="answer-editors" ${answersVisible ? '' : 'hidden'}>
+            <section class="panel" id="bulk-puzzles" oninput="previewBulk()">
+              <h2>Toplu soru ekle</h2>
+              <p>Her satıra bir cevap yapıştırın. İsterseniz sonuna <b> | ipucu</b> ekleyin. Cevap 2–110 harf, en fazla 180 karakter. İpucu en fazla 80 karakter.</p>
+              <p>Mevcut sorular korunur. Bu tarayıcıya kaydedilir, internette yayımlanmaz.</p>
+              <label>Kategori<input id="bulk-category" maxlength="40" value="Önder’in Soruları" /></label>
+              <label>Cevaplar<textarea id="bulk-lines" rows="5" autocomplete="off" spellcheck="false" placeholder="İlk cevap | İsteğe bağlı ipucu&#10;İkinci cevap"></textarea></label>
+              <strong id="bulk-summary" role="status"></strong>
+              <button id="bulk-add" class="primary" disabled onclick="appendBulk()">Soruları ekle</button>
+            </section>
             ${answersVisible || table ? renderManagedPuzzleEditor(rows) : ''}
             <section class="panel">
               <p class="eyebrow">Kendi Sorularını Yükle</p>
@@ -6231,7 +6294,7 @@
               <div class="config-grid">
                 <label>
                   Cevap
-                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–70 harf)" />
+                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–110 harf)" />
                 </label>
                 <label>
                   Kategori
@@ -6311,6 +6374,7 @@
           else field.value = draft.value
           field.dataset.edited = ''
         }
+        if (document.getElementById('bulk-lines').value) previewBulk()
         if (selectedDraft) {
           document.querySelector('#category-picker').dataset.changed = 'true'
           document.querySelectorAll('[name=category]').forEach(el => {el.checked = selectedDraft.includes(el.value)})
