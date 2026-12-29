@@ -3150,7 +3150,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 16'
+      const buildLabel = 'Test · 29.12.2026 · 17'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3334,6 +3334,7 @@
           // unless there is only one distinct playable question.
           avoid = puzzleHistory.at(-1)?.answer || ''
           puzzleHistory = []
+          if (settings.playerCount === 5) settings.recycled = true
           available = indices
         }
         if (avoid && available.length > 1) {
@@ -5915,10 +5916,35 @@
         </article></section>`
       }
 
+      function unusedQuestionCount() {
+        const used = new Set(puzzleHistory.map(p => answerKey(p.answer)))
+        used.add(answerKey(currentPuzzle().answer))
+        return currentPuzzlePool().filter(p => !used.has(answerKey(p.answer))).length
+      }
+
+      function extensionReason() {
+        if (roundNumber + 5 > 50) return '50 tur sınırına ulaşıldı.'
+        if (settings.recycled || puzzleHistory.length < roundNumber - 1) return 'Soru havuzu daha önce tükendi.'
+        const left = unusedQuestionCount()
+        return left < 5 ? `Seçili havuzda ${left} yeni soru kaldı. Uzatmak için 5 gerekiyor.` : ''
+      }
+
+      function extendGame() {
+        if (currentView !== 'game' || gameEnded !== 'complete' || !puzzleSolved ||
+            settings.playerCount !== 5 || roundNumber !== settings.roundCount || recovery ||
+            paused || isSpinning() || scoreDialog.open || !checkWriter() || extensionReason()) return
+        settings.roundCount += 5
+        settings.extended = true
+        gameEnded = ''
+        prepareNextPuzzle()
+      }
+
       function renderStandings() {
         const rows = rankPlayers()
         const winners = rows.filter(r => r.place === 1)
         const complete = gameEnded === 'complete'
+        const offer = complete && settings.playerCount === 5
+        const reason = offer ? extensionReason() : ''
         const completed = roundNumber - (puzzleSolved ? 0 : 1)
         const title = !rows[0].points ? 'Henüz puan yok' : winners.length > 1 ? 'Ortak birincilik' : 'Kazanan'
         return `<section class="show-centre final-screen${rows.length === 5 ? ' five' : ''}" aria-label="Oyun sonuçları">
@@ -5942,7 +5968,10 @@
                 <strong>${formatPoints(row.points)} <small>puan</small></strong>
               </li>`).join('')}
             </ol>
-            <div class="end-buttons"><button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
+            ${reason ? `<p class="score-caption">${reason}</p>` : ''}
+            <div class="end-buttons">
+              ${offer ? `<button id="extend-game" class="primary" data-turn-action onclick="extendGame()" ${reason ? 'disabled' : ''}>5 Tur Daha</button>` : ''}
+              <button class="primary" onclick="goToConfig()">Yeni oyun ayarla</button>
               ${validNewRoundCount(settings.roundCount) ? '<button onclick="replayGame()">Aynı ayarlarla oyna</button>' : ''}</div>
           </article>${confetti()}
         </section>`
@@ -6496,6 +6525,8 @@
         activeRoundPuzzle = null
         roundLogEvents = []
         puzzleHistory = []
+        delete settings.recycled
+        delete settings.extended
         puzzleIndex = selectNextPuzzleIndex(oldAnswer)
         startingPlayer = 0
         resetTurnState()
@@ -7008,6 +7039,10 @@
         if (isSpinning() || gameEnded || recovery || paused) return
         if (!currentPuzzlePool().length) {
           alert('Seçili kategorilerde soru kalmadı. Kurulumdan havuzu kontrol edin.')
+          return
+        }
+        if (settings.extended && unusedQuestionCount() < settings.roundCount - roundNumber + (puzzleSolved ? 0 : 1)) {
+          alert('Kalan turlar için yeterli yeni soru yok. Seçili havuza soru ekleyin veya mevcut soruyla devam edin.')
           return
         }
         // Replacing a puzzle within the same round must not grant a second hint.
