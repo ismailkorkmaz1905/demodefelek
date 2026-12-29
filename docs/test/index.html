@@ -2427,7 +2427,7 @@
       </section>
       <section>
         <h3>Çarkta ne var?</h3>
-        <p>24 eşit dilimde <b>2 İflas</b> ve <b>1 Pas</b> var. İflas tur puanını siler, Pas korur. İkisinde de sıra geçer.</p>
+        <p>24 eşit dilimde <b>1 İflas</b> ve <b>2 Pas</b> var. İflas yalnızca o turdaki puanını siler. Pas gelirse puanın korunur. İkisinde de sıra geçer.</p>
         <p><b>Rakipten 300</b> ile tur lideri rakipten en fazla 300 alırsın. Eşitlikte iki rakipten 150’şer, üçünden 100’er, dördünden 75’er alırsın. Herkes en fazla tur puanı kadar verir. Puan yoksa tekrar çevir.</p>
         <p><b>Serbest Harf</b> ile istediğin harfi ücretsiz seçersin. Puan kazanmazsın.</p>
         <p><b>Tekrar Çevir</b> gelirse çarkı yine sen çevirirsin.</p>
@@ -3139,7 +3139,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 14'
+      const buildLabel = 'Test · 29.12.2026 · 15'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3258,7 +3258,7 @@
         { label: '500', kind: 'points', value: 500, color: '#0E5A86' },
         { label: 'TEKRAR ÇEVİR', kind: 'again', value: 0, color: '#7C3AED' },
         { label: '600', kind: 'points', value: 600, color: '#4FC3F7' },
-        { label: 'İFLAS', kind: 'bankrupt', value: 0, color: '#EF4444' },
+        { label: 'PAS', kind: 'pass', value: 0, color: '#26364A' },
         { label: '750', kind: 'points', value: 750, color: '#22C55E' },
         { label: '100', kind: 'points', value: 100, color: '#F4C430' },
         { label: '250', kind: 'points', value: 250, color: '#22B8CF' },
@@ -5514,7 +5514,7 @@
           history: puzzleHistory.map((item) => item.answer),
           events: roundLogEvents.slice(-100),
           rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
-          wheelVersion: 2, segmentIndex: spin?.segmentIndex ?? null,
+          wheelVersion: 3, segmentIndex: spin?.segmentIndex ?? null,
           pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
         })
         let tabSaved = false
@@ -5695,9 +5695,12 @@
       function savedRound(raw) {
         const data = JSON.parse(raw)
         if (!validRound(data)) throw Error('Invalid round')
-        // Preserve old PAS draws, including spins still pending at reload.
-        if (data.wheelVersion === undefined && data.segmentIndex === 20) {
-          data.segmentIndex = wheelSegments.findIndex(segment => segment.kind === 'pass')
+        // Keep the pointer and result of older draws together, even during a spin.
+        const oldPass = data.wheelVersion === undefined && data.segmentIndex === 20
+        const oldBankrupt = (data.wheelVersion ?? 1) < 3 && data.segmentIndex === 16
+        if (oldPass || oldBankrupt) {
+          const kind = oldPass ? 'pass' : 'bankrupt'
+          data.segmentIndex = wheelSegments.findIndex(segment => segment.kind === kind)
           data.rotation = normalizeDegrees(calculateFinalRotationDegrees(0, data.segmentIndex, wheelSegments.length))
         }
         // Games saved before round counts were configurable used eight rounds.
