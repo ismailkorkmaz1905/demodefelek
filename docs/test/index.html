@@ -3111,7 +3111,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 8'
+      const buildLabel = 'Test · 29.12.2026 · 9'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3190,7 +3190,11 @@
       let masterGain = null
       let activeCue = null
       let cueVersion = 0
-      const recordedEffects = scoreOnly ? {} : loadRecordings({"bankrupt": "./iflas-1.mp3", "pass": "./pas_vUpGBiB.mp3"})
+      let pendingWrongCue = null
+      const recordedEffects = scoreOnly ? {} : loadRecordings({
+        bankrupt: './iflas-1.mp3', pass: './pas_vUpGBiB.mp3',
+        win: './sesler/can.wav', wrong: './sesler/uyari.wav',
+      })
       let lastTickTime = -Infinity
       let wheelSpinAudio = null
       const audioPlayedEvents = new Set()
@@ -4889,7 +4893,41 @@
         return buffer
       }
 
-      // Decode the two host recordings silently. Only a gesture opens the output device.
+      // Selected cues, provenance and CC0 credits: ./sesler/kaynaklar.json
+      // Match the lab's relative levels. Its fixed references were attenuated by
+      // 5 dB there, while the game keeps their original gains and master level.
+      const labGainDb = { hit: 3.133, miss: .374, win: -10.693, wrong: -8.793 }
+
+      // Same 48 kHz samples as the lab's wood and latch, even on 44.1 kHz devices.
+      function letterSample(context, key) {
+        if (soundBuffers.has(key)) return soundBuffers.get(key)
+        const duration = key === 'hit' ? 170 : 211
+        const buffer = context.createBuffer(1, duration * 48, 48000)
+        const out = buffer.getChannelData(0)
+        const { sin, exp, min, max } = Math
+        const tau = 2 * Math.PI
+        let seed = 49153 + duration, air = 0
+        for (let i = 0; i < out.length; i++) {
+          const t = i / 48000, w = tau * t
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+          air += .17 * (seed / 2147483648 - 1 - air)
+          let v
+          if (key === 'hit') {
+            v = (.72 * sin(w * 546) + .28 * sin(w * 1350)) * exp(-38*t)
+              + (.48 * sin(w * 2100) + air) * exp(-135*t)
+          } else {
+            const u = max(0, t - .044)
+            v = (.48 * sin(w * 735) + air) * exp(-115*t)
+              + (u ? .87 * sin(tau * u * 247) + .41 * sin(tau * u * 978) + 1.6 * air : 0)
+                * min(1, u * 980) * exp(-39*u)
+          }
+          out[i] = v * min(1, t*580, (out.length-1-i)/672) * .5
+        }
+        soundBuffers.set(key, buffer)
+        return buffer
+      }
+
+      // Decode silently. Only a gesture opens the output device.
       function loadRecordings(files) {
         const clips = {}
         for (const [key, url] of Object.entries(files)) {
@@ -4897,9 +4935,11 @@
           clip.ready = (async () => {
             try {
               const response = await fetch(url)
-              if (!response.ok || !/^audio\/(?:mpeg|mp3)(?:;|$)/i.test(response.headers.get('Content-Type'))) return
+              const wav = url.endsWith('.wav')
+              const mime = wav ? /^audio\/(?:wav|x-wav|wave)(?:;|$)/i : /^audio\/(?:mpeg|mp3)(?:;|$)/i
+              if (!response.ok || !mime.test(response.headers.get('Content-Type'))) return
               const data = await response.arrayBuffer()
-              const decoder = new OfflineAudioContext(1, 1, 44100)
+              const decoder = new OfflineAudioContext(1, 1, wav ? 48000 : 44100)
               clip.buffer = await decoder.decodeAudioData(data)
             } catch {
               // Missing, corrupt or unsupported audio uses the existing studio cue.
@@ -4943,8 +4983,10 @@
         if (clip && !clip.settled) {
           // One bounded wait, never replay a stale cue after a mute, reset or new event.
           const version = ++cueVersion
+          if (key === 'wrong' && !preview) pendingWrongCue = version
           const timeout = new Promise(resolve => window.setTimeout(resolve, 600))
           Promise.race([clip.ready, timeout]).then(() => {
+            if (pendingWrongCue === version) pendingWrongCue = null
             if (version === cueVersion && masterVolume() && context === audioContext && (preview || soundSettings.enabled[key]))
               startCue(context, key, variant, clip.buffer)
           })
@@ -4956,8 +4998,12 @@
       function startCue(context, key, variant, recording) {
         try {
           const source = context.createBufferSource()
-          source.buffer = recording || studioSample(context, key, variant)
+          const letter = key === 'hit' || key === 'miss'
+          source.buffer = letter ? letterSample(context, key) : recording || studioSample(context, key, variant)
           const envelope = context.createGain()
+          // Leave the old offline answer fallback and every other cue at unity.
+          if (letter || (recording && key in labGainDb))
+            envelope.gain.value = 10 ** ((labGainDb[key] + 5) / 20)
           const start = context.currentTime + (activeCue ? .009 : 0)
           fadeCue()
           source.connect(envelope)
@@ -4978,6 +5024,8 @@
       }
 
       function playMechanicalWheelClick(variant) {
+        // Preserve a cold-load wrong answer through an immediate Space.
+        if (pendingWrongCue === cueVersion) return
         // Skip early ticks while the preceding answer is still audible.
         if (!activeCue || activeCue.key === 'ratchet') playCue(null, 'ratchet', variant)
       }
@@ -5002,9 +5050,11 @@
 
       function playWheelSpin(spinResult) {
         stopWheelSpin()
-        // An immediate Space must not cut a short result cue. Invalidate pending clips either way.
-        if (['miss', 'hit', 'score', 'wrong', 'timeout'].includes(activeCue?.key)) cueVersion++
-        else fadeCue()
+        // Let a wrong answer finish loading before the first audible tick.
+        if (pendingWrongCue !== cueVersion) {
+          if (['miss', 'hit', 'score', 'wrong', 'timeout'].includes(activeCue?.key)) cueVersion++
+          else fadeCue()
+        }
         getAudioContext()
         wheelSpinAudio = scheduleWheelTicks(spinResult)
       }
