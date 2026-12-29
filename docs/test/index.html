@@ -2331,6 +2331,27 @@
         .five .standings li { padding-block:8px; }
         .five .champion { margin:1vmin auto; }
       }
+      .pick-sources,.pick-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; }
+      .pick-head { margin-bottom:10px; }
+      .pick-head h2 { margin:0 auto 0 0; }
+      .pick-sources label { display:flex; align-items:center; gap:8px; }
+      .pick-sources button { margin:0 0 0 auto; }
+      .pick-sources input,.pick-row input[type=checkbox] { width:20px; height:20px; min-height:0; }
+      .pick-list button,.pick-row summary strong { margin:0; padding:7px 12px; font-size:15px; min-height:36px; }
+      .pick-row { border-top:1px solid #aac5c6; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px; padding:6px 0; }
+      .pick-row summary { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 56px auto; gap:12px; align-items:center; cursor:pointer; }
+      .pick-row summary b,.pick-row summary span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+      .pick-row summary span { color:#42606a; font-size:15px; }
+      .pick-row summary strong { background:#105873; color:white; border-radius:9px; }
+      .pick-row summary small { text-align:center; font-weight:700; }
+      .pick-row .enabled { color:#126244; }
+      .pick-row > button { color:#8a3527; background:transparent; }
+      .pick-row .config-grid { margin:12px 0; }
+      @media(max-width:650px) {
+        .pick-row summary { grid-template-columns:minmax(0,1fr) auto auto; gap:5px; }
+        .pick-row summary span { grid-row:2; grid-column:1/-1; }
+        .pick-sources button { margin:0; }
+      }
       #bulk-puzzles { display:grid; gap:10px; min-width:0; }
       #bulk-puzzles label { display:grid; gap:5px; font-weight:700; }
       #bulk-puzzles textarea { width:100%; min-width:0; resize:vertical; padding:10px; font:16px/1.4 var(--font-body); border-radius:10px; }
@@ -3146,11 +3167,9 @@
       let customPuzzles = loadCustomPuzzles()
       let customPuzzleSettings = loadCustomPuzzleSettings()
       let customPuzzleNotice = ''
-      let customPuzzleImportSummary = ''
-      let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 20'
+      const buildLabel = 'Test · 29.12.2026 · 21'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -3646,8 +3665,7 @@
         undoPuzzleChange = null
         if (key === puzzleListStorageKey) managedPuzzles = loadManagedPuzzles()
         else customPuzzles = loadCustomPuzzles()
-        puzzleEditorNotice = customPuzzleNotice = customPuzzleImportSummary = ''
-        customPuzzleImportErrors = []
+        puzzleEditorNotice = customPuzzleNotice = ''
         renderConfig({ reset: key })
       }
 
@@ -3856,102 +3874,10 @@
         const lines = document.getElementById('bulk-lines')
         lines.value = ''
         customPuzzleNotice = `${rows.length} soru eklendi.`
-        customPuzzleImportSummary = ''
-        customPuzzleImportErrors = []
         renderConfig()
         document.getElementById('bulk-summary').textContent = customPuzzleNotice + (customPuzzleSettings.includeCustomPuzzles
           ? ' Yukarıda Seçimi temizle’ye basıp kendi kategorinizi seçin.'
           : ' Soru kaynaklarından “Sunucu sorularını kullan” seçeneğini açın.')
-      }
-
-      function addManualCustomPuzzle() {
-        const answer = document.querySelector('#custom-answer')?.value || ''
-        const category = document.querySelector('#custom-category')?.value || ''
-        const sourceTitle = document.querySelector('#custom-title')?.value || ''
-        const speaker = document.querySelector('#custom-speaker')?.value || ''
-        const difficulty = document.querySelector('#custom-difficulty')?.value || 'medium'
-        const enabled = document.querySelector('#custom-enabled')?.checked !== false
-        const error = answerError(answer)
-        if (error) {
-          customPuzzleNotice = error
-          renderConfig()
-          return
-        }
-        if (customPuzzleExists(answer)) {
-          customPuzzleNotice = 'Bu cevap zaten seçkide var.'
-          renderConfig()
-          return
-        }
-
-        const puzzle = createCustomPuzzle({ answer, category, sourceTitle, speaker, difficulty, enabled })
-        if (!savePuzzlePool(customPuzzleStorageKey, [...customPuzzles, puzzle])) return
-        customPuzzleNotice = 'Soru eklendi.'
-        customPuzzleImportSummary = ''
-        customPuzzleImportErrors = []
-        renderConfig({ clearManual: true })
-      }
-
-      function parseCsv(text) {
-        const rows = []
-        let row = []
-        let field = ''
-        let quoted = false
-
-        for (let index = 0; index < text.length; index += 1) {
-          const char = text[index]
-          const next = text[index + 1]
-          if (quoted) {
-            if (char === '"' && next === '"') {
-              field += '"'
-              index += 1
-            } else if (char === '"') {
-              quoted = false
-            } else {
-              field += char
-            }
-          } else if (char === '"') {
-            quoted = true
-          } else if (char === ',') {
-            row.push(field)
-            field = ''
-          } else if (char === '\n') {
-            row.push(field)
-            rows.push(row)
-            row = []
-            field = ''
-          } else if (char !== '\r') {
-            field += char
-          }
-        }
-        if (quoted) return []
-        row.push(field)
-        if (row.some((value) => value.trim())) rows.push(row)
-        return rows
-      }
-
-      function headerIndex(headers, names) {
-        return headers.findIndex((header) => names.includes(normalizeTurkish(header).toLocaleLowerCase('tr-TR')))
-      }
-
-      function importCustomCsvFile() {
-        const input = document.querySelector('#custom-csv-file')
-        const file = input?.files?.[0]
-        if (!file) {
-          customPuzzleImportSummary = 'CSV dosyası seçilmedi.'
-          renderConfig()
-          return
-        }
-        if (!file.name.toLocaleLowerCase('tr-TR').endsWith('.csv')) {
-          customPuzzleImportSummary = 'Bu aşamada yalnızca CSV desteklenir. Excel dosyasını CSV olarak kaydedip yükleyin.'
-          renderConfig()
-          return
-        }
-        const reader = new FileReader()
-        reader.onerror = () => alert('CSV dosyası okunamadı. Mevcut sorular korundu.')
-        reader.onload = () => {
-          if (input.isConnected) importCustomCsvText(String(reader.result || '').replace(/^\uFEFF/, ''))
-        }
-        reader.readAsText(file, 'UTF-8')
       }
 
       function deleteCustomPuzzle(id) {
@@ -3993,82 +3919,6 @@
         URL.revokeObjectURL(link.href)
       }
 
-      function parseCustomCsvImport(text) {
-        const rows = parseCsv(text)
-        const errors = []
-        if (rows.length < 2) {
-          return { imported: [], readCount: 0, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde eklenecek satır bulunamadı.'], failed: true }
-        }
-
-        const headers = rows[0].map((header) => header.trim())
-        const answerIndex = headerIndex(headers, ['answer', 'cevap'])
-        const categoryIndex = headerIndex(headers, ['category', 'kategori'])
-        const titleIndex = headerIndex(headers, ['title', 'başlık', 'baslik'])
-        const clueIndex = headerIndex(headers, ['ipucu'])
-        const speakerIndex = headerIndex(headers, ['speaker', 'konuşmacı', 'konusmaci', 'kaynak'])
-        const difficultyIndex = headerIndex(headers, ['difficulty', 'zorluk'])
-
-        if (answerIndex === -1) {
-          return { imported: [], readCount: rows.length - 1, duplicateCount: 0, invalidCount: 0, longCount: 0, errors: ['CSV içinde answer veya cevap kolonu bulunamadı.'], failed: true }
-        }
-
-        const imported = []
-        let duplicateCount = 0
-        let invalidCount = 0
-        let longCount = 0
-
-        rows.slice(1).forEach((row, rowIndex) => {
-          const answer = cleanAnswer(row[answerIndex])
-          const normalizedAnswer = answerKey(answer)
-          if (normalizedAnswer.length < 2) {
-            invalidCount += 1
-            errors.push(`${rowIndex + 2}. satır geçersiz.`)
-            return
-          }
-          if (imported.some((puzzle) => answerKey(puzzle.answer) === normalizedAnswer)) {
-            duplicateCount += 1
-            return
-          }
-          if (normalizedAnswer.length > 110 || cleanAnswer(answer).length > 180) {
-            longCount += 1
-            errors.push(`${rowIndex + 2}. satır 110 harf veya 180 karakter sınırını aşıyor.`)
-            return
-          }
-          imported.push(createCustomPuzzle({
-            answer,
-            category: row[categoryIndex] || 'Özel Soru',
-            sourceTitle: row[titleIndex] || row[clueIndex] || '',
-            speaker: row[speakerIndex] || 'Host',
-            difficulty: row[difficultyIndex] || 'medium',
-            enabled: true,
-          }))
-        })
-
-        return { imported, readCount: rows.length - 1, duplicateCount, invalidCount, longCount, errors, failed: false }
-      }
-
-      function importCustomCsvText(text) {
-        const result = parseCustomCsvImport(text)
-        customPuzzleImportErrors = result.errors
-        if (result.failed || !result.imported.length) {
-          customPuzzleImportSummary = result.failed ? result.errors[0] : 'Geçerli soru bulunamadı. Sunucu Seçkisi korundu.'
-          renderConfig()
-          return
-        }
-
-        const confirmed = confirm(`Sunucu Seçkisi’ndeki tüm sorular silinecek ve yerlerine dosyadaki sorular eklenecek. Bu dosyada ${result.imported.length} geçerli soru bulundu. Devam etmek istiyor musunuz?`)
-        if (!confirmed) {
-          customPuzzleImportSummary = 'Yükleme iptal edildi. Sunucu Seçkisi korundu.'
-          renderConfig()
-          return
-        }
-
-        if (!savePuzzlePool(customPuzzleStorageKey, result.imported)) return
-        customPuzzleNotice = ''
-        customPuzzleImportSummary = `${result.imported.length} soru yüklendi. ${result.duplicateCount} tekrar atlandı. ${result.invalidCount} geçersiz satır atlandı.${result.longCount ? ` ${result.longCount} uzun cevap atlandı.` : ''} Sunucu Seçkisi dosyadaki sorularla değiştirildi.`
-        renderConfig({ reset: customPuzzleStorageKey })
-      }
-
       function saveCustomPuzzle(id) {
         const answer = document.getElementById(`edit-answer-${id}`)?.value || ''
         const category = document.getElementById(`edit-category-${id}`)?.value || ''
@@ -4099,6 +3949,7 @@
           enabled,
         } : puzzle)
         if (!savePuzzlePool(customPuzzleStorageKey, next)) return
+        document.getElementById(`edit-answer-${id}`).closest('details').open = false
         document.getElementById(`edit-answer-${id}`).closest('article')
           .querySelectorAll('[data-edited]').forEach((field) => delete field.dataset.edited)
         customPuzzleNotice = 'Kaydedildi.'
@@ -5296,7 +5147,14 @@
 
       function renderCustomPuzzleEditor(puzzle) {
         return `
-          <article class="round-log-item">
+          <article class="pick-row">
+            <details data-pick="${escapeHtml(puzzle.id)}">
+              <summary>
+                <b>${escapeHtml(puzzle.answer)}</b>
+                <span>${escapeHtml(puzzle.sourceTitle || (puzzle.clue !== 'Özel soru' && puzzle.clue) || '')}</span>
+                <small class="${puzzle.enabled ? 'enabled' : ''}">${puzzle.enabled ? 'Aktif' : 'Kapalı'}</small>
+                <strong>Düzenle</strong>
+              </summary>
             <div class="config-grid">
               <label>
                 Cevap
@@ -5308,7 +5166,7 @@
               </label>
               <label>
                 İpucu / Başlık
-                <input id="edit-title-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.sourceTitle || puzzle.clue || '')}" maxlength="80" />
+                <input id="edit-title-${escapeHtml(puzzle.id)}" value="${escapeHtml(puzzle.sourceTitle || (puzzle.clue !== 'Özel soru' && puzzle.clue) || '')}" maxlength="80" />
               </label>
               <label>
                 Konuşmacı / Kaynak
@@ -5329,8 +5187,10 @@
             </div>
             <div class="name-actions">
               <button class="primary" data-id="${escapeHtml(puzzle.id)}" onclick="saveCustomPuzzle(this.dataset.id)">Kaydet</button>
-              <button data-id="${escapeHtml(puzzle.id)}" onclick="deleteCustomPuzzle(this.dataset.id)">Sil</button>
+              <button onclick="this.closest('details').open=false">Kapat</button>
             </div>
+            </details>
+            <button data-id="${escapeHtml(puzzle.id)}" onclick="deleteCustomPuzzle(this.dataset.id)">Sil</button>
           </article>
         `
       }
@@ -6246,7 +6106,6 @@
       function toggleAnswers() {
         if (!answersVisible && !confirm('Tüm sorular ve cevaplar ekranda görünecek. Yayın sahnesini değiştirdiniz mi?')) return
         answersVisible = !answersVisible
-        if (answersVisible && !document.querySelector('.puzzle-table-wrapper')) renderConfig()
         const button = document.getElementById('toggle-answers')
         document.getElementById('answer-editors').hidden = !answersVisible
         button.textContent = answersVisible ? 'Gizle' : 'Göster'
@@ -6254,17 +6113,19 @@
         button.focus({preventScroll:true})
       }
 
-      function renderConfig({ rows, reset, clearManual } = {}) {
+      function renderConfig({ rows, reset } = {}) {
         const picker = document.querySelector('#category-picker')
         const selectedDraft = picker?.dataset.changed === 'true'
           ? [...picker.querySelectorAll(':checked')].map(el => el.value) : null
+        const openRows = new Set([...document.querySelectorAll('[data-pick][open]')].map(d => d.dataset.pick))
+        const managedOpen = document.getElementById('ready-editor')?.open
         const table = document.querySelector('.puzzle-table-wrapper')
         const scroll = table && [table.scrollLeft, table.scrollTop]
         const keepEditor = !rows && table && reset !== puzzleListStorageKey
         const keptTable = keepEditor && table.removeChild(table.querySelector('table'))
         rows ??= keptTable ? [] : managedPuzzles
         const drafts = [...document.querySelectorAll('.config-screen [id][data-edited]')]
-          .filter(({ id }) => !(clearManual && id.startsWith('custom-')) &&
+          .filter(({ id }) =>
             !(reset === customPuzzleStorageKey && id.startsWith('edit-')))
 
         document.body.className = ''
@@ -6316,65 +6177,15 @@
             </section>
             <div id="answer-editors" ${answersVisible ? '' : 'hidden'}>
             <section class="panel" id="bulk-puzzles" oninput="previewBulk()">
-              <h2>Toplu soru ekle</h2>
-              <p>Her satıra bir cevap yapıştırın. İsterseniz sonuna <b> | ipucu</b> ekleyin. Cevap 2–110 harf, en fazla 180 karakter. İpucu en fazla 80 karakter.</p>
-              <p>Mevcut sorular korunur. Bu tarayıcıya kaydedilir, internette yayımlanmaz.</p>
+              <h2>Soru ekle</h2>
+              <p>Her satıra bir cevap yazın veya yapıştırın. İpucu için <b>cevap | ipucu</b> biçimini kullanın.</p>
+              <small>Cevap 2–110 harf, en fazla 180 karakter. İpucu en fazla 80 karakter. Sorular bu tarayıcıda saklanır.</small>
               <label>Kategori<input id="bulk-category" maxlength="40" value="Sunucu Seçkisi" /></label>
-              <label>Cevaplar<textarea id="bulk-lines" rows="5" autocomplete="off" spellcheck="false" placeholder="İlk cevap | İsteğe bağlı ipucu&#10;İkinci cevap"></textarea></label>
+              <label>Cevaplar<textarea id="bulk-lines" rows="4" autocomplete="off" spellcheck="false" placeholder="İlk cevap | İsteğe bağlı ipucu&#10;İkinci cevap"></textarea></label>
               <strong id="bulk-summary" role="status"></strong>
               <button id="bulk-add" class="primary" disabled onclick="appendBulk()">Soruları ekle</button>
             </section>
-            ${answersVisible || table ? renderManagedPuzzleEditor(rows) : ''}
-            <section class="panel">
-              <p class="eyebrow">Sunucu Seçkisi</p>
-              <h2>Soru Yaz</h2>
-              ${customPuzzleNotice ? `<p>${escapeHtml(customPuzzleNotice)}</p>` : ''}
-              <div class="config-grid">
-                <label>
-                  Cevap
-                  <input id="custom-answer" maxlength="180" placeholder="Cevap (2–110 harf)" />
-                </label>
-                <label>
-                  Kategori
-                  <input id="custom-category" maxlength="40" placeholder="Kategori adı" />
-                </label>
-                <label>
-                  İpucu / Başlık
-                  <input id="custom-title" maxlength="80" placeholder="İpucu veya başlık" />
-                </label>
-                <label>
-                  Konuşmacı / Kaynak
-                  <input id="custom-speaker" maxlength="60" placeholder="Sunucu" />
-                </label>
-                <label>
-                  Zorluk
-                  <select id="custom-difficulty">
-                    <option value="easy">Kolay</option>
-                    <option value="medium" selected>Orta</option>
-                    <option value="hard">Zor</option>
-                  </select>
-                </label>
-                <label>
-                  Aktif
-                  <input id="custom-enabled" type="checkbox" checked />
-                </label>
-              </div>
-              <button class="primary" onclick="addManualCustomPuzzle()">Soru Ekle</button>
-            </section>
-            <section class="panel">
-              <h2>Dosyadan Soru Yükle</h2>
-              <p>Kendi sorularınızı CSV dosyasıyla yükleyebilirsiniz.</p>
-              <p>CSV yüklemek Sunucu Seçkisi’ndeki tüm soruları dosyadakilerle değiştirir.</p>
-              <p>Sütun adları için cevap, kategori, başlık, konuşmacı ve zorluk kullanabilirsiniz. İngilizce başlıklar da geçerlidir.</p>
-              <p>Excel kullanıyorsanız dosyanızı CSV olarak kaydedip yükleyin.</p>
-              <p>Yüklediğiniz sorular bu cihazın tarayıcısında saklanır. Başka bir cihaza geçecekseniz CSV dosyanızı saklayın.</p>
-              <input id="custom-csv-file" type="file" accept=".csv,text/csv" />
-              <button class="primary" onclick="importCustomCsvFile()">CSV Yükle</button>
-              ${customPuzzleImportSummary ? `<p>${escapeHtml(customPuzzleImportSummary)}</p>` : ''}
-              ${customPuzzleImportErrors.length ? `<p>${customPuzzleImportErrors.slice(0, 5).map(escapeHtml).join('<br>')}</p>` : ''}
-            </section>
-            <section class="panel">
-              <h2>Soru kaynakları</h2>
+            <section class="panel pick-sources">
               <label>
                 <input id="include-built-in" type="checkbox" ${customPuzzleSettings.includeBuiltInPuzzles ? 'checked' : ''} />
                 Hazır soruları kullan
@@ -6385,14 +6196,21 @@
               </label>
               <button class="primary" onclick="updatePuzzlePoolSettings()">Kaynakları kaydet</button>
             </section>
-            <section class="panel">
-              <h2>Sunucu Seçkisi</h2>
+            <details id="ready-editor" class="setup-details" ${managedOpen ? 'open' : ''}
+              ontoggle="if (this.open && !this.querySelector('table')) this.insertAdjacentHTML('beforeend',renderManagedPuzzleEditor(managedPuzzles))">
+              <summary>Hazır soruları düzenle</summary>
+              ${table || managedOpen ? renderManagedPuzzleEditor(rows) : ''}
+            </details>
+            <section class="panel pick-list">
+              <div class="pick-head">
+                <h2>Sunucu Seçkisi <small>· ${customPuzzles.length}</small></h2>
               ${undoPuzzleChange?.key === customPuzzleStorageKey ? '<button onclick="undoLastPuzzleChange()">Son kaydı geri al</button>' : ''}
+                <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi dışa aktar</button>
+              </div>
               ${customPuzzleNotice ? `<p role="status">${escapeHtml(customPuzzleNotice)}</p>` : ''}
-              <div class="round-log-list">${customList}</div>
+              <div>${customList}</div>
               <div class="name-actions">
                 <button onclick="clearCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi temizle</button>
-                <button onclick="exportCustomPuzzles()" ${customPuzzles.length ? '' : 'disabled'}>Seçkiyi dışa aktar</button>
               </div>
             </section>
             </div>
@@ -6404,6 +6222,9 @@
             </section>
           </section>
         `
+        if (reset !== customPuzzleStorageKey) {
+          document.querySelectorAll('[data-pick]').forEach(d => { d.open = openRows.has(d.dataset.pick) })
+        }
         if (keptTable) document.querySelector('.puzzle-table-wrapper').replaceChildren(keptTable)
         for (const draft of drafts) {
           const field = document.getElementById(draft.id)
