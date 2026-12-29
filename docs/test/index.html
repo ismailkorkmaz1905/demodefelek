@@ -3100,7 +3100,7 @@
       let customPuzzleImportErrors = []
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 29.12.2026 · 5'
+      const buildLabel = 'Test · 29.12.2026 · 6'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -4938,7 +4938,10 @@
         }
       }
 
-      function playMechanicalWheelClick(variant) { playCue(null, 'ratchet', variant) }
+      function playMechanicalWheelClick(variant) {
+        // Skip early ticks while the preceding answer is still audible.
+        if (!activeCue || activeCue.key === 'ratchet') playCue(null, 'ratchet', variant)
+      }
       function playSpinStop(id) { playCue(id, 'stop') }
 
       function scheduleWheelTicks(spinResult) {
@@ -4959,7 +4962,10 @@
       }
 
       function playWheelSpin(spinResult) {
-        stopAllSounds()
+        stopWheelSpin()
+        // An immediate Space must not cut a short result cue. Invalidate pending clips either way.
+        if (['miss', 'hit', 'score', 'wrong', 'timeout'].includes(activeCue?.key)) cueVersion++
+        else fadeCue()
         getAudioContext()
         wheelSpinAudio = scheduleWheelTicks(spinResult)
       }
