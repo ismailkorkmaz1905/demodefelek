@@ -401,11 +401,11 @@ class Smoke(Game):
         menu = "#sound-panel summary" if grouped else "#preview-effect"
         self.settings(menu)
         if grouped:
-            defaults = {"roll", "ratchet", "stop", "pass", "bankrupt", "hit", "miss", "win", "wrong",
+            defaults = {"ratchet", "stop", "pass", "bankrupt", "hit", "miss", "win", "wrong",
                         "free", "steal", "again", "score", "reveal", "warning", "timeout"}
             self.assertEqual(set(self.js("Object.keys(soundSettings.enabled).filter(k=>soundSettings.enabled[k])")),
                              defaults, "Varsayılan oyun sesleri")
-            expect(self.loc("[data-effect]")).to_have_count(16)
+            expect(self.loc("[data-effect]")).to_have_count(15)
             # Seçilen on bir efekt. Kayıt gelmediğinde devreye giren eski sesi de yakala.
             for key, frames, db in (("hit",8160,8.133), ("miss",10128,5.374),
                                     ("win",31200,-5.693), ("wrong",37228,-3.793),
@@ -416,6 +416,9 @@ class Smoke(Game):
                 cue = self.js("()=>{const c=cues.at(-1); return [c.key,c.rate,c.frames,c.gain]}")
                 self.assertEqual(cue[:3], [key,48000,frames], f"{key} sesi veya süresi değişti")
                 self.assertAlmostEqual(cue[3], 10**(db/20), places=5, msg=f"{key} ses düzeyi")
+            p.click('[data-preview="ratchet"]')
+            self.assertEqual(self.js("cues.at(-1).key"), "ratchet")
+            self.assertAlmostEqual(self.js("cues.at(-1).length"), .066, delta=.0001)
             p.uncheck('[data-effect="stop"]')
             p.click('[data-preview="stop"]')
             self.assertEqual(self.js("cues.at(-1).key"), "stop")
