@@ -2327,7 +2327,17 @@
       @media(min-width:901px) {
         .roster.five { grid-template-columns:repeat(5,minmax(0,1fr)); }
       }
-      .five .mini-score strong { font-size:1.65vw; overflow-wrap:anywhere; }
+      .player .score-row:not(.wide-score) {
+        display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px;
+        container-type:inline-size;
+      }
+      .player .score-row:not(.wide-score) span { min-width:max-content; }
+      .player .score-row:not(.wide-score) strong { font-size:clamp(12px,7.5cqw,27px); }
+      .player .score-row:not(.wide-score) .score-label { font-size:clamp(9px,5cqw,12px); }
+      .mini-score div { gap:.35vw; }
+      .mini-score span { min-width:0; }
+      .mini-score strong { font-size:1.65vw; overflow-wrap:anywhere; }
+      .five .mini-score strong { font-size:1.3vw; overflow-wrap:anywhere; }
       .five .mini-score span { min-width:0; }
       .five .mini-score div { gap:.35vw; }
       .five .player-meta { min-width:0; }
@@ -2404,6 +2414,7 @@
       .round-award, .last-solution { overflow-wrap:anywhere; text-wrap:balance; }
       .round-award strong { font-weight:800; }
       .award-terms { display:inline-block; max-width:100%; }
+      .player .bank-score { font:900 1em var(--font-mono); font-variant-numeric:tabular-nums; }
       .player .wide-score { grid-template-columns:minmax(0,1fr); gap:2px; }
       .player .wide-score span { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
       .player .wide-score strong { font-size:clamp(13px,1.2vw,20px); white-space:normal; overflow-wrap:anywhere; }
@@ -2496,7 +2507,7 @@
         <p>Hiç harf açılmadıysa <b>2.000</b>, yarısı açıksa <b>1.250</b>, son harfi yarışmacı açarsa <b>500</b> puan. Her kutu ayrı sayılır. Boşluk ve noktalama sayılmaz.</p>
         <p>Son harfi kendi hamlesiyle açan yarışmacı turu kazanır.</p>
         <p><b>Sunucunun açtığı harfler puan kazandırmaz.</b> Sunucu son harfi açarsa tur kazanan olmadan biter. Kimse çözüm bonusu almaz. Geçici tur puanları sıfırlanır, kalıcı toplamlar korunur.</p>
-        <p>Ekrandaki toplam, tur boyunca geçici puanları da gösterir.</p>
+        <p>Kalıcı puan önceki turlardan gelir. Toplam, kalıcı puan ile geçici tur puanının toplamıdır. Turu başkası çözerse yalnızca geçici puan sıfırlanır.</p>
         <p>Kimse elenmez. Oyun sonunda en yüksek toplamı olan kazanır. Eşitlik varsa birincilik paylaşılır.</p>
       </section>
     </dialog>
@@ -3189,14 +3200,34 @@
       ]
       let puzzleEditorNotice = ''
       let managedPuzzles = loadManagedPuzzles()
+      // Use these only when this browser has never saved a host list. A saved [] is intentional.
+      const hostCategory = 'Sunucu Seçkisi'
+      const openingPuzzles = [
+        ['Şarkı sözü', 'Döndüm yedi kere kendi üzerime, sekizi de dön dönebilirsen'],
+        ['Şarkı sözü', 'Dam üstünde un eler tombul tombul memeler'],
+        ['Ünlü çiftler', 'Pınar Altuğ Yağmur Atacan'],
+        ['Ünlü çiftler', 'Gupse Özay Barış Arduç'],
+        ['Atasözü', 'Namazda gözü olmayanın ezanda kulağı olmaz'],
+        ['Atasözü', 'Para ile imanın kimde olduğu belli olmaz'],
+        ['Film ve yönetmeni', 'Unutursam Fısılda Çağan Irmak'],
+        ['Film ve yönetmeni', 'Vizontele Tuuba Yılmaz Erdoğan'],
+        ['Ünlü ve mesleği', 'Reha Muhtar Haber Spikeri'],
+        ['Ünlü ve mesleği', 'İbrahim Hacıosmanoğlu TFF Başkanı'],
+      ].map(([theme, answer], i) => ({ id: `host-set-${i + 1}`, category: hostCategory, theme, answer }))
+      const openingThemes = new Map(openingPuzzles.map(p => [p.id, p.theme]))
       let customPuzzles = loadCustomPuzzles()
       let customPuzzleSettings = loadCustomPuzzleSettings()
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Test · 30.12.2026 · 32'
+      const buildLabel = 'Test · 30.12.2026 · 33'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
-      let settings = { ...defaultSettings }
+      // Keep the original fallback for older snapshots that omit settings.
+      const hostStart = customPuzzleSettings.includeCustomPuzzles &&
+        customPuzzles.some(p => p.enabled && p.category === hostCategory && openingThemes.has(p.id))
+      let settings = hostStart
+        ? { ...defaultSettings, playerCount: 5, roundCount: 10, categories: [hostCategory], orderedCustom: true, includeOpeningSet: true }
+        : { ...defaultSettings }
       let roundNumber = 1
       let gameEnded = ''
       let paused = false
@@ -3340,7 +3371,9 @@
       }
 
       function currentPuzzlePool() {
-        return uniqueSelectablePuzzles(settings.categories)
+        const pool = uniqueSelectablePuzzles(settings.categories)
+        // Do not introduce new questions into a restored pre-selection game.
+        return settings.includeOpeningSet ? pool : pool.filter(p => !openingThemes.has(p.id))
       }
 
       function eligiblePuzzles() {
@@ -3516,7 +3549,8 @@
                 <span class="connection-state">${hostRevealed ? 'Tur bitti' : index === activePlayer ? 'Sıra sende' : 'Bekliyor'}</span>
               </div>
               <div class="score-row${displayedTotalScore(scores[index]) >= (settings.playerCount === 5 ? 1000000 : 10000000) ? ' wide-score' : ''}">
-                <span><small class="score-label">Tur puanı</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
+                <span><small class="score-label">Kalıcı</small><strong class="bank-score">${formatPoints(scores[index].total)}</strong></span>
+                <span><small class="score-label">Tur</small><strong class="round-score">${formatPoints(scores[index].round)}</strong></span>
                 <span><small class="score-label">Toplam</small><strong class="score-value">${formatPoints(displayedTotalScore(scores[index]))}</strong></span>
               </div>
             </div>
@@ -3819,9 +3853,10 @@
       }
 
       function loadCustomPuzzles() {
-        return readSaved(customPuzzleStorageKey, [], (data) =>
+        const saved = readSaved(customPuzzleStorageKey, null, (data) =>
           Array.isArray(data) && data.every((puzzle) => typeof puzzle?.answer === 'string' && normalizeTurkishText(puzzle.answer).length >= 2)
-        ).map(sanitizeCustomPuzzle)
+        )
+        return (saved ?? (unreadableKeys.has(customPuzzleStorageKey) ? [] : openingPuzzles)).map(sanitizeCustomPuzzle)
       }
 
       function sanitizeCustomPuzzle(puzzle) {
@@ -4119,7 +4154,8 @@
         return `
           <section class="panel puzzle-panel">
             <div class="category-strip">
-              <span>${escapeHtml(currentPuzzle().category)}</span>
+              <span>${escapeHtml(puzzle.category === hostCategory && openingThemes.has(puzzle.id)
+                ? openingThemes.get(puzzle.id) : puzzle.category)}</span>
               <strong class="round-count">Tur ${roundNumber}/${settings.roundCount}</strong>
               <span class="difficulty">${escapeHtml(difficulty)}</span>
               <span class="letter-count">${answerKey(puzzle.answer).length} harf</span>
@@ -4523,7 +4559,7 @@
         document.getElementById('score-preview').textContent = !scoreDraft
           ? 'Düzeltmek istediğiniz yarışmacıyı seçin.'
           : !valid ? 'Sıfır veya daha büyük bir tam sayı girin.'
-          : `Ekrandaki toplam: ${formatPoints(total)} + ${formatPoints(round)} = ${formatPoints(total + round)}`
+          : `Kalıcı ${formatPoints(total)} + Tur ${formatPoints(round)} = Toplam ${formatPoints(total + round)}`
         return valid && !unchanged ? { round, total } : null
       }
 
@@ -4568,7 +4604,7 @@
       function renderScoreWindow(liveScores) {
         const data = liveScores || readBackup()
         contestants = loadContestantNames()
-        const count = data?.settings.playerCount || 4
+        const count = data?.settings.playerCount || settings.playerCount
         document.title = 'Demodefelek · Puanlar'
         document.body.className = 'score-window'
         document.querySelector('nav').hidden = true
@@ -4576,7 +4612,7 @@
           ${(data?.scores || createScoreState()).slice(0,count).map((s,i) => `
             <article class="mini-score ${data && !data.gameEnded && !data.hostRevealed && data.activePlayer === i ? 'on-turn' : ''}">
               <b>${escapeHtml(data?.playerNames?.[i] || contestants[i])}</b>
-              <div><span>Tur <strong>${formatPoints(s.round)}</strong></span>
+              <div><span>Kalıcı <strong>${formatPoints(s.total)}</strong></span><span>Tur <strong>${formatPoints(s.round)}</strong></span>
                 <span>Toplam <strong>${formatPoints(s.total+s.round)}</strong></span></div>
             </article>`).join('')}
         </section>`
@@ -5730,6 +5766,7 @@
         // with scores as an untouched board when applying new settings.
         roundStarted = data.initial !== true || data.scores.some(s => s.round || s.total)
         if (!roundStarted) {
+          scores = createScoreState()
           const index = currentPuzzlePool().findIndex(p => p.answer === data.puzzle.answer)
           if (index >= 0) puzzleIndex = index
           return
@@ -6108,9 +6145,11 @@
       function roundFields(seats) {
         const { step, max } = roundPlan(seats)
         const presets = [1,2,3,4,5].map(n => n * step)
+        const initialCount = seats === 5 && settings.categories?.length === 1 &&
+          settings.categories[0] === hostCategory && settings.roundCount === 10 ? 10 : step * 3
         return `Tur sayısı
           <select id="round-count">
-            ${presets.map(n => `<option value="${n}" ${n === step * 3 ? 'selected' : ''}>${n} tur</option>`).join('')}
+            ${presets.map(n => `<option value="${n}" ${n === initialCount ? 'selected' : ''}>${n} tur</option>`).join('')}
             <option value="custom">Özel</option>
           </select>
           <input id="round-custom" aria-label="Özel tur sayısı" type="number" min="${step}" max="${max}" step="${step}" value="${step * 3}" hidden />`
@@ -6422,7 +6461,7 @@
         contestants = names
         setupNotice = Number.parseInt(rawPlayerCount, 10) !== normalizedPlayerCount ? 'En fazla 5 yarışmacı desteklenir.' : ''
         settings = {
-          topic: 'mixed', categories: plan.categories, roundCount: plan.roundCount,
+          topic: 'mixed', categories: plan.categories, roundCount: plan.roundCount, includeOpeningSet: true,
           progressive: document.querySelector('#round-mode').value === 'progressive',
           playerCount: normalizedPlayerCount,
         }
