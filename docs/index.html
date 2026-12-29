@@ -7,6 +7,8 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css?v=d0488e5">
     <style>
+      #undo-move[hidden] { display:none; }
+      #undo-move { grid-column:1/-1; justify-content:center; }
       @media(min-width:901px) {
         .roster.five { grid-template-columns:repeat(5,minmax(0,1fr)); }
       }
@@ -877,7 +879,7 @@
       let customPuzzleNotice = ''
       let setupNotice = ''
       let answersVisible = false
-      const buildLabel = 'Canlı · 29.12.2026 · 24'
+      const buildLabel = 'Canlı · 29.12.2026 · 25'
       const defaultSettings = { topic: 'mixed', playerCount: 4, roundCount: 12, categories: null, progressive: false }
       let settings = { ...defaultSettings }
       let roundNumber = 1
@@ -934,6 +936,7 @@
       let puzzleSolved = false
       let hostRevealed = false
       let roundLogEvents = []
+      let correctingMove = false
       let editingPlayer = null
       let editDraft = ''
       let editError = ''
@@ -1736,6 +1739,7 @@
             route()
             return
           }
+          discardMoveUndo()
           contestants = next
           editingPlayer = null
           editDraft = ''
@@ -2038,6 +2042,7 @@
       function addRoundLogEvent(event) {
         roundStarted = true
         if (roundLogEvents.some((item) => item.id === event.id)) return
+        discardMoveUndo()
         if (roundLogEvents.length >= 100) roundLogEvents.shift()
         roundLogEvents.push({
           playerId: event.playerId,
@@ -2294,6 +2299,8 @@
               </div>
               <button type="button" id="layout-toggle" onclick="toggleLayout()">Kompakt görünüm</button>
               <button type="button" id="score-window" onclick="openScoreWindow()">Puan penceresi</button>
+              <button type="button" id="undo-move" onclick="undoMove()" disabled
+                title="Yalnız son yanlış harf, yanlış cevap veya elle verilen pas. Açılan harfler geri alınamaz.">Son hamleyi geri al</button>
               <button type="button" id="score-edit-open" onclick="openScoreEdit()">Puan düzelt</button>
               <div id="fullscreen-status" role="status"></div>
               <details id="sound-panel">
@@ -2348,6 +2355,9 @@
           document.querySelector('#layout-toggle').textContent = compactStage ? 'Normal görünüm' : 'Kompakt görünüm'
           popup.querySelector('[data-view="setup"]').hidden = awaitingDecision()
           document.querySelector('#game-resets').hidden = currentView !== 'game' || isSpinning() || !!gameEnded || !!recovery
+          const undoButton = document.querySelector('#undo-move')
+          undoButton.hidden = !canEditScores() || !!gameEnded || puzzleSolved
+          undoButton.disabled = !undoableMove()
           document.querySelector('#score-edit-open').hidden = !canEditScores()
           document.querySelector('#end-game').disabled = !currentPuzzle()
           document.querySelector('#pause-play').disabled = puzzleSolved || !currentPuzzle()
@@ -3145,7 +3155,7 @@
           guessed, wrongLetters, reviewedGuess, puzzleSolved, awaitingLetter, timerRemaining, eventMessage,
           timerMs, timerEndsAt: turnDeadline === null ? null : Date.now() + timerMs,
           history: puzzleHistory.map((item) => item.answer),
-          events: roundLogEvents.slice(-100),
+          events: roundLogEvents.slice(-100), correctingMove,
           rotation: normalizeDegrees(rotation), activeSpinId, lastWheelLabel,
           wheelVersion: 3, segmentIndex: spin?.segmentIndex ?? null,
           pending: Boolean(pendingSpinResult), needsRespin: Boolean(spin?.needsRespin),
@@ -3430,6 +3440,7 @@
         }
         puzzleHistory = data.history.map((answer) => ({ answer }))
         roundLogEvents = data.events
+        correctingMove = data.correctingMove === true
         eventMessage = data.eventMessage
         rotation = data.rotation
         activeSpinId = data.activeSpinId
@@ -3626,6 +3637,7 @@
         eventMessage = `Sıra düzeltildi. ${contestants[activePlayer]} → ${contestants[seat]}.`
         reviewedGuess = ''
         activePlayer = seat
+        correctingMove = false
         addRoundLogEvent({id: `seat-${Date.now()}`, type:'host_action', message:eventMessage})
         closeSettings()
         route()
@@ -3645,6 +3657,7 @@
             message: eventMessage,
           })
         }
+        discardMoveUndo()
         hintVisible = !hintVisible
         redrawHost()
       }
@@ -4004,6 +4017,7 @@
       })
 
       function resetTurnState() {
+        correctingMove = false
         paused = hintVisible = false
         stopAllSounds()
         clearTimer()
@@ -4143,6 +4157,8 @@
           return
         }
         closeSettings()
+        discardMoveUndo()
+        correctingMove = false
         const index = drawSector()
         const segment = wheelSegments[index]
         const spinId = activeSpinId + 1
@@ -4345,6 +4361,7 @@
         }
         const occurrenceCount = countOccurrences(currentPuzzle().answer, letter)
         if (occurrenceCount > 0) {
+          correctingMove = false
           if (!guessed.includes(letter)) guessed.push(letter)
           const gained = !vowel && currentSegment?.kind === 'points' ? currentSegment.value * occurrenceCount : 0
           scores[activePlayer].round += gained
@@ -4373,12 +4390,11 @@
           finalizePuzzleIfSolved(playerName)
         } else {
           if (!wrongLetters.includes(letter)) wrongLetters.push(letter)
-          awaitingLetter = false
-          clearTimer()
-          nextTurn(false)
+          const undo = nextTurn(true)
           eventMessage = `“${letter}” yok.${vowel && !freeLetter ? ' −200 tur puanı.' : ''} Sırada ${contestants[activePlayer]}.`
           playWrongLetter(`wrong-letter-${playerName}-${letter}-${Date.now()}`)
           addRoundLogEvent({
+            undo,
             id: `wrong-letter-${letter}-${Date.now()}`,
             type: vowel ? 'vowel_wrong' : 'letter_wrong',
             playerName,
@@ -4474,8 +4490,21 @@
         })
       }
 
-      function nextTurn(shouldRender = true) {
-        if (isGameActionLocked()) return
+      function discardMoveUndo() {
+        const last = roundLogEvents.at(-1)
+        if (last?.undo) delete last.undo
+      }
+
+      // Keep only the change on the last log entry. Never replay a spin or roll back a bank.
+      function nextTurn(allowUndo = false) {
+        const undo = allowUndo && !correctingMove ? {
+          seat: activePlayer, reviewedGuess, spinId: activeSpinId,
+          segmentIndex: displayedSpinResult?.segmentIndex ?? null,
+          needsRespin: !!displayedSpinResult?.needsRespin,
+          // Absolute monotonic timestamp, comparable across same-origin pages after F5.
+          deadline: awaitingLetter ? performance.timeOrigin + turnDeadline : null,
+        } : null
+        correctingMove = false
         stopWheelSpin()
         clearTimer()
         reviewedGuess = ''
@@ -4488,16 +4517,92 @@
         displayedSpinResult = null
         timerRemaining = 30
         eventMessage = `Sıra ${contestants[activePlayer]}.`
-        if (shouldRender) route()
+        return undo
+      }
+
+      function undoableMove() {
+        const last = roundLogEvents.at(-1)
+        const prior = last?.undo
+        if (!prior || correctingMove || !canEditScores() || isGameActionLocked() || awaitingLetter ||
+            controllerBlocked || scoreOnly || unreadableBackup || roundWarning || document.querySelector('dialog[open]') ||
+            !Number.isInteger(prior.seat) || prior.seat < 0 || prior.seat >= activePlayerCount() ||
+            getNextPlayerIndex(prior.seat) !== activePlayer || prior.spinId !== activeSpinId ||
+            typeof prior.reviewedGuess !== 'string') return null
+        const segment = wheelSegments[prior.segmentIndex]
+        if (prior.segmentIndex !== null && (!Number.isInteger(prior.segmentIndex) || !segment ||
+            getSegmentIndexAtPointer(rotation, wheelSegments.length) !== prior.segmentIndex)) return null
+        const now = performance.timeOrigin + performance.now()
+        if (prior.deadline !== null && (!['points','free'].includes(segment?.kind) ||
+            !Number.isFinite(prior.deadline) || prior.deadline <= now ||
+            prior.deadline > now + 30000)) return null
+        const letter = last.type === 'letter_wrong' || last.type === 'vowel_wrong'
+        const refund = -(last.pointsChange ?? 0)
+        if (!Number.isSafeInteger(refund) || refund < 0 || refund > 250 ||
+            scores[prior.seat].round + refund > Number.MAX_SAFE_INTEGER / 4) return null
+        if (letter) {
+          if (!prior.deadline || !last.letter || last.letter !== wrongLetters.at(-1) ||
+              refund !== (isVowel(last.letter) && segment.kind !== 'free' ? 200 : 0)) return null
+        } else if (last.type === 'solve_wrong') {
+          if (last.pointsAfter !== scores[prior.seat].round || refund !== Math.min(250, last.pointsBefore) ||
+              last.pointsBefore !== last.pointsAfter + refund) return null
+        } else if (last.type !== 'host_action' || !/^host-turn-/.test(last.id) || refund !== 0) return null
+        return { prior, letter, refund, segment }
+      }
+
+      function undoMove() {
+        const move = undoableMove()
+        if (!move) {
+          closeSettings()
+          const deadline = roundLogEvents.at(-1)?.undo?.deadline
+          if (deadline && deadline <= performance.timeOrigin + performance.now()) alert('Süre doldu. Hamle geri alınmadı.')
+          return
+        }
+        if (!checkWriter() || unreadableBackup) return
+        const { prior, letter, refund, segment } = move
+        const last = roundLogEvents.at(-1)
+        const action = letter ? `Yanlış harf “${last.letter}”` : last.type === 'solve_wrong' ? 'Yanlış cevap' : 'Pas'
+        const name = contestants[prior.seat]
+        const notice = prior.deadline ? '\nAynı dilim geçerli. Süre işlemeye devam ediyor.' : ''
+        if (!confirm(`${name} · ${action} geri alınsın mı?${refund ? `\n${refund} tur puanı geri verilecek.` : ''}${notice}\nBu hamle yalnız bir kez düzeltilebilir.`)) return
+        if (!checkWriter() || unreadableBackup || undoableMove()?.prior !== prior) {
+          closeSettings()
+          if (!controllerBlocked) alert('Süre doldu veya oyun değişti. Hamle geri alınmadı.')
+          return
+        }
+        // Confirmations and reloads must not buy extra time or permit another draw.
+        stopAllSounds()
+        roundLogEvents.pop()
+        correctingMove = true
+        activePlayer = prior.seat
+        reviewedGuess = prior.reviewedGuess
+        scores[activePlayer].round += refund
+        if (letter) wrongLetters.pop()
+        if (segment) {
+          currentSegment = segment
+          wheel = segment.label
+          wheelState = 'settled'
+          displayedSpinResult = {
+            spinId: activeSpinId, segment, segmentIndex: prior.segmentIndex, segmentLabel: segment.label,
+            segmentValue: segment.value, playerName: name, needsRespin: prior.needsRespin, applied: true,
+          }
+        }
+        if (prior.deadline !== null) {
+          awaitingLetter = true
+          heldMs = Math.max(0, prior.deadline - performance.timeOrigin - performance.now())
+          startTimer(timerRemaining)
+        }
+        eventMessage = `Hamle geri alındı. Sıra ${name}.`
+        redrawHost()
       }
 
       function passTurn() {
-        if (isGameActionLocked()) return
+        if (isGameActionLocked() || expireIfDue()) return
         const previousPlayer = contestants[activePlayer]
-        nextTurn(false)
+        const undo = nextTurn(true)
         eventMessage = `${previousPlayer} pas geçti. Sırada ${contestants[activePlayer]}.`
         playPassSound(`pass-host-${Date.now()}`)
         addRoundLogEvent({
+          undo,
           id: `host-turn-${Date.now()}`,
           type: 'host_action',
           playerName: contestants[activePlayer],
@@ -4586,6 +4691,7 @@
           finalizePuzzleIfSolved(playerName, true)
         } else if (!countWrong && (!reviewedGuess || reviewedGuess === guessKey) && possibleTypo(guessKey, target)) {
           // One distinct review per turn, including after reload. Keep the original deadline.
+          discardMoveUndo()
           reviewedGuess = guessKey
           saveRound()
           if (!controllerBlocked) review.showModal()
@@ -4594,14 +4700,12 @@
           const previousRoundScore = scores[activePlayer].round
           scores[activePlayer].round = Math.max(0, scores[activePlayer].round - 250)
           const nextRoundScore = scores[activePlayer].round
-          awaitingLetter = false
-          clearTimer()
           const solveWrongId = `solve-wrong-${Date.now()}`
           playWrongAnswer(`wrong-answer-${solveWrongId}`)
-          nextTurn(false)
+          const undo = nextTurn(true)
           eventMessage = `Yanlış cevap.${previousRoundScore ? ' −' + Math.min(250, previousRoundScore) + ' tur puanı.' : ''} Sırada ${contestants[activePlayer]}.`
           addRoundLogEvent({
-            id: solveWrongId,
+            id: solveWrongId, undo,
             type: 'solve_wrong',
             playerName,
             pointsBefore: previousRoundScore,
@@ -4656,6 +4760,7 @@
         hostRevealed = false
         roundGain = 0
         roundLogEvents = []
+        correctingMove = false
         activePlayer = startingPlayer
         eventMessage = `Yeni bulmaca. Sıra ${contestants[activePlayer]}.`
         addRoundLogEvent({
@@ -4695,7 +4800,7 @@
         clearTimer()
         awaitingLetter = false
         playTimerExpired(`timer-expired-${expiredPlayer}-${Date.now()}`)
-        nextTurn(false)
+        nextTurn()
         eventMessage = `Süre doldu. Sırada ${contestants[activePlayer]}.`
         addRoundLogEvent({
           id: `timeout-${Date.now()}`,
