@@ -67,7 +67,7 @@ class Game(unittest.TestCase):
 
     def confirm(self, dialog):
         if dialog.type == "confirm" and any(s in dialog.message for s in
-                ("puan düzeltmesini", "Yeni oyun başlatılsın", "Son harf cevabı", "Turu yeniden başlatmak")):
+                ("geri alınsın mı?", "puan düzeltmesini", "Yeni oyun başlatılsın", "Son harf cevabı", "Turu yeniden başlatmak")):
             return dialog.accept()
         self.errors.append(dialog.message)
         dialog.dismiss()
@@ -407,6 +407,84 @@ class Smoke(Game):
         self.check_scores(1, [600,0,0,0], [2000,0,0,0])
         expect(obs.locator(".mini-score").nth(1)).to_have_class(re.compile("on-turn"))
         expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["600", "2.600"])
+
+    def test_geri_harf_sure_ve_pencere(self):
+        self.fixture(answer="Kapadokya", letters="A")
+        with self.p.expect_popup() as win:
+            self.settings("#score-window")
+        obs = win.value
+        expect(obs.locator(".mini-score")).to_have_count(4)
+        self.spin(20, reload=True)
+        before = self.js("[activeSpinId,rotation,JSON.stringify(roundLogEvents),guessed,wrongLetters]")
+        remaining = self.js("timeLeftMs()")
+        self.p.keyboard.press("e")
+        self.check_scores(1, [400,275,800,0])
+        expect(obs.locator(".mini-score").first.locator("strong")).to_have_text(["400","2.400"])
+        self.reload()
+        self.p.click("nav [data-settings]")
+        self.loc("#undo-move").dblclick()
+        self.check_scores(0, [600,275,800,0])
+        expect(obs.locator(".mini-score.on-turn strong")).to_have_text(["600","2.600"])
+        self.assertEqual(self.js("[activeSpinId,rotation,JSON.stringify(roundLogEvents),guessed,wrongLetters]"), before)
+        self.assertTrue(0 < self.js("timeLeftMs()") < remaining)
+        expect(self.loc(SPIN)).to_be_disabled()
+        self.reload()
+        self.assertEqual(self.js("[awaitingLetter,currentSegment.value,activeSpinId]"), [True,750,before[0]])
+        self.p.keyboard.press("k")
+        self.check_scores(0, [2100,275,800,0])
+        self.p.click("nav [data-settings]")
+        expect(self.loc("#undo-move")).to_be_disabled()
+
+    def test_geri_tahmin_tek_hak(self):
+        for points in (0,100,250,600):
+            with self.subTest(puan=points):
+                self.fixture([points,275,800,0])
+                self.answer("Bambaşka bir cevap")
+                self.settings("#undo-move")
+                self.check_scores(0, [points,275,800,0])
+                self.reload()
+                self.answer("İkinci yanlış")
+                self.check_scores(1, [max(0,points-250),275,800,0])
+                self.p.click("nav [data-settings]")
+                expect(self.loc("#undo-move")).to_be_disabled()
+                self.p.keyboard.press("Escape")
+
+    def test_geri_pas_ve_puan_duzeltme(self):
+        self.fixture()
+        self.spin(12, reload=True)
+        self.p.click('[onclick="passTurn()"]')
+        self.settings("#undo-move")
+        self.assertEqual(self.js("[activePlayer,awaitingLetter,currentSegment.kind]"), [0,True,"free"])
+        self.p.keyboard.press("a")
+        self.check_scores(0,[600,275,800,0])
+        self.answer("Yanlış cevap")
+        self.settings("#score-edit-open")
+        self.p.select_option("#score-seat","0")
+        self.p.fill("#edit-round","440")
+        self.p.click("#score-save")
+        self.check_scores(1,[440,275,800,0])
+        self.p.click("nav [data-settings]")
+        expect(self.loc("#undo-move")).to_be_disabled()
+
+    def test_geri_sure_asimi_ve_dilimler(self):
+        for action in ("guess('Z')","solve()","passTurn()"):
+            with self.subTest(hamle=action):
+                self.fixture()
+                self.spin(20, reload=True)
+                self.p.fill(INPUT,"Yanlış cevap")
+                self.js("()=>{turnDeadline=performance.now()-1; "+action+"}")
+                self.assertEqual(self.js("roundLogEvents.at(-1).type"), "timeout")
+                self.check_scores(1,[600,275,800,0])
+                self.p.click("nav [data-settings]")
+                expect(self.loc("#undo-move")).to_be_disabled()
+                self.p.keyboard.press("Escape")
+        for index in (4,6,10,14):
+            self.fixture()
+            self.answer("Yanlış cevap")
+            self.spin(index, reload=True)
+            self.p.click("nav [data-settings]")
+            expect(self.loc("#undo-move")).to_be_disabled()
+            self.p.keyboard.press("Escape")
 
     def test_sekme_ve_kayit_kurtarma(self):
         self.fixture()
